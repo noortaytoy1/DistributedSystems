@@ -20,6 +20,9 @@
 //!   make room) or the incumbents (the challenger's claim is finally refused). An entry nobody
 //!   resolves is dropped once the offer itself expires, the same lazy-expiry style as the
 //!   presence directory's grace period: nothing watches for it, a later read just stops finding it.
+//! - **Settled without the owner when it can be (D382).** A release that frees units grants the
+//!   waiting entries on that offer that now fit, oldest in log order first, stopping at the first
+//!   that still does not fit. Only what cannot be settled that way waits for the owner.
 //! - **Expiry (D379).** A claim lives until its offer's own `available_until_ms` or an explicit
 //!   release: one expiry, not a second lease duration to keep in sync with the offer.
 //!
@@ -30,7 +33,9 @@ use std::hash::{Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
 
-use crate::proto::{ClaimOutcome, ReconciliationWinner, ResourceId, ResourceOffer, UserId};
+use crate::proto::{
+    AutoGrant, ClaimOutcome, ReconciliationWinner, ResourceId, ResourceOffer, UserId,
+};
 
 /// One claimant's hold on a resource.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -78,6 +83,9 @@ pub struct ClaimsCounters {
     /// Releases whose token did not match the active claim.
     pub stale_release: u64,
     pub resolved: u64,
+    /// Reconciliation entries a release granted by itself, with no owner involved (D382).
+    #[serde(default)]
+    pub auto_granted: u64,
     /// Claims, releases or resolves naming a resource or entry this node does not hold.
     pub unknown: u64,
 }
@@ -194,13 +202,29 @@ impl Claims {
     }
 
     /// Give up the claim on `resource` held under `token`. A no-op if it no longer matches the
-    /// active claim (D375).
+    /// active claim (D375). [`release_beside`](Self::release_beside) with no clock and no
+    /// planner holds, for callers that have neither.
     pub fn release(
         &mut self,
         index: u64,
         resource: ResourceId,
         claimant: UserId,
         token: u64,
+    ) -> ClaimOutcome {
+        self.release_beside(index, 0, resource, claimant, token, 0)
+    }
+
+    /// [`release`](Self::release), then grant the waiting reconciliation entries the freed units
+    /// now fit (D382). `clock_ms` is the log clock, as for a claim: an ended offer grants nothing.
+    /// `reserved` is the planner's hold on the offer, which a grant must leave alone (D494).
+    pub fn release_beside(
+        &mut self,
+        index: u64,
+        clock_ms: u64,
+        resource: ResourceId,
+        claimant: UserId,
+        token: u64,
+        reserved: u32,
     ) -> ClaimOutcome {
         let matches = self
             .active
@@ -218,7 +242,68 @@ impl Claims {
             }
         }
         self.counters.released += 1;
-        ClaimOutcome::Released { log_index: index }
+        let granted = self.grant_waiting(clock_ms, resource, reserved);
+        ClaimOutcome::Released {
+            log_index: index,
+            granted,
+        }
+    }
+
+    /// Grants the waiting entries on `resource` that fit, oldest token first, and stops at the
+    /// first that does not: a later, smaller claim never jumps an earlier one, so log order
+    /// still decides (D376, D382). Each is held under its entry's own token, the one its
+    /// claimant was answered with, so the claimant can release it without being told anything new.
+    fn grant_waiting(
+        &mut self,
+        clock_ms: u64,
+        resource: ResourceId,
+        reserved: u32,
+    ) -> Vec<AutoGrant> {
+        let mut granted = Vec::new();
+        let Some(offer) = self.offers.get(&resource) else {
+            return granted;
+        };
+        if offer.available_until_ms <= clock_ms {
+            return granted;
+        }
+        let capacity = offer.capacity;
+        loop {
+            let Some((challenger, entry)) = self.reconciling.get(&resource).and_then(|entries| {
+                entries
+                    .iter()
+                    .min_by_key(|(_, r)| r.token)
+                    .map(|(user, r)| (*user, *r))
+            }) else {
+                break;
+            };
+            let held = self
+                .held_by_others(resource, challenger)
+                .saturating_add(reserved);
+            if held.saturating_add(entry.quantity) > capacity {
+                break;
+            }
+            if let Some(entries) = self.reconciling.get_mut(&resource) {
+                entries.remove(&challenger);
+                if entries.is_empty() {
+                    self.reconciling.remove(&resource);
+                }
+            }
+            self.active.entry(resource).or_default().insert(
+                challenger,
+                ClaimEntry {
+                    quantity: entry.quantity,
+                    token: entry.token,
+                },
+            );
+            self.counters.auto_granted += 1;
+            granted.push(AutoGrant {
+                challenger,
+                quantity: entry.quantity,
+                token: entry.token,
+                opened_at_ms: entry.at_ms,
+            });
+        }
+        granted
     }
 
     /// Settle the reconciliation entry named `token` on `resource`. Only `resolver` being the
@@ -508,7 +593,13 @@ mod tests {
             panic!("expected Claimed");
         };
         let outcome = c.release(3, resource, a, token);
-        assert_eq!(outcome, ClaimOutcome::Released { log_index: 3 });
+        assert_eq!(
+            outcome,
+            ClaimOutcome::Released {
+                log_index: 3,
+                granted: vec![]
+            }
+        );
         assert_eq!(c.claimed(&resource), 0);
     }
 
@@ -575,7 +666,111 @@ mod tests {
         assert_eq!(c.claimed(&resource), 1);
         // The challenger holds it now, with a fresh token from the resolve's own index.
         let outcome = c.release(5, resource, challenger, 4);
-        assert_eq!(outcome, ClaimOutcome::Released { log_index: 5 });
+        assert_eq!(
+            outcome,
+            ClaimOutcome::Released {
+                log_index: 5,
+                granted: vec![]
+            }
+        );
+    }
+
+    #[test]
+    fn a_release_grants_the_waiting_claim_with_no_owner_involved() {
+        let mut c = Claims::new();
+        let resource = offer(1, 1, 1, 10_000).id;
+        c.offer(1, &offer(1, 1, 1, 10_000));
+        let incumbent = user(2, 0);
+        let challenger = user(3, 0);
+        c.claim(2, 0, attempt(resource, incumbent, 1, false, 0));
+        let ClaimOutcome::Reconciling { token, .. } =
+            c.claim(3, 0, attempt(resource, challenger, 1, true, 700))
+        else {
+            panic!("expected Reconciling");
+        };
+        let outcome = c.release(4, resource, incumbent, 2);
+        assert_eq!(
+            outcome,
+            ClaimOutcome::Released {
+                log_index: 4,
+                granted: vec![AutoGrant {
+                    challenger,
+                    quantity: 1,
+                    token,
+                    opened_at_ms: 700,
+                }],
+            }
+        );
+        assert_eq!(c.reconciling_on(&resource), 0);
+        assert_eq!(c.claimed(&resource), 1);
+        assert_eq!(c.counters().auto_granted, 1);
+        assert_eq!(c.counters().resolved, 0, "no owner resolved anything");
+        // Held under the token its Reconciling answer named, so it can give it back with no news.
+        assert_eq!(
+            c.release(5, resource, challenger, token),
+            ClaimOutcome::Released {
+                log_index: 5,
+                granted: vec![]
+            }
+        );
+    }
+
+    #[test]
+    fn waiting_claims_are_granted_in_log_order_and_the_rest_wait_for_the_owner() {
+        let mut c = Claims::new();
+        let resource = offer(1, 1, 2, 10_000).id;
+        c.offer(1, &offer(1, 1, 2, 10_000));
+        let (x, y, a, b) = (user(2, 0), user(2, 1), user(3, 0), user(3, 1));
+        c.claim(2, 0, attempt(resource, x, 1, false, 0));
+        c.claim(3, 0, attempt(resource, y, 1, false, 0));
+        c.claim(4, 0, attempt(resource, a, 2, true, 0));
+        c.claim(5, 0, attempt(resource, b, 1, true, 0));
+        assert_eq!(c.reconciling_on(&resource), 2);
+        // One unit free: the older entry needs two, so nothing is granted, not even the smaller
+        // later one: it may not jump ahead.
+        let ClaimOutcome::Released { granted, .. } = c.release(6, resource, x, 2) else {
+            panic!("expected Released");
+        };
+        assert!(granted.is_empty());
+        assert_eq!(c.reconciling_on(&resource), 2);
+        // Two free: the older entry gets in; the later one no longer fits and stays for the owner.
+        let ClaimOutcome::Released { granted, .. } = c.release(7, resource, y, 3) else {
+            panic!("expected Released");
+        };
+        assert_eq!(
+            granted.iter().map(|g| g.challenger).collect::<Vec<_>>(),
+            vec![a]
+        );
+        assert_eq!(c.claimed(&resource), 2);
+        assert_eq!(c.reconciling_on(&resource), 1);
+        assert_eq!(c.reconciling_token(&resource), Some(5));
+    }
+
+    #[test]
+    fn a_release_grants_nothing_on_an_ended_offer_or_past_the_planners_hold() {
+        let mut c = Claims::new();
+        let resource = offer(1, 1, 1, 10_000).id;
+        c.offer(1, &offer(1, 1, 1, 10_000));
+        let incumbent = user(2, 0);
+        c.claim(2, 0, attempt(resource, incumbent, 1, false, 0));
+        c.claim(3, 0, attempt(resource, user(3, 0), 1, true, 0));
+        // The planner holds the only unit (D494): the freed unit is not the entry's to take.
+        let ClaimOutcome::Released { granted, .. } =
+            c.release_beside(4, 5_000, resource, incumbent, 2, 1)
+        else {
+            panic!("expected Released");
+        };
+        assert!(granted.is_empty());
+        assert_eq!(c.reconciling_on(&resource), 1);
+        // An ended offer grants nothing either.
+        c.claim(5, 0, attempt(resource, incumbent, 1, false, 0));
+        let ClaimOutcome::Released { granted, .. } =
+            c.release_beside(6, 10_000, resource, incumbent, 5, 0)
+        else {
+            panic!("expected Released");
+        };
+        assert!(granted.is_empty());
+        assert_eq!(c.reconciling_on(&resource), 1);
     }
 
     #[test]

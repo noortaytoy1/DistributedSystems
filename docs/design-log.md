@@ -351,10 +351,11 @@ table below in sync.
 | D375 | Fencing tokens are the log index a claim was accepted at; a release or resolve naming the wrong one is a no-op | J | Implemented |
 | D376 | First in log order wins; an online over-capacity claim is refused at once, a speculative one opens a reconciliation entry | J | Implemented |
 | D377 | A claim first made offline is queued client-side in a new Part J queue, not Aabed's incident outbox, and resent speculative on reconnect | J, with K | Implemented, amended by D414 |
-| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented |
+| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented, amended by D382 |
 | D379 | A claim's lease is its offer's own `available_until_ms`; no second lease-duration config key | J | Implemented |
 | D380 | Five claims events: `resource_offered`, `claim_write`, `claim_conflict`, `reconciliation_resolved`, `claims_state` | J, with L | Implemented |
 | D381 | Part J is built as one vertical slice on one branch and PR, not the plan's three-PR sequence | J | Implemented |
+| D382 | A release that frees units grants the waiting reconciliation entries that now fit, in log order; only the rest wait for the owner | J | Implemented, amends D378 |
 | D400 | A report made offline: `submit_or_queue`, and `submit` fails at once | K | Implemented |
 | D401 | The outbox: one JSON line per report next to the event logs, memory if there is no directory | K | Implemented |
 | D402 | Offline is a gate inside the client's sockets, like the node's fault gate | K | Implemented |
@@ -10576,7 +10577,7 @@ them on the six PCs.
 
 ### D378 · A reconciliation entry is resolved only by the offer's own owner
 
-- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented · **Decided by:** Ahmed Abdeen (grill of
+- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented, amended by D382 · **Decided by:** Ahmed Abdeen (grill of
   `part-j-claims`, 2026-11-25), on the agent's recommendation
 - **Context.** The brief recommends: "the resource owner, or expiry of the lease; resolved by a new `Command` that
   names the winner." A reconciliation entry has two sides to settle: who gets the resource, and who gets to decide.
@@ -10684,6 +10685,22 @@ them on the six PCs.
 - **Where.** Branch `part-j-claims`.
 - **How we check it.** The PR this entry ships with names every D370-D381 ID it adds.
 - **Report notes.** None beyond noting, if asked at the demo, why Part J shipped as one PR against the plan's three.
+
+### D382 · A release that frees units settles the waiting entries it can; only the rest go to the owner
+
+- **Date:** 2026-11-29 · **Part:** J · **Status:** Implemented, amends D378 · **Decided by:** Noor Emam, on the instructor's rule for conflicts, for Ahmed Abdeen's part (Ahmed to review)
+- **Context.** The instructor's rule for conflicts: resolve one transparently when that needs no user, and relay it to a user to resolve only when it does not. Part J already settles most cases with no one involved: an offline claim that still fits is granted on reconnect, an online claim that does not fit is refused at once (D376), a resent claim is counted once, and a stale release does nothing (D375). One case did not follow the rule. An offline claim over capacity opened a reconciliation entry for the offer's owner (D377, D378), and the entry stayed there even after an earlier holder released and the claim would now fit. So it waited for a person when the system could have settled it.
+- **Options considered.**
+  1. *On each release, grant the waiting entries on that offer that now fit, oldest token first, stopping at the first that does not fit (chosen).* Only the commands already on the log; every node applies the same release the same way.
+  2. *The same, but skip an entry that does not fit and try the later ones.* More entries settled, but a later, smaller claim would jump an earlier one, and first in log order would no longer decide (D376).
+  3. *Leave every entry for the owner.* Against the rule.
+  4. *Grant on a tick as well.* Nothing else frees units: a claim lasts until its offer ends (D379), and an ended offer grants nothing. So a release is the only moment.
+- **Decision.** Option 1. `Claims::release_beside` takes the log clock and the planner's hold on the offer, as a claim does (D494), and after the release grants what fits. A granted claim keeps the entry's own token, the one the claimant's `Reconciling` answer named, so the claimant can give it back without being told anything new. `ClaimOutcome::Released` gains `granted: Vec<AutoGrant>`, `ClaimsCounters` gains `auto_granted`, `reconciliation_resolved` gains `by` (`owner` or `release`), and `claims_state` gains `auto_granted`. The client's reply is unchanged.
+- **Why.** It is exactly the instructor's rule: the system settles what it can, and relays to the owner only what is still a conflict. Stopping at the first entry that does not fit keeps first in log order as the one ordering rule.
+- **Consequences.** The owner now sees only real conflicts: entries that could not fit because nothing was released. The claimant is not told that its entry was granted. It holds the claim under the token it already has, but its own list of open entries still shows it. An owner's resolve on such an entry answers `Unknown`. The state's serialized form changes (`Released` and the counters), so stored state is wiped, as the lab runner does before every run.
+- **Where.** `claims.rs` (`release_beside`, `grant_waiting`), `state.rs` (`ReleaseClaim`), `proto.rs` (`AutoGrant`), `node/claims.rs`, `metrics.rs`, `analysis/analyze.py` (`reconciliation_by_owner`, `reconciliation_by_release`).
+- **How we check it.** `claims::tests`: a release grants the waiting claim with no owner involved, and it can then be released under its token; waiting claims are granted in log order, and the rest wait for the owner; nothing is granted on an ended offer or past the planner's hold. The first two fail with the grant taken out; the third fails on a grant that ignores the clock or the planner's hold.
+- **Report notes.** Section on claims (the conflict policy), and the conflict results: how many entries a release settled and how many the owner had to.
 
 ### D414 · Claims made offline go in a second outbox of the reports' kind: on disk, and kept until answered
 

@@ -690,7 +690,9 @@ pub enum Event {
         kind: &'static str,
         log_index: u64,
     },
-    /// A reconciliation entry on `resource` was settled, naming `winner`. `wait_ms` is from the
+    /// A reconciliation entry on `resource` was settled, naming `winner`. `by` is `owner` (the
+    /// offer's owner resolved it) or `release` (a release freed the units, and the entry was
+    /// granted with no one involved, D382). `wait_ms` is from the
     /// challenger's own clock when it first tried to the resolving node's clock: an approximation
     /// across two machines' clocks, like the presence lease clock, not a latency measurement
     /// (D378, D380).
@@ -698,6 +700,7 @@ pub enum Event {
         resource: ResourceId,
         challenger: UserId,
         winner: ReconciliationWinner,
+        by: &'static str,
         wait_ms: u64,
         log_index: u64,
     },
@@ -711,6 +714,8 @@ pub enum Event {
         claimed: u64,
         refused: u64,
         resolved: u64,
+        /// Entries a release granted with no owner involved (D382).
+        auto_granted: u64,
     },
 }
 

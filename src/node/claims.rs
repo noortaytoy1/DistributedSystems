@@ -22,7 +22,7 @@ use tokio::time::Instant;
 
 use crate::metrics::{Event, now_ms};
 use crate::middleware::{ClaimAnswer, ClaimCall, NodeContext};
-use crate::proto::{ClaimOutcome, ClaimReply, Command, Outcome, ResourceId};
+use crate::proto::{ClaimOutcome, ClaimReply, Command, Outcome, ReconciliationWinner, ResourceId};
 use crate::state::sample_mix;
 
 /// Handle one claims call. `None` means stay quiet: the call stays open until the client cancels
@@ -106,7 +106,7 @@ fn reply(outcome: ClaimOutcome) -> ClaimReply {
         ClaimOutcome::Reconciling { token, log_index } => {
             ClaimReply::Reconciling { token, log_index }
         }
-        ClaimOutcome::Released { log_index } => ClaimReply::Released { log_index },
+        ClaimOutcome::Released { log_index, .. } => ClaimReply::Released { log_index },
         ClaimOutcome::Resolved { log_index, .. } => ClaimReply::Resolved { log_index },
         ClaimOutcome::Refused { available, .. } => {
             ClaimReply::Refused(format!("only {available} left"))
@@ -186,6 +186,19 @@ fn log_write(ctx: &NodeContext, call: &ClaimCall, outcome: &ClaimOutcome, starte
                     kind: "reconciliation_opened",
                     log_index: outcome.log_index(),
                 }),
+                // Entries this release settled with no owner involved (D382).
+                ClaimOutcome::Released { granted, log_index } => {
+                    for grant in granted {
+                        ctx.log.log(Event::ReconciliationResolved {
+                            resource,
+                            challenger: grant.challenger,
+                            winner: ReconciliationWinner::Challenger,
+                            by: "release",
+                            wait_ms: now_ms().saturating_sub(grant.opened_at_ms),
+                            log_index: *log_index,
+                        });
+                    }
+                }
                 _ => {}
             }
         }
@@ -202,6 +215,7 @@ fn log_write(ctx: &NodeContext, call: &ClaimCall, outcome: &ClaimOutcome, starte
                 resource: call.resource(),
                 challenger: *challenger,
                 winner: *winner,
+                by: "owner",
                 wait_ms: now_ms().saturating_sub(*opened_at_ms),
                 log_index: *log_index,
             });
@@ -243,6 +257,7 @@ pub(super) fn spawn_report(ctx: &Arc<NodeContext>) -> JoinHandle<()> {
                     claimed: counters.claimed,
                     refused: counters.refused,
                     resolved: counters.resolved,
+                    auto_granted: counters.auto_granted,
                 }
             });
             ctx.log.log(event);

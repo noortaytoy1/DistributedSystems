@@ -890,6 +890,18 @@ pub enum ReconciliationWinner {
     Incumbents,
 }
 
+/// A reconciliation entry that a release settled by itself, with no one resolving it (D382): the
+/// units freed made the challenger's claim fit, so it was granted in log order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AutoGrant {
+    pub challenger: UserId,
+    pub quantity: u32,
+    /// The entry's own token, which its `Reconciling` answer named: the claim is held under it.
+    pub token: u64,
+    /// The challenger's own clock when it first tried, for the reconciliation wait (D380).
+    pub opened_at_ms: u64,
+}
+
 /// What a claims command did, with the log index it applied at (D371-D378).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ClaimOutcome {
@@ -902,8 +914,14 @@ pub enum ClaimOutcome {
     /// A speculative claim that would not fit opened, or joined, this reconciliation entry.
     /// `token` names the entry, for [`Command::ResolveReconciliation`].
     Reconciling { token: u64, log_index: u64 },
-    /// The claim held under the given token is given up.
-    Released { log_index: u64 },
+    /// The claim held under the given token is given up. `granted` lists the waiting
+    /// reconciliation entries the freed units let in, in log order (D382): each is now an active
+    /// claim, under the token its `Reconciling` answer named.
+    Released {
+        log_index: u64,
+        #[serde(default)]
+        granted: Vec<AutoGrant>,
+    },
     /// The token did not match the active claim: already released, or superseded by a later
     /// claim from the same claimant.
     StaleRelease { log_index: u64 },
@@ -943,7 +961,7 @@ impl ClaimOutcome {
             | ClaimOutcome::Claimed { log_index, .. }
             | ClaimOutcome::Refused { log_index, .. }
             | ClaimOutcome::Reconciling { log_index, .. }
-            | ClaimOutcome::Released { log_index }
+            | ClaimOutcome::Released { log_index, .. }
             | ClaimOutcome::StaleRelease { log_index }
             | ClaimOutcome::Resolved { log_index, .. }
             | ClaimOutcome::NotOwner { log_index }

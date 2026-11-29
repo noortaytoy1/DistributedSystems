@@ -201,7 +201,16 @@ impl CloudState {
                 resource,
                 claimant,
                 token,
-            } => Outcome::Claim(self.claims.release(index, *resource, *claimant, *token)),
+            } => {
+                // A release can grant waiting reconciliation entries (D382): the same clock and
+                // planner holds as a claim, so a grant never passes the capacity either.
+                let clock_ms = self.directory.clock_ms();
+                let reserved = self.phase2.held_units(&self.responders, resource);
+                Outcome::Claim(
+                    self.claims
+                        .release_beside(index, clock_ms, *resource, *claimant, *token, reserved),
+                )
+            }
             Command::ResolveReconciliation {
                 resource,
                 resolver,
