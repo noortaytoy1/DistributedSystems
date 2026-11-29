@@ -39,8 +39,8 @@ fn every_cell_is_a_valid_config_with_a_run_line() {
     let cells = cells();
     assert_eq!(
         cells.len(),
-        43,
-        "the full profile has 43 cells: 34 from Phase 1 and 9 from Phase 2"
+        44,
+        "the full profile has 44 cells: 34 from Phase 1 and 10 from Phase 2"
     );
     for cell in &cells {
         let text = cell_text(cell);
@@ -112,8 +112,8 @@ fn the_quick_profile_is_fifteen_cells_of_the_full_one() {
     assert_eq!(list.lines().next(), Some("ft8-random-faults"));
 }
 
-/// The Phase 2 cells: the lifecycle on, users per client PC, the three sweeps (D434, D446). Phase 1's
-/// cells keep the lifecycle off, so they repeat unchanged.
+/// The Phase 2 cells: the lifecycle on, users per client PC, the three sweeps and the server failure
+/// (D434, D446, D452). Phase 1's cells keep the lifecycle off, so they repeat unchanged.
 #[test]
 fn the_phase2_list_holds_the_three_sweeps_and_only_they_run_the_lifecycle() {
     let text = std::fs::read_to_string(
@@ -121,7 +121,7 @@ fn the_phase2_list_holds_the_three_sweeps_and_only_they_run_the_lifecycle() {
     )
     .unwrap();
     let phase2: Vec<&str> = text.lines().collect();
-    assert_eq!(phase2.len(), 9);
+    assert_eq!(phase2.len(), 10);
     let config = |cell: &str| Config::from_toml(&format!("{BASE}{}", cell_text(cell))).unwrap();
     let run_value = |cell: &str, key: &str| -> Option<u64> {
         let text = cell_text(cell);
@@ -169,4 +169,14 @@ fn the_phase2_list_holds_the_three_sweeps_and_only_they_run_the_lifecycle() {
         assert_eq!(w.claim_delay_ms, delay);
         assert_eq!(w.offline_chance_per_min_percent, 0);
     }
+    // The server failure: the users cell at 1,000 per PC, with one node silenced mid-run (D452).
+    let fault = "ph2fault-1000";
+    assert_eq!(run_value(fault, "users_per_pc"), Some(1000));
+    assert_eq!(run_value(fault, "silence_ms"), Some(20000));
+    assert!(cell_text(fault).starts_with("# run: users_per_pc=1000 think_ms=1000 pattern=random victim=leader "));
+    assert_eq!(
+        cell_text(fault).lines().skip(3).collect::<Vec<_>>(),
+        cell_text("ph2users-1000").lines().skip(2).collect::<Vec<_>>(),
+        "the same cell as ph2users-1000 but for the fault"
+    );
 }

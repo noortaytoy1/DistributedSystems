@@ -1,61 +1,201 @@
 % ==============================================================================================
 \section{Offline operation and the best-effort reconciliation policy}
 \label{sec:offline}
-% SKELETON. Owner: Aabed Elghadban, Part K. Nothing below is written yet: no claim in this section
-% comes from the assembler.
-%
-% TODO(Aabed): write this section. Third person and stand-alone: no file names, functions,
-% commits or design-log IDs in the text (D266); the IDs here are for you. Rename, merge or drop
-% subsections freely, but keep \label{sec:offline}: other sections point to it.
-% Sources: docs/offline-policy.md is this section's source (D412 says so); its sections 1 to 8
-% map onto the subsections below. Also docs/architecture.md section 13.1 and design log D400 to
-% D417.
-% Cover:
-%   - what offline is: one gate inside every socket of a program, so nothing leaves and nothing
-%     arrives, the node's fault gate one layer out (D402, D338);
-%   - what a user may do offline: only add; reports queue, peer updates are held, claims are
-%     speculative; the policy's table (D412). Note that an offer fails at once while offline;
-%   - the outbox: one line per report on disk, the original IDs, 16 at a time on return, the
-%     cloud decides if a report is too old, at most 10,000 (D400, D401, D403 to D405); claims in a
-%     second outbox of the same kind, one at a time in order, kept until answered (D414);
-%   - store-and-forward: the sender holds; 100 per peer, 10,000 in all, 300 s from when made, and
-%     why 300 s (the receivers' seen caches); redelivery every 2 s and at once on return; zone
-%     gossip copies held the same way (D407 to D411, D415);
-%   - obsolete updates: a newer version replaces an older one; an offer that has ended is dropped
-%     (D409, with D490: an offer's subject is its resource ID);
-%   - reconnection, in order: presence, the outbox, claims, held updates, missed zone updates; a
-%     sequence diagram (D416, and the policy's section 5);
-%   - why nothing is applied twice: IDs that never change, first commit wins, the seen caches;
-%   - what can be lost, plainly (the policy's section 7, D417);
-%   - what is measured: the reconciliation delay, pending updates kept, delivered and dropped by
-%     reason, and speculative claims that ended differently. Events: client_offline,
-%     client_online, outbox_queued, outbox_sent, outbox_flushed, peer_update_held,
-%     peer_update_forwarded, peer_update_dropped, claim_queued, claims_flushed (D406, D411, D414).
-%     A held update's age when forwarded compares two clocks when the holder did not make it.
-% Two lines of docs/offline-policy.md are out of date: section 4 still keys an offer's versions by
-% provider and capability (D490 made it the resource ID), and section 9 lists the web page's
-% offline toggle as not built (it is built, Part L).
-% The numbers go in Section~\ref{sec:s7} (Results); point there, do not repeat them.
-% Also check: the offline-switch, held-updates and claims-outbox rows of tab:clientparts
-% (02-architecture), the offline rows of tab:changed2 (10-decisions), and your row of tab:team
-% (12-closing).
+% Written by the assembler from docs/offline-policy.md, docs/architecture.md section 13.1 and the
+% design log, D400 to D417, with D329, D338, D376 to D378, D461 and D490; facts checked against
+% src/offline.rs, src/client.rs, src/metrics.rs and src/p2p.rs. No file names, functions or log
+% strings in the text (D266).
 
-\tbd{} \emph{Section to be written by Aabed Elghadban (Part K).}
+The spec lets clients go offline for a while. Updates made meanwhile are to be logged locally and reconciled on reconnection under a written best-effort policy, and a peer may keep an update for another peer that is away. This section is that policy. \emph{Best effort} has a precise meaning here: nothing a user did offline is silently changed, nothing is applied twice, and anything let go is logged with its reason. It does not mean that everything made offline arrives. The limits below say what can be lost and when.
 
-\subsection{What offline means: the switch}
+\subsection{What offline means}
+\label{sec:offswitch}
+
+A client program goes offline when its middleware closes one gate that sits inside every socket the program has: the sockets to the three cloud nodes, the program's own peer endpoint, and every connection it opens to another peer. While the gate is closed, every message the program sends is dropped before it leaves, and every packet that arrives is dropped before it is read. This includes an answer that was already on its way when the gate closed, exactly as with a cut cable. It is the same mechanism as the cloud nodes' fault gate of Phase 1, one layer further out \cite{phase1}. The whole program goes offline at once, with all of its users, because they share its middleware. Opening the gate starts the reconnection described in Section~\ref{sec:reconnect}.
+% D402 (client sockets), D338 (peer endpoint and stubs behind the same gate), D13/D74 (Phase 1 gate).
+
+The load programs use this switch for their scheduled outages (Section~\ref{sec:workload}), and the demonstration page offers it as a button for its own client (Section~\ref{sec:page}).
+% CHECK: docs/offline-policy.md section 9 still lists the page's offline toggle as not built; it is
+% built (Part L, docs/architecture.md section 13.7), so the text follows the built page.
 
 \subsection{What a user may do while offline}
+\label{sec:offallowed}
 
-\subsection{The outbox: reports and claims made offline}
+Offline, a user may only \emph{add}: a new report, a new update to a peer, or a new claim on a resource. Table~\ref{tab:offallowed} lists every operation. Each offline-capable operation has a twin that fails at once while offline, for callers that cannot wait. The application chooses which to call, and in both cases still names no node and opens no socket.
+
+\begin{table}[!htb]
+\centering\small
+\caption{What each operation does while its program is offline. Every operation that is refused is refused at once, without waiting for an answer that cannot come.}
+\label{tab:offallowed}
+\begin{tabularx}{\linewidth}{@{}P{3.4cm}P{2.3cm}L@{}}
+\toprule
+Operation & Offline & What the user gets \\
+\midrule
+Report an incident & allowed & The report gets its ID at once and waits in the outbox. It is not planned and has no status until it reaches the cloud, and the user is told it is queued. \\ % D400, D401
+Send an update to a peer & allowed & The update is held by its sender and delivered later. \\ % D407
+Claim a resource & allowed, speculative & The claim waits in the claims outbox and is resent marked speculative. If it no longer fits on return, it opens a visible reconciliation entry for the offer's owner instead of being refused. \\ % D376, D377, D414
+Offer a resource & refused & An offline error. An offer needs its answer from the cloud. \\ % client.rs: offer_resource -> claims_call refuses offline
+Join, leave, move zone, discover & refused & A presence error. Lease renewals pause until the program returns. \\ % D329
+Change another user's item & never & No such operation exists, online or offline. \\ % plan section 7
+\bottomrule
+\end{tabularx}
+\end{table}
+% D412: the policy's section 2 table.
+
+The rule \emph{add only} is what keeps the conflict rule small. A new report or a new peer update cannot overrule anything someone else did. The cloud keeps the first committed result for each request ID, and peers drop an update ID they have already taken, so these two need no merge rule at all. A claim is different: two users can claim the last unit of the same resource. That is why a claim made offline is marked speculative, and why a conflict is surfaced to the offer's owner and never dropped (Section~\ref{sec:claims}). The queued state of a report is its own label: the user sees that the report is waiting, not that it was planned.
+% D27 (first commit wins), D461 (peer seen-set), D376, D378, D412.
+
+\subsection{The outboxes: reports and claims made offline}
+\label{sec:outbox}
+
+A report made offline is given its request ID at once, the same kind of ID it would have had online, and is appended to the program's \emph{outbox}. The outbox is a file on the client PC, next to the program's event logs, with one line per report. It is read when the program starts, so a program restarted with the same client ID finds what it had queued and can send it. A program run without a log directory keeps its outbox in memory only. The outbox holds at most 10,000 reports. Past that, a new report is refused with an error the user sees, and the reports already queued are kept. A damaged line in the file is skipped with a warning.
+% D401 (file, restart, memory fallback, damaged line), D405 (OUTBOX_CAP = 10_000).
+
+A queued report carries no age limit on the client. When it reaches the cloud, the cloud applies the same time-to-live as to any report. A report too old by then is refused as expired, and the refusal is committed, so it is on record on all three nodes. The client does not judge age by its own clock, so there is one rule for age and it is applied where it is recorded.
+% D403, D143.
+
+Claims made offline wait in a second outbox of the same kind: on disk beside the first, read on start, at most 10,000 entries. A claim is written to disk before the user is told it is queued. If it cannot be written, for example because the claims outbox is full, the user is told so instead. A claim that gets no answer while the program is online is queued the same way, so it is not lost either.
+% D414; OUTBOX_CAP shared by both outboxes (offline.rs Outbox::new). The online fallback to the
+% queue is in client.rs claim_resource_or_queue.
+
+The two outboxes are sent differently on return, because their contents behave differently. Reports are independent, so they go 16 at a time, oldest first. Claims can compete for the same capacity, so they go one at a time, in the order they were made, so that their order in the shared log is the order in which the user made them. In both, an entry leaves the outbox only when it gets an answer, and an expired report counts as answered. An entry with no answer stays for the next reconnection.
+% D404 (FLUSH_IN_FLIGHT = 16), D414 (claims one at a time, kept until answered).
 
 \subsection{Store-and-forward between peers}
+\label{sec:storefwd}
+
+The spec allows one peer to keep a best-effort pending update for another that is offline. In RescueMesh the \emph{sender} keeps it. When an update to a peer cannot get through, the sender holds it and tries again later. This happens in three cases: the sender itself is offline, the peer gives no acknowledgement after the endpoint's tries, or the peer answers that its inbox is full. Any other refusal is final and is returned to the caller. Copies of zone updates sent by gossip are held in exactly the same way, so a program that returns gets the zone updates it missed from the peers that tried to send them (Section~\ref{sec:dissem}).
+% D407 (Offline, GaveUp, Refused("busy")), D415 (gossip copies).
+
+The sender was chosen as the holder because it is the one program sure to have the update, it needs no discovery, and it keeps the cloud out of the data path. The cloud as a holder would put it back into the peer traffic that the spec keeps out of it while peers are reachable. The cost is stated in Section~\ref{sec:offlost}: held updates live in the sender's memory only.
+% D407 options 1 and 3; option 2 (a second holder) not built.
+
+A held update is tried again in \emph{redelivery rounds}. A round runs at once when the program comes back online, and then every 2\,s, the client's retry interval, while it is online. A round first lets go of what has expired, then goes peer by peer, oldest update first. An update that is accepted, or answered as a duplicate, leaves the store. If a peer does not answer or is still busy, the rest of its updates wait for the next round, so a peer that is away costs one update's tries per round, not one per held update. A peer that refuses an update for good, or whose address cannot be used, has that update dropped. Going offline ends a round. Every resend carries the update's original ID.
+% D410; client_retry_ms = 2000 (config/local.toml, config.rs default). Rounds of the timer and of
+% go_online are kept apart by a lock.
 
 \subsection{Retention limits and obsolete updates}
+\label{sec:retention}
+
+Table~\ref{tab:retention} gives every limit on what is kept for later, and what happens when it is reached. Every update that is let go is logged with its reason: too old, over a limit, obsolete, or refused.
+
+\begin{table}[!htb]
+\centering\small
+\caption{What is kept for later, by whom, and the limits. The two outboxes survive a restart; held peer updates do not.}
+\label{tab:retention}
+\begin{tabularx}{\linewidth}{@{}P{3.0cm}P{2.6cm}P{3.6cm}L@{}}
+\toprule
+What & Kept by, and where & Limit & When the limit is reached \\
+\midrule
+Reports made offline & the client, on disk & 10,000 reports; no age limit on the client & A new report is refused and the user is told; queued reports are kept. A report too old on arrival is refused as expired by the cloud, on record. \\
+Claims made offline & the client, on disk & 10,000 claims & A new claim is not queued and the user is told; queued claims are kept. \\
+Peer updates that could not get through, zone gossip copies included & the sender, in memory & 100 per peer, 10,000 in all, and 300\,s from when the update was made & The oldest is dropped: the oldest for that peer past the first limit, the oldest of all past the second. An update older than 300\,s is dropped. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% D401, D405, D414; D408: HOLD_PER_PEER = 100, HOLD_TOTAL = 10_000, HOLD_FOR_MS = 300_000, age
+% from the origin's created_at_ms (D318), ties on count drops to the lower peer address.
+
+The age limit of 300\,s is not arbitrary. A receiver remembers the IDs of the updates it has taken for 300\,s, at most 10,000 of them, and zone gossip keeps its seen IDs for the same time. Age is counted from when the update was made, not from when it was held, so a held update is never resent after every receiver could have forgotten it. A late resend can therefore always be recognised as a duplicate. A longer age would let a resend arrive after the receiver had forgotten its ID, and the update could then be taken twice. The count limits bound the memory one program spends on others and match the outbox's limit.
+% D408, D461 (SEEN_FOR = 300 s, SEEN_CAPACITY = 10_000 in p2p.rs), D344 (gossip seen-cache 300 s).
+
+An update can also become \emph{obsolete} while it waits. Each update counts the versions of one subject. The subject is the incident for an incident summary or an assignment, and the resource for a resource offer. Only the latest state of a subject is worth delivering late, so the store keeps at most one update per peer, kind and subject:
+\begin{itemize}
+  \item If a newer version is held for a peer that already holds an older one of the same kind and subject, the older one is dropped as obsolete.
+  \item If an update arrives that is not newer than the one already held, the arriving one is dropped as obsolete at once.
+  \item A resource offer whose end time has passed is not held, and one that runs out while held is dropped as obsolete.
+\end{itemize}
+An assignment never replaces a summary of the same incident, because they are different kinds. Two offers from the same provider never replace each other either, because each offer is its own resource with its own versions.
+% D409, amended by D490: an offer's subject is its ResourceId (offline.rs Subject::Offer).
+% CHECK: docs/offline-policy.md section 4 still keys an offer's versions by provider and
+% capability; the code (offline.rs subject()) keys them by the resource ID, so the text follows it.
 
 \subsection{Reconnection, in order}
+\label{sec:reconnect}
+
+When the gate opens, the program reconciles in a fixed order, shown in Figure~\ref{fig:seq-reconnect}.
+\begin{enumerate}
+  \item \textbf{Presence.} Every user the program had joined registers again at once, with the same incarnation, because the program did not restart. If a user's lease ran out meanwhile, the directory let the record go; this one registration makes it live again, and the user is found again with the same peer address (Section~\ref{sec:directory}).
+  \item \textbf{The outbox.} Every queued report is sent, oldest first and 16 at a time, each with the ID it was given when it was made. Each goes through the normal path of Phase 1, with its copies to all three nodes, its retries and its budget.
+  \item \textbf{Claims.} Every claim made offline is resent marked speculative, one at a time, in the order they were made. It is answered either as claimed or as a reconciliation entry left for the offer's owner. The program remembers each open entry, so its user can see it.
+  \item \textbf{Held updates for others.} One redelivery round runs at once. Peers that are still away wait for the next round, 2\,s later.
+  \item \textbf{Missed updates from others.} The updates that other programs could not deliver to this one, zone gossip copies among them, were held by their senders. They arrive with each sender's next redelivery round, so within about 2\,s, for outages of up to 300\,s.
+\end{enumerate}
+% D329 (presence again, same incarnation), D416 (checked end to end against the directory), D403,
+% D404, D414, D410, D415. Order from client.rs go_online: gate.restore, presence.back_online,
+% flush_outbox, flush_pending_claims, redeliver_held. Presence registration runs in the presence
+% agent's own loop, woken by back_online, so it does not block the outbox flush.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \seqactor{0}{Cloud\\(nodes 1 to 3)}{-9.4}
+  \seqactor[clientorange!12]{5.6}{Program A\\(goes offline)}{-9.4}
+  \seqactor[clientorange!12]{11.2}{Program B\\(a peer of A)}{-9.4}
+  \seqnote{5.6}{-0.95}{3.6}{offline: the gate in every\\ socket of A closes}
+  \seqself{5.6}{-1.65}{report: new ID, written to the outbox}
+  \seqself{5.6}{-2.35}{claim: written to the claims outbox}
+  \seqlost{11.2}{5.6}{-3.15}{update for a user of A}
+  \seqself{11.2}{-3.45}{no ack:\\ B holds it}
+  \seqnote{5.6}{-4.25}{3.6}{online: the gate opens}
+  \seqmsg{5.6}{0}{-4.9}{1: register every user again}
+  \seqmsg{5.6}{0}{-5.6}{2: reports, own IDs, 16 at a time}
+  \seqrep{0}{5.6}{-6.1}{answered, or expired; on record}
+  \seqmsg{5.6}{0}{-6.8}{3: claims, speculative, in order}
+  \seqrep{0}{5.6}{-7.3}{claimed, or reconciling}
+  \seqmsg{5.6}{11.2}{-8.0}{4: what A held for others}
+  \seqmsg{11.2}{5.6}{-8.7}{5: the held update, next round}
+  \seqrep{5.6}{11.2}{-9.15}{accepted, or duplicate}
+\end{tikzpicture}
+\caption{Reconnection. While A is offline, its report and claim wait under their own IDs, and B holds the update it could not deliver. When A returns, it registers its users, sends its outbox and then its claims, and runs one redelivery round of its own. B's next round, within 2\,s, delivers the update A missed.}
+\label{fig:seq-reconnect}
+\end{figure}
 
 \subsection{Why nothing is applied twice}
+\label{sec:offonce}
+
+A program cannot know whether a message sent just before the cut got through, so every resend must be harmless. Three rules make it so.
+\begin{itemize}
+  \item \textbf{IDs that never change.} A report has its request ID from the moment it is made, and a peer update its update ID. Neither changes on any resend, whether from the outbox, a redelivery round or a retry.
+  \item \textbf{First commit wins.} The cloud keeps the first committed result for each request ID. A later copy of the same report gets that result back and is never planned again. The same holds for a claim: a resend of a claim the cloud already took is harmless.
+  \item \textbf{Seen caches.} A peer keeps the update IDs it has taken for 300\,s and answers a repeat as a duplicate, which the sender takes as delivered. Held updates are never resent after that time.
+\end{itemize}
+% D113, D315 (IDs), D27 (first commit wins), D461 (seen-set), D408 (age matches SEEN_FOR).
+% Claims: flush_pending_claims doc comment ("a Command is idempotent").
+
+The case of an answer lost at the cut is covered by these rules. A report sent just before the gate closes may be planned and committed while the program is away. Its answer is dropped at the gate, so the report stays queued under its ID. On return the resend is answered from the record, with the same result and no second plan.
+% D402: tests/offline.rs::an_answer_on_its_way_is_lost_while_offline.
 
 \subsection{What can be lost}
+\label{sec:offlost}
+
+The policy is best effort, and these are its limits, stated plainly.
+\begin{itemize}
+  \item \textbf{A sender that goes away for good} loses the updates it held for others, because they are in its memory only. No second holder keeps a copy. The reports and claims in its outboxes are on disk and survive a restart with the same client ID.
+  \item \textbf{A peer away for more than 300\,s} misses the updates held for it, zone updates included. There is no catch-up from the cloud for them. The incidents themselves are all still on record in the cloud, and later updates reach the peer as they happen. A catch-up would need a new query on the nodes and would bring the cloud back into the peer data path, so it was left out on purpose.
+  \item \textbf{Past 10,000 queued reports or claims}, a new one is refused, and the user is told.
+  \item \textbf{A report that waited too long} is refused as expired by the cloud. The refusal is on record on all three nodes.
+  \item \textbf{A held update over a count limit, or made obsolete,} is dropped and logged with its reason. An obsolete one is dropped only because a newer state of the same subject replaces it, or because the offer it carries has ended.
+\end{itemize}
+Nothing a user made is changed without the user seeing it. A report is either answered, refused as expired on record, or still queued. A claim is either claimed, open as a reconciliation entry, or still queued.
+% D407, D417 (no cloud catch-up), D405, D414, D403, D408, D409.
 
 \subsection{Measuring offline operation}
+\label{sec:offmeasure}
+
+Every client program logs what happens offline as events, each with a timestamp on its own clock. They give:
+\begin{itemize}
+  \item \textbf{The outage}: when the program went offline, how long it was away, and how many reports were waiting when it returned.
+  \item \textbf{Each report made offline}, from queued to answered, with its outcome (answered, expired or no answer) and how long it waited.
+  \item \textbf{The offline reconciliation delay} that the spec asks for: for each return, the time from the start of the outbox's resend to its last answer, with the counts sent, answered, expired and failed. It is measured on one clock, the returning program's.
+  \item \textbf{Pending peer updates}: each update held, each one delivered later with its age at delivery, and each one dropped, by reason.
+  \item \textbf{Claims made offline}: each claim queued, and for each return how many were claimed, how many opened a reconciliation entry and so ended differently from what the user expected, and how long the resend took.
+\end{itemize}
+The age of a held update at delivery is counted from when the update was made. When the holder made the update itself, both ends of that interval are on its own clock. When another program made it, as with a forwarded gossip copy, the interval compares the maker's clock with the holder's and includes their offset. The other measures each use one clock only.
+% Events (D406, D411, D414): client_offline, client_online {offline_ms, queued}, outbox_queued,
+% outbox_sent {outcome, waited_ms}, outbox_flushed {sent, answered, expired, failed, reconcile_us},
+% peer_update_held, peer_update_forwarded {ack, since_made_ms}, peer_update_dropped {reason: age,
+% limit, obsolete, refused}, claim_queued, claims_flushed {claimed, reconciling, other, failed,
+% reconcile_us}. Timestamps are ts_us, unix microseconds (metrics.rs).
+
+Section~\ref{sec:s7} gives the results of the offline experiments: what happened to the reports, claims and peer updates made or held while programs were away, and the reconciliation delay.

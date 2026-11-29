@@ -11,6 +11,7 @@ computed here, the same way, from the streamed counters.
 Writes <out>/summary.csv (analyze.py's format) and the Phase 2 figures.
 """
 import argparse
+import gzip
 import json
 import math
 import sys
@@ -36,10 +37,22 @@ def event_name(line):
     return line[i + 6:j]
 
 
+def open_log(path):
+    """A log as text, compressed (.jsonl.gz, so a full series fits on one disk) or not."""
+    if str(path).endswith(".gz"):
+        return gzip.open(path, "rt", encoding="utf-8")
+    return open(path, encoding="utf-8")
+
+
+def log_source(path):
+    """node-1 for node-1.jsonl and node-1.jsonl.gz alike."""
+    return Path(path).name.split(".jsonl")[0]
+
+
 def program_head(path):
     """The first lines of a client log, enough for analyze.program_start."""
     head = []
-    with open(path, encoding="utf-8") as f:
+    with open_log(path) as f:
         for n, line in enumerate(f):
             ev = event_name(line)
             if ev in ("client_started", "client_sent"):
@@ -52,7 +65,7 @@ def program_head(path):
 def scan(job):
     """One log: (source, kept events, streamed counters)."""
     path, start_us, end_us = job
-    source = Path(path).stem
+    source = log_source(path)
     kept = []
     p2p = Counter()
     latencies = []
@@ -60,7 +73,7 @@ def scan(job):
     outcomes = defaultdict(Counter)
     new = []  # (update, hops, age_ms) of every copy that was new here
     held = Counter()
-    with open(path, encoding="utf-8") as f:
+    with open_log(path) as f:
         for line in f:
             ev = event_name(line)
             if ev is None:
@@ -192,7 +205,7 @@ def streamed_gossip(clients, start_us, per_update, outcomes, new_by_source):
 def analyse_run(run_dir, pool):
     meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     warmup_s, measured_s = meta["warmup_s"], meta["measured_s"]
-    logs = sorted(p for p in run_dir.glob("*.jsonl")
+    logs = sorted(p for p in [*run_dir.glob("*.jsonl"), *run_dir.glob("*.jsonl.gz")]
                   if p.name.startswith(("node-", "client-", "frontend-")))
     starts = [analyze.program_start(program_head(p)) for p in logs if p.name.startswith("client-")]
     starts = [s for s in starts if s is not None]
