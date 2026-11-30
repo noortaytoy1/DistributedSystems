@@ -3,29 +3,29 @@
 \label{sec:limits}
 % DRAFT (Noor), from what the design log and the code say is not built, as of 2026-11-26. Owners
 % add their own limits and check these: Omar (5, 6), Wahiba (8), Yahia (7, 8, 15), Ahmed (1 to 4),
-% Aabed (4, 9, 10), Noor (11 to 17). Items 14 to 17 come from the quick series of 2026-11-26.
-% TODO(Yahia): if the planner's use of offers and online volunteers is not on the final build,
-% add it here.
+% Aabed (4, 9, 10), Noor (11 to 18). Items 15 to 18 come from the final series of 2026-11-29 (lab-final
+% 450e6a9). The planner's use of offers and online volunteers is on the final build (D491-D499).
 
 This section lists what the results do not show, and what the system does not do, as plainly as the results themselves.
 
 \begin{enumerate}
   \item \textbf{Reconciliation entries do not run out.} By design, an entry that nobody resolves is dropped when its offer ends. Nothing removes it, and the owner can still resolve it after the offer has ended. % claims.rs: resolve and reconciling_on never check the end time (D378 says they do)
   \item \textbf{Ended offers and claims stay in the replicated state.} A claim on an ended offer is refused when it is tried. But nothing removes ended offers, claims or entries, so the claims state grows with every resource offered. % claims.rs: no expiry pass
-  \item \textbf{Only a conflict's own client knows of it.} No node lists reconciliation entries to clients, so an owner can resolve only the entries it learns of. In the demonstration it learns of them through the page that made them. The entries the load programs make stay open. % D441, D444
+  \item \textbf{Only a conflict's own client knows of it.} No node lists reconciliation entries to clients, so an owner can resolve only the entries it learns of. In the demonstration it learns of them through the page that made them. The entries the load programs make stay open unless a release settles them, and a challenger is not told when a release has granted its entry. % D441, D444
   \item \textbf{A resource cannot be offered offline.} Reports, peer updates and claims can be made while offline; an offer fails at once. % client.rs: offer_resource goes through claims_call, which refuses offline
   \item \textbf{The lease clock follows the fastest node's clock.} A node whose clock runs ahead shortens every lease by its error. The 5 s of grace absorbs a few seconds of difference, not more. % D281
   \item \textbf{Nothing expires while the cloud cannot commit,} because the log clock moves only with the log. The first command after an outage lets go of every record that was not renewed, and those clients register again. % D281
   \item \textbf{Gossip misses a few programs in a large zone.} Forward-once push gossip misses about $e^{-k}$ of a zone's programs, 5\% at a fan-out of 3. In a simulation of the gossip rules, a zone of 5 programs was always covered, 50 about 96\% and 500 about 93\%. % D345
   \item \textbf{A copy can go back to the program that sent it,} since an update names only its origin. The receiver drops it as a duplicate, so the duplicate rate is a little higher than the gossip rules alone would give. % D354
+  \item \textbf{An online volunteer is not told it was sent.} The planner sends volunteers and offered resources, but only the reporter's answer and the zone's assignment update carry the choice, as a bare responder number with no user, zone or skill. % D500 gaps 1, 2
   \item \textbf{Held updates live in the sender's memory.} A program that goes away for good loses what it held for others. Reports and claims made offline are on disk and survive a restart. % D407, offline policy section 7
   \item \textbf{No catch-up after 300 s.} A program offline for longer than the peers keep its copies misses those zone updates. The incidents themselves are all still on record in the cloud. % D417
   \item \textbf{A whole program goes offline at once} in the experiments, with all its users, which is 10 to 500 of them in these cells. No single user is ever offline alone. % D432
   \item \textbf{Some figures compare two clocks:} the age of a zone update when it arrives, and the time a reconciliation entry waited. They are given beside the measured clock skew, and no target is judged from them. % D233, D378
   \item \textbf{Peer traffic is counted in messages, not bytes.} Each program's peer socket counts its bytes, but the runs do not log them. % CONFIRM(Noor): drop this item if the Phase 2 analysis logs peer bytes
-  \item \textbf{The largest cell is past what the cloud carries at a 1 s think time.} From 1,000 to 5,000 users per client PC the reports answered a second only doubled, from about 1,250 to about 2,500, and 2,916 of the cell's 579,783 reports (0.5\%) gave up after every retry. None was lost: every report sent was answered or given up.
-  \item \textbf{Zone gossip outweighs the reports.} At 1,000 users per client PC the programs made about 100 peer-to-peer sends for every report answered. From 1,000 to 5,000 users per PC the sends a run grew only from about 7.5 million to 8.0 million: each program's limit on gossip sends in flight holds them.
-  \item \textbf{Quick profile only, so far.} Every Phase~2 table here has 3 runs per row; the full profile, 5 runs of 120 s, is to be run on the final build.
+  \item \textbf{The largest cell is past what the cloud carries at a 1 s think time.} From 1,000 to 5,000 users per client PC the reports answered a second grew only from 1,333 to 3,149, the 99th percentile rose to 15 s, and 2,195 of the cell's 2,415,272 reports (0.09\%) gave up after every retry. None was lost: every report sent was answered or given up.
+  \item \textbf{Zone gossip is held back by each program's sends in flight.} At 1,000 users per client PC the programs made about 88 peer-to-peer sends for every report answered, and a zone update reached 48\% of its zone's other programs; at 5,000 users per PC, 19\%. The copies over the limit are held for later and dropped once a peer has 100 waiting, about 2.1 million a run at 1,000 users per PC, with or without outages.
+  \item \textbf{Some figures are missing at 5,000 users per PC.} A run of that cell is too big for one lab PC's memory, so its bid, commit, failover and clock-skew figures were left out of the analysis. The figures in the results tables are complete.
   \item \textbf{Default receive buffers on the client PCs.} The client PCs' socket buffers were at the operating system's default during the series, which can drop bursts of replies; the nodes' were raised.
 \end{enumerate}
 
@@ -96,4 +96,4 @@ Aabed Elghadban & Offline operation: the offline switch, the outboxes for report
 
 RescueMesh Phase 2 makes the Phase 1 cloud the meeting point of a peer-to-peer system. The cloud keeps only what must agree: the incidents, who is online, and who holds which resource, as three state machines on the one shared log it already had. All three nodes therefore hold the same directory and the same claims, with no new replication protocol, and time enters only through the log. Everything else moves to the client PCs. Users find each other through the cloud and then talk directly. Updates about a zone spread by gossip, with duplicate checks and a hop limit. A client that goes offline keeps working, and what it made waits under its own IDs until it returns.
 
-\tbd{}
+The measurements on the six lab PCs bear this out. Over 50 runs and 10.4 million reports, with up to 15,000 simulated users at once, no report went unaccounted for and the nodes' state, directory and claims never differed at the same point of the log. Discovery took about 33 ms at the median, a peer update was acknowledged in about 38 ms, and the cloud carried none of the peer traffic. A server silenced for 20 s cost the users almost nothing, and the Phase 1 scenarios still passed on the Phase 2 build. Two limits stood out. At 5,000 users per client PC the reports outran the cloud and 0.1\% of them gave up after every retry. And zone gossip is bounded by each program's sends in flight, so at these loads it reached about half of a zone's programs, and fewer at the largest. The conflict policy did what it promised: the system settled every conflict it could, by log order or by a release, and only the rest waited for a person.

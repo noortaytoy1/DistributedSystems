@@ -27,7 +27,7 @@ logs from that commit on are good, and need no rerun.
 
 ## Phase 2 cells (Part L, D434, D446)
 
-Nine cells, listed in `experiments/phase2.list`, each with the Phase 2 lifecycle on (`[workload] lifecycle = true`): every
+Ten cells, listed in `experiments/phase2.list`, each with the Phase 2 lifecycle on (`[workload] lifecycle = true`): every
 user registers, subscribes to its zone, reports, discovers, sends to peers, offers or claims, and moves zone (D430, D441).
 They give their users per client PC (`users_per_pc`), so a cell means the same load per PC on two client PCs as on three.
 
@@ -36,8 +36,9 @@ They give their users per client PC (`users_per_pc`), so a cell means the same l
 | Users per PC | `ph2users-100`, `ph2users-1000`, `ph2users-5000` | 100, 1,000 or 5,000 users on each client PC | throughput and latency as clients grow with P2P on; discovery, presence and gossip at scale; CPU, memory and network |
 | Offline share | `ph2offline-0`, `ph2offline-10`, `ph2offline-30` | each program goes offline for 20 s with a 0, 10 or 30% chance each minute; 1,000 users per PC | reconciliation delay; updates held, dropped or obsolete |
 | Injected delay | `ph2conflict-0ms`, `ph2conflict-500ms`, `ph2conflict-2000ms` | responders claim on news 0, 0.5 or 2 s old; 1,000 users per PC | conflicts per claim and by type; claim latency |
+| Server failure | `ph2fault-1000` | `ph2users-1000` with one node silenced for 20 s a third of the way in (D452) | discovery, presence and claims while a node is away and after it returns |
 
-All nine use a 1 s think time with random waits, planning work 1000, 3,000 responders and no faults. Run them with the runner
+All ten use a 1 s think time with random waits, planning work 1000 and 3,000 responders; only `ph2fault-1000` has a fault. Run them with the runner
 and the build of section 4, from the repo folder on client PC 1:
 
 ```bash

@@ -14,7 +14,9 @@ from pathlib import Path
 
 
 def requests_of(path):
-    lines = subprocess.run(["grep", "-F", '"ev":"client_', str(path)], capture_output=True, text=True).stdout
+    # zgrep reads a gzipped log (D452) and a plain one alike.
+    grep = "zgrep" if str(path).endswith(".gz") else "grep"
+    lines = subprocess.run([grep, "-F", '"ev":"client_', str(path)], capture_output=True, text=True).stdout
     sent, done, gave_up = set(), set(), set()
     for line in lines.splitlines():
         try:
@@ -36,7 +38,7 @@ def main():
     for meta in sorted(Path(sys.argv[1]).glob("*/*/*/run.json")):
         run = meta.parent
         counts = [0, 0, 0, 0]
-        for path in sorted(run.glob("client-*.jsonl")):
+        for path in sorted([*run.glob("client-*.jsonl"), *run.glob("client-*.jsonl.gz")]):
             sent, done, gave_up = requests_of(path)
             counts[0] += len(sent)
             counts[1] += len(done)

@@ -473,6 +473,7 @@ table below in sync.
 | D449 | The Phase 1 rerun is a `regress` mode of Phase 1's own runner, on repeats above 20 | L | Implemented, run on the final build |
 | D450 | The Phase 2 report: its own folder, the Phase 1 preamble, owners' sections as skeletons | L | Implemented |
 | D451 | `docs/demo.md` covers scenarios 6 and 9, the regression and the end-to-end session, pointed at the page | L | Implemented |
+| D452 | A tenth Phase 2 cell silences one node mid-run, and the final series keeps its logs gzipped | L | Implemented |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -11202,6 +11203,22 @@ them on the six PCs.
 
   The rehearsal on the six PCs on integration day checks the rest.
 - **Report notes.** The end-to-end session is the evidence for "integrated end to end with the Phase 1 cloud" (plan section 11). The table of cells goes in the methodology section. The rerun goes beside the Phase 1 tables, stating D367's extra log lines.
+
+### D452 · A tenth Phase 2 cell silences one node mid-run, and the final series keeps its logs gzipped
+
+- **Date:** 2026-11-29 · **Part:** L · **Status:** Implemented · **Decided by:** Noor Emam, on the agent's recommendation
+- **Context.** The spec names server failure and reconstruction among the directory's hard cases (scenario 5). The tests and the live demonstration cover them, but none of the nine Phase 2 cells (D446) has a fault, so no Phase 2 measurement shows discovery, presence and claims while a node is away and after it returns. Separately, the full profile of the nine cells writes about 300 GB of raw logs to client PC 1, more than its free disk.
+- **Options considered.**
+  1. *One more cell, `ph2fault-1000`: `ph2users-1000` with the runner's existing fault, one node silenced for 20 s a third of the way in (chosen).* The same load as a users cell, so the two compare directly.
+  2. *A sweep of fault lengths.* Three more cells for a question the Phase 1 report already answers for the cloud.
+  3. *No cell; the tests and the demonstration only.*
+  For the disk: *gzip each run's event logs once its `run.json` exists, and read `.jsonl.gz` in the streaming analysis (chosen)*; or fewer runs per cell; or analyse each run and then delete its logs.
+- **Decision.** `experiments/ph2fault-1000.toml`, added to `phase2.list`. `phase2_stream.py` opens a log compressed or not and names its source the same either way. The final series' driver gzips a run's `*.jsonl` (`gzip -1`, at low priority) while the next run goes.
+- **Why.** One cell answers the spec's case with numbers at the cost of one cell's lab time. Gzip shrinks a run about 8.5 times, and the analysis of a gzipped copy of a trial run gave the same 311 figures as the raw one, so the full raw data is kept.
+- **Consequences.** `analyze.py` itself still reads only uncompressed logs; the lab series is analysed with `phase2_stream.py`, as D448 already said. The silenced node is the one standing in for the leader under rotating rounds (D249). A lab PC has 15 GB of memory, and a full-profile run at 1,000 users per client PC needed about 15 GB with a worker process, which held each log's lines and handed the main process a second copy. So with one job `phase2_stream.py` reads each log in the main process (7.3 GB at peak, the same 314 figures on a check run), skips two node lines no figure reads (`replied`, `release_proposed`), keeps `overloaded` as its time only, and adds the fault figures (`fault_metrics`, `failover_metrics`, `silenced_events`) the server-failure cell needs. The 50 runs were shared out over the six PCs, one run at a time each. A 5,000-users run still holds about 11 million node lines, so `P2_DROP=request_received,bid_sent,bid_round_closed,commit` leaves those lines out, with the bid, commit, failover and clock-skew figures built on them; none of them is in the report's tables. `phase2_requests.py` reads gzipped logs too.
+- **Where.** `experiments/ph2fault-1000.toml`, `experiments/phase2.list`, `analysis/phase2_stream.py`, `tests/experiment_cells.rs`.
+- **How we check it.** `tests/experiment_cells.rs` checks that the cell is the 1,000-per-PC users cell plus the fault. The gzip equivalence was checked on a trial run, figure for figure.
+- **Report notes.** Results: scenario 5 under a server failure (`ph2fault`), beside `ph2users-1000`. Methodology: the logs are kept gzipped.
 
 ### D491 · Phase 2 resources are rows of the responder table, from ID 2^31 up
 

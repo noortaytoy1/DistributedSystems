@@ -1,62 +1,210 @@
 % ==============================================================================================
 \section{Bounded dissemination: publish-subscribe, duplicate suppression and a hop limit}
 \label{sec:dissem}
-% SKELETON. Owner: Yahia Kilany, Part I. Nothing below is written yet: no claim in this section
-% comes from the assembler.
-%
-% TODO(Yahia): write this section. Third person and stand-alone: no file names, functions, commits
-% or design-log IDs in the text (D266); the IDs here are for you. Rename, merge or drop subsections
-% freely, but keep \label{sec:dissem}: other sections point to it.
-% Sources: docs/architecture.md section 13.3; docs/protocol.md (gossip); design log D340 to D369
-% and D490; D491 to D500 for the planner if that work is merged by the final build.
-% Cover:
-%   - push gossip over the peer link; a gossip peer is a program, not a user; the agent sits
-%     between the peer inbox and the application and is always on (D340, D341, D360, D361);
-%   - zones as topics: a program follows the zones of its joined users, one zone per user, and
-%     what that costs (D359). This is a changed decision; its row is in tab:changed;
-%   - who publishes and what: the reporting program, once its report's answer commits; the
-%     summary at version 1 and the assignment at the commit's log index; committed answers only,
-%     expired ones included; in the background of the report call (D351, D355, D356, D366).
-%     "The cloud publishes" was the plan; its row is in tab:changed;
-%   - duplicate suppression: the update ID, then the subject's highest version; what a subject is,
-%     an offer's being its resource ID; both caches 10,000 entries or 300 s (D342 to D344, D490);
-%   - bounded forwarding: fan-out 3 and at most 7 forwards, the cap every program obeys,
-%     hash-ranked targets, never itself or the origin, direct messages never forwarded (D345 to
-%     D348). The coverage table in D345 is the overhead-against-coverage trade-off: put it in as a
-%     booktabs table, and state the e^-k miss rate of forward-once push gossip;
-%   - where each outcome is counted (at the receiver, not in the sender's ack), and the origin
-%     standing in for the sender, with its cost in duplicates (D349, D353, D354);
-%   - the zone's programs: from discovery, one per program, cached for 10 s; what a stale list
-%     does (D357, D358, and Part G's D288);
-%   - copies for a subscriber that is away, held by the sender through store-and-forward, and no
-%     catch-up past 300 s (D415, D417, with Part K);
-%   - at most 256 sends in flight; the gossip settings (D363, D364);
-%   - the planner and resource availability: offers and online volunteers beside the synthetic
-%     responders, and how availability enters the plan (D352; D491 to D500 if merged). If it is
-%     not on the final build, say so here and add a limit in sec:limits;
-%   - what is measured: the duplicate rate, the forwarding overhead, coverage and the time to
-%     reach. Events: gossip_published, gossip_received, gossip_send_failed, gossip_zone_refreshed
-%     (D365, D367). The age of a copy on arrival compares two clocks (D233): give the skew.
-% The numbers go in Section~\ref{sec:s6} (Results); point there, do not repeat them.
-% Also check: the zone-gossip row of tab:clientparts (02-architecture), the gossip rows of
-% tab:changed (10-decisions), and your row of tab:team (12-closing).
+% Written by the assembler for Part I (Yahia Kilany). Sources: docs/architecture.md 13.3;
+% docs/protocol.md "Zone gossip"; design log D340 to D369, D490, D415, D417, D288, D233, D352 and
+% D491 to D500; checked against src/gossip.rs, src/client.rs, src/phase2.rs and both configs.
+% No file names, functions or IDs in the printed text (D266).
 
-\tbd{} \emph{Section to be written by Yahia Kilany (Part I).}
+The spec asks for zone subscriptions among peers, with duplicate suppression and bounded forwarding. RescueMesh builds this as push gossip over the peer link of Section~\ref{sec:peerproto}. An update about a zone is published once, by one program, and the programs of the zone spread it among themselves. The cloud acts only as the directory of who is in the zone; no zone update passes through it. Section~\ref{sec:s6} gives the measured coverage and cost.
+
+\subsection{Push gossip in the client middleware}
+
+Three designs were weighed. Pull gossip, where each subscriber asks a few peers every period what they have, catches up after an outage by itself, but every update waits at least one period, it sends traffic when nothing happens, and it needs a new digest message. Push gossip sends a new update at once to a few programs of the zone, which send it on. It reaches the zone in a few round trips and fits the existing peer message unchanged. Its cost is duplicate copies, which the checks below bound. RescueMesh uses push gossip. A zone alert wants the lowest latency, and catching up after an outage belongs to store-and-forward (Section~\ref{sec:offline}), so it is not built twice.
+
+A gossip peer is a client program, not a user. The directory holds one record per user, but all users of a program share its peer endpoint, and a zone update that reaches a program reaches all of its users in that zone at once. Picking users as targets would send one program the same copy several times, lowering the real fan-out and raising duplicates for nothing. Every target, sender and origin is therefore a program, and every zone size in this report is counted in programs.
+
+Gossip is always on. Every program runs a gossip agent that sits between the peer endpoint's inbox and the application (Figure~\ref{fig:gossipprog}). It sees every arriving update first, forwards the new ones, and hands to the application only what it found new: direct messages, and updates of the zones the program follows. The application makes no new call. A program that never reads its updates, as a load program may not, cannot stop the zone's forwarding: past 1,024 waiting updates a copy is no longer handed over, but it is still forwarded. The agent is built around a pure core that holds the rules and touches no network, clock or randomness. Time and the zone's programs are passed in on every call, so the rules are tested exactly.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[appbox, text width=3.0cm] (app) at (0,0) {\textbf{Application}\\ load program or page};
+  \node[mwbox, text width=3.4cm] (mc) at (0,-2.0) {\textbf{Client middleware}\\ reports to the cloud};
+  \node[mwbox, text width=3.4cm] (ga) at (5.4,-2.0) {\textbf{Gossip agent}\\ duplicate and version checks,\\ fan-out, hop limit};
+  \node[mwbox, text width=3.0cm] (pa) at (5.4,0) {\textbf{Presence agent}\\ the zones of joined users};
+  \node[mwbox, text width=3.4cm] (pl) at (5.4,-4.4) {\textbf{Peer endpoint}\\ repeated IDs dropped, acks};
+  \node[nodebox, text width=2.6cm] (cloud) at (10.4,0) {\textbf{Cloud nodes}\\ the directory};
+  \node[clientbox, text width=2.6cm] (peers) at (10.4,-4.4) {\textbf{Other programs}\\ of the zone};
+  \begin{scope}[on background layer]
+    \node[group, fill=clientorange!3, fit=(app)(mc)(ga)(pa)(pl), inner sep=7pt, label={[grouplabel]north west:One client program}] {};
+  \end{scope}
+  \draw[flow] (app) -- node[elabel, left]{report} (mc);
+  \draw[flow] (mc) -- node[elabel, above]{committed answer} (ga);
+  \draw[flow] (ga.north west) to[bend right=10] node[elabel, above, pos=0.55]{new updates} (app.east);
+  \draw[flow] (ga) -- node[elabel, right]{zones, discovery} (pa);
+  \draw[flow] (pa) -- node[elabel, above]{discover the zone} (cloud);
+  \draw[flow] ([xshift=-6mm]pl.north) -- node[elabel, left]{inbox} ([xshift=-6mm]ga.south);
+  \draw[flow] ([xshift=6mm]ga.south) -- node[elabel, right]{copies} ([xshift=6mm]pl.north);
+  \draw[<->, semithick] (pl) -- node[elabel, above]{over UDP} (peers);
+\end{tikzpicture}
+\caption{Where zone gossip sits in one client program. The gossip agent takes the peer endpoint's inbox, publishes committed answers, forwards new copies and hands the new ones to the application. The cloud is asked only who is in the zone.}
+\label{fig:gossipprog}
+\end{figure}
 
 \subsection{Zones as topics, and who subscribes}
 
+Each campus zone is a topic. A program subscribes to the zones its joined users are in, one zone per user, because a presence record names one zone. Joining a user, moving it to another zone and removing it change what the program follows; there is no separate subscribe call. This keeps one source of truth: the directory lists exactly the programs that will forward a zone's updates. A program with no joined user follows nothing and forwards nothing. The cost is that a user follows only its own zone. Following several zones per user would need several zones in the presence record, a change to a message shared by three parts. The plan put a list of zones in the record; Table~\ref{tab:changed} gives the change.
+
+Only programs that follow a zone take part in it. A zone update that reaches a program with no user in that zone, because a user just moved or the sender's list is stale, is dropped. It is not delivered, not forwarded and not remembered, so it is still new if the program subscribes later. A stale list therefore never pulls programs of other zones into a flood. A direct message, addressed to one user, is a different case: it is checked for a repeated ID, delivered, and never forwarded.
+
 \subsection{Who publishes, and what}
+
+The plan had the cloud push each committed incident summary into its zone. But an update names its origin as a client program, and the nodes have no client identity and no peer endpoint. Giving them one would also put the cloud back in the peer data path. Instead the program that reported the incident publishes it, as origin, once its report's answer is committed. It already holds the committed answer, so publishing costs the cloud nothing (Table~\ref{tab:changed}).
+
+A committed answer gives two zone updates, into the incident's zone, each with the shared hop limit:
+\begin{itemize}
+  \item \textbf{The incident summary,} with the category, severity, zone, location, needs and report time, at version 1, since a report's facts never change.
+  \item \textbf{The assignment,} with the responder sent, the priority and the assignment time, at the version given by the log index at which the result committed.
+\end{itemize}
+The log index only grows and is the same on every node, so it orders assignments without comparing clocks. A retry's answer carries the same index, so it is dropped as obsolete rather than spread twice. Sending both updates doubles the gossip traffic, but without the assignment subscribers would never learn who was sent.
+
+Only committed answers are published. An answer refused as too old to plan is committed like any other, and is published with no responder: telling the zone nobody is coming is news too. A lone node's provisional answer is never published, because it can still change on replay and the update has no field to say so. During degraded mode nothing spreads until the cloud commits again, and a report that ended provisional is not spread after its replay commits, since its program never sees that commit. This follows the architecture's rule of commit, then tell.
+
+The publish runs in the background of the report call. The middleware hands each committed answer to the gossip agent through a queue of 4,096 and returns at once, so a report never waits on gossip. Answers to reports sent from the offline outbox on return take the same path. Past 4,096 waiting answers, an answer is not published. The reporting user need not have joined: publishing needs only the zone's list of programs.
 
 \subsection{Duplicate suppression: update IDs and versions}
 
+Every copy passes two checks, in order.
+\begin{enumerate}
+  \item \textbf{The update ID.} An update ID seen before is a duplicate. The peer endpoint makes this check before gossip sees the copy, and answers it as a duplicate (Section~\ref{sec:peerproto}). The gossip core repeats it as a backstop.
+  \item \textbf{The subject's highest version.} A zone update whose version is at most the highest this program has seen for its subject is obsolete. A late copy of an old version therefore never spreads over a newer one, and a second publish of the same version under a new ID does not spread either.
+\end{enumerate}
+A subject is the kind of update and its natural key: the incident, for a summary; the incident again, but as a separate subject, for an assignment; and the resource's own ID, for an offer. Keeping kinds apart means a summary's version never makes an assignment look old. Each offer has its own ID, so two offers of one kind from one provider do not hide each other; the first key, the provider and the capability, would have done so (Table~\ref{tab:changed}). Store-and-forward uses the same subject rule for held updates, so the two parts agree on what replaces what. A direct message is checked by ID only and leaves the version cache alone, so a direct copy never makes the zone's copy of the same version look old.
+
+Both caches, of update IDs and of versions per subject, are bounded. Each holds at most 10,000 entries and forgets an entry 300 s after it was recorded, oldest first; a newer version moves its subject to the back. The age matches how long a sender holds a copy for an absent peer, so a held copy delivered late is still recognised. A cache of 10,000 entries stays under 1~MB per program. If a heavy load evicts an entry early, a late copy of that update is taken again as new, and its hop count still bounds how far it goes.
+
 \subsection{Bounded forwarding: fan-out and the hop limit}
+
+A program that accepts a new zone update forwards it to $k = 3$ programs of the zone. The hop rule belongs to the peer message: the origin sends with a hop count of 0, and a program forwards, with the count one higher, only while the count is below the update's maximum. Every program also caps the maximum it obeys at one shared value, 7, from the one configuration file every machine copies. A program built or configured wrongly therefore cannot flood the zone further. A copy received at the limit is delivered but not forwarded. With up to 7 forwards after the origin's send, a copy crosses at most 8 links. This hop count is the spec's time to live for dissemination, kept apart by name from a report's own age limit.
+
+Each program picks its $k$ targets by hash ranking. Every candidate is ranked by an FNV-1a hash of the update ID, the picking program and the candidate, and the top $k$ are taken, as in rendezvous hashing. There is no randomness, so runs repeat and tests are exact, yet each program and each update picks differently, so it behaves like random gossip. The ranking hashes integers in a fixed byte order, so it is the same on every machine. Four rules together prevent a broadcast storm: a program never sends to itself or to the origin, never forwards a copy it has seen, sends at most $k$ copies of an update, and no copy crosses more than 8 links. Figure~\ref{fig:gossiprecv} shows what a program does with each copy.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, node distance=0.5cm]
+  \node[fstep] (in) at (0,0) {A copy arrives at the peer endpoint};
+  \node[fdec] (d1) at (0,-1.45) {Update ID\\ seen before?};
+  \node[fdec] (d2) at (0,-3.05) {Addressed\\ to one user?};
+  \node[fdec] (d3) at (0,-4.65) {A user of this\\ program in the zone?};
+  \node[fdec] (d4) at (0,-6.25) {Version above the\\ subject's highest?};
+  \node[fstep] (rec) at (0,-7.65) {Record the ID and version;\\ hand to the application};
+  \node[fdec] (d5) at (0,-9.05) {Hops below\\ min(maximum, 7)?};
+  \node[fend, text width=3.6cm] (fwd) at (0,-10.5) {Forward to $k = 3$ programs\\ of the zone, hops $+1$};
+  \node[fbad, text width=4.2cm] (o1) at (5.6,-1.45) {Duplicate: answered as such, dropped};
+  \node[fend, text width=4.2cm] (o2) at (5.6,-3.05) {Direct: delivered once, never forwarded};
+  \node[fbad, text width=4.2cm] (o3) at (5.6,-4.65) {Not subscribed: dropped, not remembered};
+  \node[fbad, text width=4.2cm] (o4) at (5.6,-6.25) {Obsolete: dropped, not forwarded};
+  \node[fend, text width=4.2cm] (o5) at (5.6,-9.05) {At the limit: delivered, not forwarded};
+  \draw[flow] (in) -- (d1);
+  \draw[flow] (d1) -- node[elabel, right]{no} (d2);
+  \draw[flow] (d2) -- node[elabel, right]{no, a zone update} (d3);
+  \draw[flow] (d3) -- node[elabel, right]{yes} (d4);
+  \draw[flow] (d4) -- node[elabel, right]{yes} (rec);
+  \draw[flow] (rec) -- (d5);
+  \draw[flow] (d5) -- node[elabel, right]{yes} (fwd);
+  \draw[flow] (d1) -- node[elabel, above]{yes} (o1);
+  \draw[flow] (d2) -- node[elabel, above]{yes} (o2);
+  \draw[flow] (d3) -- node[elabel, above]{no} (o3);
+  \draw[flow] (d4) -- node[elabel, above]{no} (o4);
+  \draw[flow] (d5) -- node[elabel, above]{no} (o5);
+\end{tikzpicture}
+\caption{What a program does with each arriving copy. The peer endpoint makes the first check and answers the sender; the gossip agent makes the rest and counts each outcome where it lands. Targets never include the program itself or the update's origin.}
+\label{fig:gossiprecv}
+\end{figure}
+
+The fan-out and the hop limit trade overhead against coverage. Before any lab run they were chosen with a simulation of the gossip rules themselves: one publishing program, every program subscribed, a lossless network, copies delivered in send order, and 100 updates per setting (Table~\ref{tab:gossipsim}). The plan proposed a fan-out of 3 and a hop limit of 4 links, a maximum of 3 forwards.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Coverage against cost in a simulation of the gossip rules, before the lab runs: one publisher, every program subscribed, no loss, 100 updates per row. The chosen setting is in bold. Coverage is the share of the zone's programs an update reached; sends and duplicates are per update and per delivery.}
+\label{tab:gossipsim}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Zone, programs & Fan-out $k$ & Most forwards & Coverage & Sends per update & Duplicates per delivery \\
+\midrule
+5 & 2 & 7 & 100\% & 10 & 1.50 \\
+5 & \textbf{3} & \textbf{7} & \textbf{100\%} & \textbf{14} & \textbf{2.50} \\
+5 & 4 & 5 & 100\% & 16 & 3.00 \\
+\midrule
+50 & 2 & 7 & 82.0\% & 81 & 1.00 \\
+50 & 3 & 3 & 84.0\% & 83 & 1.01 \\
+50 & 3 & 5 & 95.4\% & 141 & 2.01 \\
+50 & \textbf{3} & \textbf{7} & \textbf{95.9\%} & \textbf{144} & \textbf{2.06} \\
+50 & 4 & 5 & 98.6\% & 197 & 3.08 \\
+\midrule
+500 & 2 & 7 & 50.8\% & 351 & 0.38 \\
+500 & 3 & 3 & 20.7\% & 115 & 0.12 \\
+500 & 3 & 5 & 75.5\% & 700 & 0.86 \\
+500 & \textbf{3} & \textbf{7} & \textbf{93.2\%} & \textbf{1,345} & \textbf{1.89} \\
+500 & 4 & 5 & 96.6\% & 1,687 & 2.50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% D345's table, from the core's coverage measure; not a lab result.
+
+The lab's zones are small, about 5 programs, and about 50 at most. There every fan-out of 3 or more covers well, and more forwards add nothing: once every program has the update, each further copy is a duplicate that stops at the seen-cache, so total sends stay near $k$ times the zone's size. A higher hop limit costs sends only along paths that still find a program without the update. A maximum of 7 forwards therefore keeps coverage if zones grow, 93\% of a 500-program zone against 21\% with the plan's limit, for less than raising $k$. In theory a copy can reach at most $3 + 3^2 + \dots + 3^8 = 9{,}840$ programs.
+
+No setting reaches everyone in a large zone. Forward-once push gossip misses a program that no holder happens to pick, about $e^{-k}$ of the zone, 5\% at $k = 3$, which is the textbook result for this scheme. In a zone of at most $k + 2$ programs coverage is certain: the publisher reaches all but one program, and each of its targets sends to every program except itself and the origin. The cost shows in small zones. At $k = 3$ a 5-program zone pays 2.5 duplicates per delivery, where $k = 2$ would pay 1.5 for the same coverage. The fan-out is a setting, so it is the knob for that.
 
 \subsection{Where each outcome is counted}
 
+The peer endpoint answers each copy as soon as its update ID is new and its inbox has room, and only then hands it to gossip. The sender's acknowledgement therefore says only accepted, duplicate or busy. Whether the copy was new, obsolete or for a zone the receiver does not follow is decided later and counted at the receiver, in its own log. The plan had the receiver refuse obsolete and unsubscribed copies in its reply (Table~\ref{tab:changed}); asking gossip before replying would have meant sharing its state with the endpoint's tasks behind a lock. The cost is that a sender cannot tell that a target has left the zone, and keeps sending to it until its list of the zone is refreshed.
+
+The never-back rule has a similar limit. An update names its origin but not the program that forwarded this copy, and the endpoint knows only a socket address. Each program therefore leaves out the origin, not the true sender, so a copy can go back to the program that just forwarded it. The endpoint answers that copy as a duplicate. This costs at most about one extra copy per program holding the update, never a storm, because the ID check and the hop limit still hold. Naming every forwarder would change a message shared by three parts. The lab's duplicate rate shows whether the extra matters, so the measured rate is a little higher than the simulation's, which excludes the true sender.
+
 \subsection{The zone's programs, from the directory}
+
+A program learns a zone's members from the presence directory (Section~\ref{sec:directory}). It asks for the zone's records and keeps one peer address per program. A discovery returns at most 16 records, and one program holds many users, so the directory answers a zone query with one record per program before any program's second. Sixteen records then reach up to 16 programs. A larger zone is seen 16 programs at a time, always the same 16.
+
+Each zone's list is cached. The first use of a zone waits for the directory, for at most 10 s. After that the agent answers from the cache and starts a refresh in the background once the list is older than 10 s, so forwarding never waits on the cloud after the first time. A failed answer keeps the old list and is tried again 10 s later. A list may therefore be up to 10 s stale. A program that joined in the last 10 s may be missed. A program that has left may still be sent copies, which it drops as not subscribed, while the sender's other picks still carry the update.
 
 \subsection{Copies for a subscriber that is away}
 
+Each copy is sent in a task of its own, with the peer link's three tries of 500~ms, so a dead peer never delays the next update. A copy that gets no acknowledgement, finds this program offline, or is answered busy is held by the sender's store-and-forward and sent again on its next round (Section~\ref{sec:offline}), for up to 300 s from when the update was made. A program back within 300 s therefore gets the zone updates it missed, from the peers that tried to send them, with no new message and no cloud in the path. Any other refusal is final and only logged. A program gone for good is retried by each sender for 300 s.
+
+There is no catch-up from the cloud past that window. A program offline for longer misses the zone updates of that time, though every incident is still on record in the cloud. A query by zone and time would close the gap, but it would change the client protocol and put the cloud back in the peer data path; the spec asks only for best effort (Section~\ref{sec:limits}).
+
+At most 256 gossip sends are in flight per program. Past that the agent waits for a slot, its inbox fills, and the endpoint answers busy. Under overload, gossip slows its senders rather than losing updates, and memory stays bounded. Table~\ref{tab:gossipsettings} lists the settings. All are optional, with these defaults, and a zero is refused for all but the hop limit.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The gossip settings, in the one configuration file every machine copies, with their defaults.}
+\label{tab:gossipsettings}
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}P{1.6cm}L@{}}
+\toprule
+Setting & Default & What it bounds \\
+\midrule
+Fan-out & 3 & copies a program sends of each new zone update \\
+Hop limit & 7 & the most forwards any program obeys, and what an origin puts on its updates \\
+Seen-cache size & 10,000 & update IDs, and versions per subject, each program remembers \\
+Seen-cache age & 300 s & how long an entry is remembered \\
+Zone list refresh & 10 s & how often a zone's programs are asked for again \\
+Sends in flight & 256 & concurrent gossip sends per program \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \subsection{The planner and resource availability}
 
+The spec's planner weighs resource availability and capability, and Phase 2 makes resources real: online volunteer responders from the directory and resource offers from the claims state machine (Section~\ref{sec:claims}). The planner uses them beside the synthetic campus responders rather than instead of them, so every Phase 1 scenario runs unchanged.
+
+\textbf{More rows of the same table.} A plan can only name a responder, a row of the replicated responder table. Each Phase 2 resource therefore gets rows of that same table, with IDs from $2^{31}$ up, minted in log order when the state applies a volunteer's registration or an offer, so every node gives a resource the same ID. The plan and the messages do not change, and everything the table already does holds for these rows unchanged: commit, then reply; the first commit wins; one hold per row; release after the service time; and the choice made again when a plan is applied.
+\begin{itemize}
+  \item \textbf{A volunteer} is one row with every capability it lists, so one hold takes the person, while every skill can still be matched. The availability term counts distinct rows, so a volunteer with three skills counts as one free responder. A presence record names a zone but no position, so the volunteer is placed at its zone's centre, at most 500~m (Manhattan) from any point of the zone.
+  \item \textbf{An offer} is one row per unit, at most 16, where the offer is and with its capability. A unit row is free only while the planner's holds plus the claimed units are below the capacity, and a claim is decided counting the planner's holds. Both sides check the other's use in log order, so neither can over-commit the offer.
+\end{itemize}
+
+\textbf{Time and departures.} A row may be sent only while its source is live at the directory's log clock, the clock the claims already use: a live record whose role is still volunteer, or an offer whose end time is still ahead. A hold already made stays until its normal release, like a responder already on its way. A row is removed once its source is gone and the row is free, at once on a deregistration, and otherwise on the next tick of the log clock. A plan whose row went while the plan travelled through the log is chosen again when it is applied. Every node therefore decides at the same log position, with no timer.
+
+\textbf{Sampling.} With many responders a plan looks at a run of 512 rows from a start given by a salt, so that plans running at once look at different rows. With Phase 2 rows from $2^{31}$ up, nearly every start would fall in the empty gap between the two ranges. The planner therefore samples in two parts with one salt: the campus exactly as in Phase 1, and the Phase 2 rows by the same rule in their own part. Every Phase 1 read stops below $2^{31}$, and a test pins the result of a Phase 1 log to the values it gave before Phase 2 rows existed. A volunteer's zone centre needs the campus's zone count, which every node reads from the shared configuration.
+
+\textbf{What is left out.} A volunteer's program is not told that it was sent. Only the reporter's answer and the zone's assignment update carry the row, and they show it as a bare number, with no user, zone or skill. The nodes log each plan that sends a Phase 2 resource, by kind, and once a second how many such rows exist, are live and are held.
+% CHECK: docs/architecture.md 13.3 lists the planner's Phase 2 inputs as planned; the code (src/phase2.rs, state.rs) has them built (D491 to D499), so this follows the code.
+% CHECK: D500 gap 3 says loadgen makes no volunteers or offers; loadgen's lifecycle now registers volunteer responders and providers that offer (D441, D445), so lab runs do plan with them.
+
 \subsection{Measuring dissemination}
+
+Four events carry every gossip figure. A publish is logged with its zone, kind, version and number of targets, even when the zone's list is empty, so a publish that went nowhere still shows. Every arriving copy that gossip judges is logged with its hop count, its outcome (new, duplicate, obsolete or not subscribed), how many copies it was forwarded to, and its age. A failed send is logged with its reason, and each refresh of a zone's list with the number of programs and whether it succeeded.
+
+From these the analysis reads four measures. The \emph{duplicate rate} is the repeats per new delivery, counting both the endpoint's duplicate answers and those gossip itself finds; obsolete copies are counted apart. The \emph{forwarding overhead} is the copies sent per update, from the publish's targets and every forward. \emph{Coverage} is the share of the zone's subscribed programs that logged the update as new, the origin included. The \emph{time to reach} is each copy's age on arrival: the receiver's clock minus the origin's stamp. That figure compares two machines' clocks, so it is given beside the clock skew measured from the traffic, and no target is judged from it; the hop count is the clock-free measure of how far an update went. Section~\ref{sec:s6} gives the results.

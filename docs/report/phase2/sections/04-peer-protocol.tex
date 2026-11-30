@@ -1,57 +1,194 @@
 % ==============================================================================================
 \section{Peer protocol and message formats: timeouts, retries and duplicates}
 \label{sec:peerproto}
-% SKELETON. Owner: Wahiba Elhimer, Part H. Nothing below is written yet: no claim in this section
-% comes from the assembler.
-%
-% TODO(Wahiba): write this section. Third person and stand-alone: no file names, functions,
-% commits or design-log IDs in the text (D266); the IDs here are for you. Rename, merge or drop
-% subsections freely, but keep \label{sec:peerproto}: other sections point to it.
-% Sources: docs/architecture.md section 13.2; docs/protocol.md (the peer envelope, the presence
-% calls, the P2P link); design log D310 to D339 and D460 to D465.
-% Cover:
-%   - the presence agent in the client middleware: join registers a user on every node, with the
-%     report's retries, and ends at once if every node refuses; one renewal loop per program at a
-%     third of the lease, +-10% jitter; a lost lease registered again with the same incarnation;
-%     offline pauses renewals; leave and move zone; each user registers, not each program
-%     (D319 to D321, D323, D324, D326 to D329, D331, D333);
-%   - discovery: one call with optional zone and capability filters, at most 16 records, labelled
-%     with the log index; the first node to answer wins (D321, D327);
-%   - the peer endpoint: one per program, the first free UDP port of a configured range, advertised
-%     in the users' records; the local address used to reach the first node; behind the program's
-%     offline gate; the named exception to the sockets rule (D311, D313, D336 to D338); why UDP
-%     with tarpc, with Phase 1's measured path as the reason (D312);
-%   - the peer update as a table of its fields (update ID, origin user, one user or the whole zone,
-%     zone, kind and body, version, created time, hops and max hops) and the acknowledgement
-%     (accepted, duplicate, refused with a reason) (D310, D314 to D318, D322);
-%   - timeouts and retries: three tries of 500 ms with the same update ID, and what the sender
-%     sees after each; a sequence diagram with one lost try (\seqlost) (D339);
-%   - duplicates and the inbox: 10,000 update IDs kept for 300 s; an inbox of 1,024 whose overflow
-%     answers busy; an update for one user is taken only by that user's program; at most 256 peer
-%     stubs, least recently used dropped first (D460 to D463);
-%   - the cloud out of the data path: the test with a real three-node cloud, and what the lab
-%     shows (D465, D435);
-%   - what is measured: the P2P round trip on the sender, retries included, and the ack rate.
-%     Events: p2p_listening, p2p_sent, p2p_received, presence_registered, presence_renewed,
-%     presence_lost, presence_left, discovered (D334, D464). A one-way delay would compare two
-%     clocks; if quoted, give the clock skew beside it (D233).
-% The numbers go in Section~\ref{sec:s6} (Results); point there, do not repeat them.
-% Also check: the presence-agent and peer-endpoint rows of tab:clientparts and the paragraph of
-% sec:p2ponly (02-architecture), the peer-port row of tab:changed (10-decisions), and your row of
-% tab:team (12-closing).
+% Written by the assembler from docs/architecture.md section 13.2, docs/protocol.md ("Presence and
+% the P2P link"), docs/demo.md (scenario 6) and the design log: D310 to D339, D460 to D465, D435,
+% D233. Facts checked against src/presence.rs, src/p2p.rs, src/proto.rs and src/config.rs.
+% No file names, functions, settings' names or log strings in the text (D266).
 
-\tbd{} \emph{Section to be written by Wahiba Elhimer (Part H).}
+Every client program has two parts that link it to other programs. The \emph{presence agent} keeps the program's users in the cloud's presence directory and asks the directory who is online. The \emph{peer endpoint} sends updates straight to other programs and takes the updates they send. Both sit in the client middleware, below the application's interface (Table~\ref{tab:clientparts}). The application joins, moves and removes users, asks who is online and sends updates to peers, but it never names a node, a port or a socket.
 
-\subsection{The presence agent: join, renew and discover}
+\subsection{The presence agent: join, renew and leave}
+
+Each user registers, not each program. A program can hold thousands of simulated users behind one peer endpoint, and the directory answers questions about users: their role, their zone and their capabilities. A registration therefore carries one user's record: the user, its role, its zone, its capabilities, the peer address of its program, and an incarnation. The incarnation is the time the program started, in milliseconds. It grows after every restart with nothing stored on disk, and the directory keeps the record with the higher incarnation when two disagree (Section~\ref{sec:directory}).
+% D319, D323.
+
+\textbf{Every call goes to all three nodes.} Register, renew, deregister and discover are sent like a report: to every node at once, with the same schedule of waits between retries, doubling and jittered, and the same retry budget. The first good answer wins, so a failed node costs nothing while another answers. A node that refuses is not asked again. If every node refuses, the call ends at once with the first node's reason instead of waiting out its retries. The presence calls are client traffic: a node silenced by the operator drops them, and the other two answer.
+% D324, D327.
+
+\textbf{Leases and renewal.} The directory sets the length of the lease and returns it with each registration; the client has no setting of its own for it. The agent renews each user at a third of the lease, so a user survives two lost renewals in a row before its lease runs out. One renewal loop serves the whole program, whatever the number of users. It sleeps until the earliest user is due, then renews every due user together, each in its own task, so one slow renewal holds up no other. Each next renewal is moved by up to 10\% either way from a third of the lease, which spreads out users that joined at the same moment. A renewal that gets no answer is tried again after a third of the lease or 2\,s, whichever is shorter.
+% D320, D328, D329. The 2 s cap is RETRY_RENEW_AFTER in presence.rs; the retry is renew_after(lease).min(2 s).
+
+\textbf{A lost lease.} If a renewal is answered that the user is unknown, or no renewal has worked for a whole lease, the directory may have dropped the user. The agent then registers it again, with the same incarnation, because the program did not restart. The application does not notice.
+
+\textbf{Offline, leave and move.} While the program is offline the agent sends nothing, and renewals wait. On its return every joined user registers again at once, because its lease has usually run out by then and a renewal would only be answered that the user is unknown. Leaving stops the renewals and deregisters the user, so it disappears at once rather than after its lease. Moving to another zone is a new registration with the new zone. A program follows the zones its users are in, so joining, moving and leaving also change what it subscribes to (Section~\ref{sec:dissem}). Figure~\ref{fig:presence} shows a user's states as the agent sees them.
+% D323, D329, D331.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sinit] (i) at (-2.2,0) {};
+  \node[state, text width=1.9cm] (out) at (0,0) {not joined};
+  \node[state, text width=2.3cm] (live) at (5.4,0) {joined,\\ lease held};
+  \node[state, text width=1.9cm] (lost) at (10.8,0) {lease lost};
+  \node[state, text width=2.3cm] (off) at (5.4,-3.0) {offline,\\ nothing sent};
+  \draw[flow] (i) -- (out);
+  \draw[flow] (out) to[bend left=14] node[elabel, above]{join: register on every node} (live);
+  \draw[flow] (live) to[bend left=14] node[elabel, below]{leave: deregister} (out);
+  \draw[flow] (live) to[bend left=14] node[elabel, above, align=center]{answered unknown, or no\\ renewal worked for a lease} (lost);
+  \draw[flow] (lost) to[bend left=14] node[elabel, below, align=center]{register again,\\ same incarnation} (live);
+  \draw[flow] (live) to[bend left=18] node[elabel, right]{the program goes offline} (off);
+  \draw[flow] (off) to[bend left=18] node[elabel, left, align=right]{back online:\\ register again at once} (live);
+  \draw[flow] ($(live.north)+(-0.45,0)$) .. controls +(-0.35,1.3) and +(0.35,1.3) .. node[elabel, above, align=center]{renew at a third of the lease, $\pm$10\%;\\ move zone: register with the new zone} ($(live.north)+(0.45,0)$);
+\end{tikzpicture}
+\caption{One user's presence, as the presence agent sees it. Every arrow that registers, renews or deregisters is a call to all three nodes.}
+\label{fig:presence}
+\end{figure}
+
+\subsection{Discovery}
+
+Discovery is one call with two optional filters, a zone and a capability, and a limit on the number of records. The limit is at most 16, and a larger one is lowered to 16, because sixteen records with their largest fields still fit one datagram. A caller that wants more asks again with narrower filters. A discovery only reads. Every serving node answers it from its own applied copy of the directory, and labels the answer with the log index it read at, which is Phase 1's rule for status reads \cite{phase1}. The client takes the first answer to arrive. Two answers can therefore differ only if they were read at different log indexes, and the label says which is newer. How the directory picks the records, one per program first for a zone, is in Section~\ref{sec:directory}.
+% D321, D327; one record per program first: D288 (Part G).
 
 \subsection{The peer endpoint and its address}
 
-\subsection{The peer update and its fields}
+Every program opens one peer endpoint when it starts, before any user joins. It takes the first free UDP port of a configured range, trying each port in turn on all local addresses. The lab uses ports 20000 to 20999, a thousand ports for the ten load programs and the web page that a client PC runs. One firewall rule opens that range on the client PCs. A fixed formula, such as a base port plus the client ID, would not fit: client IDs go past the last port number (Table~\ref{tab:changed}). The port needs no formula, because the directory tells every peer where to send. A program with no free port runs on without an endpoint, and its users cannot join, with a clear error.
+% D313, D336. The range is [p2p] port_min..port_max, default 20000-20999 in config.rs and both config files.
 
-\subsection{Delivery: tries, timeouts and acknowledgements}
+A program advertises the local address that it would use to reach the first cloud node, with its bound port. The same configuration file then serves all six PCs, and on the lab's single network the address that reaches a node also reaches the other client PCs. Every user of the program advertises the same address in its record.
+% D337.
+
+The endpoint, and every connection the program opens to another peer, sits behind the program's offline switch (Section~\ref{sec:offline}). While the program is offline it sends nothing, and every message that arrives is dropped before it is read. Offline means the same for peers as for the cloud.
+% D338.
+
+The application still opens no socket. The endpoint's socket is opened by the same transport layer that opens the client's sockets to the cloud, with the same fault gate and the same byte counters. The architecture rules name it as the one place where a client program listens.
+% D311.
+
+\textbf{Why UDP with the remote-call library.} Peers use the same remote-call library \cite{tarpc} and the same datagram adapter as the calls from clients to the cloud. That path was measured on the lab PCs in Phase 1 \cite{phase1}, so its delay and its losses were already known. UDP also keeps no connection state between dozens of programs, and a program that is offline or gone simply stops hearing, as a silenced node does. The cost is that every peer message must fit one datagram of 1,400 bytes with the library's wrapping. A test encodes the largest peer update, the largest acknowledgement and the largest discovery answer, and checks that each fits.
+% D312, D321. MAX_DATAGRAM_BYTES = 1,400 in proto.rs.
+
+\subsection{The peer update and its acknowledgement}
+
+All peer traffic uses one message, the peer update (Table~\ref{tab:p2pupdate}). It goes from one program to one other program and is answered by an acknowledgement. The acknowledgement is the call's reply, not a second kind of message, so the sender can time the round trip on its own clock. It covers one hop only: a program that forwards an update gets its own acknowledgement from the next one.
+% D310, D314, D322.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The fields of a peer update. The cloud never sees one.}
+\label{tab:p2pupdate}
+\begin{tabularx}{\linewidth}{@{}P{3.0cm}L@{}}
+\toprule
+Field & What it is \\
+\midrule
+Update ID & the origin program's client ID and a sequence number. It is unique with no coordination, because client IDs are unique; the counter starts at the program's start time, so a restarted program never reuses a number \\
+Origin user & the user that made the update; its client ID is the origin's \\
+Addressee & one user, or nobody, which means everyone in the zone \\
+Zone & the zone the update is about, which zone forwarding goes by \\
+Kind and body & an incident summary, a resource offer or an assignment, each with its own typed fields \\
+Version & counts changes to the same subject, such as one incident: a higher version replaces a lower one, and a lower one is obsolete \\
+Created time & when the origin made it, on the origin's clock. It is used for retention by age only, never to order updates from different PCs \\
+Hops, max hops & forwards so far, 0 at the origin, and the origin's bound. A program forwards only while the hops are fewer than the bound, and adds one when it does \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% D315 (UpdateId, counter from now_us()), D316, D317, D318, D322.
+
+The acknowledgement has three answers. \emph{Accepted} means the update was new and is now in the receiver's inbox. \emph{Duplicate} means the receiver had already seen this update ID, and nothing changed. \emph{Refused} carries a reason: the update was addressed to a user of another program, or the inbox was full. The gossip rules that drop obsolete or unsubscribed copies run after the endpoint has answered, so they do not appear in the acknowledgement (Section~\ref{sec:dissem}).
+% D314, D460, D462; tab:changed's row on D349/D353.
+
+\subsection{Delivery: tries, timeouts and what the sender sees}
+
+A datagram can be lost, and so can its acknowledgement. The sender therefore gives each update up to three tries. Each try waits 500\,ms for the acknowledgement, and the next try is sent as soon as one runs out. Every try carries the same update ID. If the first try arrived but its acknowledgement was lost, the receiver answers the next try with \emph{Duplicate}, and the update reaches the receiver's application only once. Figure~\ref{fig:p2ptries} shows both losses in one exchange. In the worst case a send takes about 1.5\,s before it gives up, which suits gossip. A peer that is really gone, or offline, is the case for held updates (Section~\ref{sec:offline}). Table~\ref{tab:p2pseen} lists what the sender sees.
+% D339; [p2p] try_ms = 500, tries = 3. Tries follow each other with no extra wait (p2p.rs send_peer).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \seqactor{0}{Cloud,\\ nodes 1--3}{-9.2}
+  \seqactor[clientorange!10]{5.5}{Program A,\\ user a}{-9.2}
+  \seqactor[clientorange!10]{11}{Program B,\\ user b}{-9.2}
+  \seqmsg{5.5}{0}{-0.9}{discover zone 2, to every node}
+  \seqrep{0}{5.5}{-1.5}{first answer: records with b, log index}
+  \seqlost{5.5}{11}{-2.4}{try 1: update $u$ for b}
+  \seqnote{8.25}{-3.1}{3.2}{500\,ms and no acknowledgement}
+  \seqmsg{5.5}{11}{-3.8}{try 2: the same update $u$}
+  \seqself{11}{-4.1}{new ID: into the inbox}
+  \seqlost{11}{5.5}{-5.0}{accepted}
+  \seqnote{8.25}{-5.7}{3.2}{500\,ms and no acknowledgement}
+  \seqmsg{5.5}{11}{-6.4}{try 3: the same update $u$}
+  \seqself{11}{-6.7}{seen: not handed on again}
+  \seqrep{11}{5.5}{-7.6}{duplicate}
+  \seqself{5.5}{-8.1}{delivered in 3 tries; round trip\\ timed from try 1}
+  \seqnote{0}{-5.0}{2.4}{no part of the exchange passes through the cloud}
+\end{tikzpicture}
+\caption{A peer update with one lost try and one lost acknowledgement. Program A found user b through the cloud, then sends to b's program directly. Every try carries the same update ID, so the third try is answered as a duplicate and b's program hands the update on only once.}
+\label{fig:p2ptries}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{What the sender of a peer update sees.}
+\label{tab:p2pseen}
+\begin{tabularx}{\linewidth}{@{}P{3.4cm}L@{}}
+\toprule
+Outcome & When, and what follows \\
+\midrule
+Accepted & the update was new to the receiver; the sender learns the round trip and the number of tries it took \\
+Duplicate & the receiver had already taken this update, for example after a lost acknowledgement; delivered, with nothing changed \\
+Refused, not here & the update was addressed to a user of another program, for example through a stale presence record. It shows as a refusal rather than a silent loss \\
+Refused, busy & the receiver's inbox was full. The update is not marked as seen, so a later send of it can still get in \\
+No acknowledgement & three tries of 500\,ms each went unanswered; the send gives up \\
+Offline & the sending program is offline; nothing is sent, and the send fails at once \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% D338, D339, D460, D462. A Refused ack ends send_peer at once: only a missing ack is retried.
 
 \subsection{Duplicates, the inbox and addressing}
 
+The receiving endpoint applies three rules to each update before it answers, in this order.
+
+\begin{enumerate}
+  \item \textbf{Addressing.} An update addressed to one user is taken only by the program that holds that user: the user's ID contains its program's client ID, so this needs no presence lookup. Any other program refuses it. An update for the whole zone is always taken; the gossip rules then decide what to do with it (Section~\ref{sec:dissem}).
+  \item \textbf{Duplicates.} The endpoint remembers the update IDs it has taken in the last 300\,s, at most 10,000 of them, forgetting the oldest first. A repeat is answered \emph{Duplicate} and is not handed on twice. These are the same bounds as the gossip's own memory of seen updates, so the two agree on how long a repeat is recognised. A repeat older than that is taken as new, and the version check of the gossip then drops it as stale.
+  \item \textbf{The inbox.} A new update waits in a bounded inbox of 1,024 updates, which the program's gossip layer reads at its own pace. A full inbox answers \emph{busy}. A slow reader thus slows its senders down instead of growing the program's memory.
+\end{enumerate}
+% D460, D461, D462; same bounds as Part I's seen-cache (D342).
+
+On the sending side, a program keeps one connection, with its socket and its task, per peer address it sends to. It keeps at most 256 and drops the least recently used first. Gossip sends each update to three programs, so few connections are in use at once, and the bound keeps file handles in check on the busy load PCs. Table~\ref{tab:p2pbounds} gathers every bound of the peer link.
+% D463.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The bounds of the presence agent and the peer link.}
+\label{tab:p2pbounds}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Bound & Value \\
+\midrule
+Renewal, as a share of the lease & one third, $\pm$10\% \\
+Longest wait before a failed renewal is tried again & 2\,s \\
+Records in one discovery answer & at most 16 \\
+One peer message, with the library's wrapping & at most 1,400 bytes \\
+Tries per peer update, and the wait for each & 3, of 500\,ms \\
+Update IDs remembered by an endpoint & 10,000, for 300\,s \\
+Updates waiting in an inbox & 1,024 \\
+Connections a program keeps to other peers & 256 \\
+Peer ports on a client PC, in the lab & 20000 to 20999 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{The cloud out of the data path}
 
+After discovery the cloud is not in the path: a program sends each update straight to the address that another program advertised in its user's record. Peers run only on the client PCs, so peer traffic never shares a machine with a node (Section~\ref{sec:p2ponly}). A test shows that the cloud carries none of it while it runs, not only that peers work without it. It starts three real nodes and two programs, sends 100 updates from one program to the other, and reads every node's count of bytes received on its client port before and after. The nodes' counts do not move, while the programs' own peer counters do. On the lab PCs the same comparison is made between the cloud's client-port traffic and the peer traffic of a whole run; Section~\ref{sec:s6} and Table~\ref{tab:s6cloud} give it.
+% D435, D465. The test counts the nodes' client-port rx_bytes.
+
 \subsection{Measuring the peer link}
+
+The peer link is measured on the sender only. The round trip of a peer update runs from its first try to its acknowledgement, on the sender's own clock, so a delivery after a lost try counts with its retries. The acknowledgement rate is the share of sends that got any acknowledgement. The receiver records each update it got, with its sender, its hops and its answer, and the duplicate count comes from these records. The presence agent records each registration, renewal, lost lease, departure and discovery, the latter with its latency from the first send to the answer, again on the client's own clock.
+% Events: p2p_listening, p2p_sent (ack, tries, latency_us), p2p_received (outcome), presence_registered,
+% presence_renewed, presence_lost, presence_left, discovered (D334, D464).
+
+No one-way delay is reported. It would subtract one PC's clock reading from another's, and the clocks of the lab PCs differ by a small but unknown amount. Any figure that compares two PCs' clocks is given with the measured clock skew beside it (Section~\ref{sec:method}). The numbers are in Section~\ref{sec:s6}.
+% D233.

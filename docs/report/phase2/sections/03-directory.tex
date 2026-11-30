@@ -1,64 +1,185 @@
 % ==============================================================================================
 \section{Discovery directory design and consistency model for presence}
 \label{sec:directory}
-% SKELETON. Owner: Omar Leithy, Part G. Nothing below is written yet: no claim in this section
-% comes from the assembler.
-%
-% TODO(Omar): write this section. Third person and stand-alone: no file names, functions, commits
-% or design-log IDs in the text (D266); the IDs here are for you. Rename, merge or drop subsections
-% freely, but keep \label{sec:directory}: other sections point to it.
-% Sources: docs/architecture.md section 13.4; docs/protocol.md (the presence commands and calls);
-% docs/demo.md, spec scenario 5; design log D280 to D295 (and D69 for the original idea).
-% Cover:
-%   - why the directory is a second state machine on the shared log and not a service of its own:
-%     the same copy on all three nodes, no new replication protocol, covered by the state digest
-%     (D69, D280, D289);
-%   - the presence record (user, role, zone, capabilities, the program's peer address, incarnation)
-%     and the four commands; a zone move is a registration, not a fifth command; outcomes carry the
-%     log index (D282, D283, D319, D323);
-%   - time in the log: the log clock is the latest time a proposing node stamped, the tick moves it
-%     when idle, a 10 s lease with 5 s of grace and a 1 s tick, and why not rounds (D281, D284,
-%     D291). This is a changed decision; its row is in tab:changed (Section 10);
-%   - live, then late (hidden, still renewable), then gone (D285): a state diagram in TikZ with the
-%     preamble's `state' and `sinit' styles, from the Mermaid diagram in architecture.md 13.4;
-%   - duplicate registrations: a higher incarnation wins, an equal one replaces, a lower one is
-%     refused; a restarted program wins over its old record (D286);
-%   - who proposes and who answers: one node per user by hashing it over the view; every serving
-%     node answers a discovery from its own applied state at the log clock, labelled with the
-%     index, one record per program first (D287, D288, D290); a sequence diagram with \seqactor,
-%     \seqmsg and \seqrep;
-%   - the consistency model for presence: local reads labelled with the index; two nodes can read a
-%     few entries apart; why that is "sufficiently consistent" for discovery (D288);
-%   - the spec's hard cases as a table: case / what the directory does / how a test shows it
-%     (delayed heartbeats, expired registrations, duplicate registrations, server failure and
-%     reconstruction, zone moves). Rows are in architecture.md 13.4; name each test by what it
-%     checks, not by its function name;
-%   - what is measured and why no two clocks are compared: discovery latency on the client and on
-%     the node, write latency at the proposer, convergence as each node's own wait from the call
-%     to the change showing, the slowest of the three, and the directory digest each second
-%     (D292 to D295). Events: discovered (client), directory_query, directory_write,
-%     directory_seen, directory_state. Measured convergence after an expiry or a rejoin is not
-%     built; say why expiry needs none (same log position by construction, D293).
-% The numbers go in Section~\ref{sec:s5} (Results); point there, do not repeat them.
-% Also check: the presence row of tab:statemachines (02-architecture), the lease-clock and
-% convergence rows of tab:changed (10-decisions), and your row of tab:team (12-closing).
+% Sources: docs/architecture.md 13.4; docs/protocol.md (presence commands and calls); docs/demo.md,
+% spec scenario 5; design log D69, D280 to D295, D319, D320, D323, D327, D329; checked against
+% src/discovery.rs, src/node/directory.rs, src/config.rs, src/proto.rs and tests/discovery.rs.
 
-\tbd{} \emph{Section to be written by Omar Leithy (Part G).}
+The spec asks the cloud to keep a directory of who is online: each user's role, zone and capabilities, and where its program can be reached. Clients use it to find each other, and then talk directly. This section describes how the directory is kept, how its records come and go, which node answers what, and how consistent an answer is.
 
 \subsection{A second state machine on the shared log}
 
+The directory is not a service of its own with its own replication. It is a second state machine on the shared log that already orders the incident records (Table~\ref{tab:statemachines}). Every change to it is a command in that log, so every node applies the same presence commands in the same order and holds the same copy. No new replication protocol, no new recovery path and no new failure detector were needed: a node that was down catches up by applying the log, as it does for incidents. The state digest that the nodes compare already chains every command and its outcome, so it covers the directory too. The directory also has a digest of its own, over its records and its clock, which the nodes report once a second (Section~\ref{sec:dirmeasure}).
+
+Like the incident state, the directory is deterministic. It reads no clock, no network and no random number when it applies a command. It keeps its records by user, with an index by zone, an index by capability and an index by expiry time, so a zone query costs the size of the zone and an expiry costs only the records that go.
+
 \subsection{The presence record and its commands}
 
+The directory holds one record per user, not one per program. A program with many users therefore has many records, all advertising the same peer address. A record holds:
+\begin{itemize}
+  \item the user, named by its program's client ID and a number within the program;
+  \item its role: ordinary user, volunteer responder or resource provider;
+  \item its zone;
+  \item its capabilities, which are empty for an ordinary user;
+  \item its program's peer address, the IP address and UDP port where the program accepts updates from peers (Section~\ref{sec:peerproto});
+  \item its incarnation, which is the program's start time in milliseconds. A restarted program has a higher incarnation than the program it replaces.
+\end{itemize}
+
+Four commands change the directory (Table~\ref{tab:presencecmds}). A zone move is not a fifth command. The client sends a new registration with the same incarnation and the new zone, and the directory counts a registration that changes the zone as a move. One way to change a record keeps the rules for incarnations and leases in one place. Every command is idempotent: applying it twice leaves the same directory as applying it once. Every outcome carries the log index at which it was applied, and the node passes that index to the client in its reply.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The four presence commands on the shared log. Register and renew carry the proposing node's time, lease and grace; deregister and tick carry its time only.}
+\label{tab:presencecmds}
+\begin{tabularx}{\linewidth}{@{}P{2.3cm}LP{4.2cm}@{}}
+\toprule
+Command & What it does & Outcome \\
+\midrule
+Register & puts the user's record in, or replaces it; a zone move is a register with the new zone; an equal incarnation keeps the later of the two lease ends & registered, with the lease; or superseded, when a higher incarnation is held \\
+Renew & extends the lease of a live or late record at the incarnation it names & renewed; or unknown, when no record at that incarnation is held \\
+Deregister & removes the record, if it is at the incarnation it names & deregistered; or unknown \\
+Tick & moves the log clock forward and removes the records whose grace has run out & ticked, with how many records went \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% CHECK: docs/protocol.md lists Registered or Superseded as a register's outcomes; the code
+% (Directory::register) also answers Unknown to a register whose lease plus grace is already over
+% at the log clock. The table follows protocol.md's common cases; the edge case is in the text below.
+
+A client sees three replies. A registration or a renewal that committed is answered with the lease length and the log index. The client renews at a third of the lease. An unknown record is answered as unknown, which tells the client to register again. A registration with a lower incarnation than the one held is refused, with the incarnation that is held. A registration so late that its whole lease and grace are already over by the log clock is also answered as unknown, since putting it in would only remove it again.
+
 \subsection{Time in the log: leases and the log clock}
+\label{sec:logclock}
+
+A lease must run out the same way on every node, but the state machine may not read a clock. The directory therefore keeps its own clock, carried in the log. The node that proposes a presence command stamps its own wall-clock time into it. The directory keeps the highest time applied so far as its \emph{log clock}, and judges every lease by that clock. The clock only moves forward, so a command from a node whose clock is a little slow cannot bring an expired lease back. A lease starts at its own command's time, not at the log clock, so a command applied twice gives the same lease.
+
+When no client is sending, a small tick command moves the clock on. While the directory holds any record, the lowest-numbered node in a node's view of the group proposes a tick once a second. When the views agree, the log therefore gets one tick a second, not three. With an empty directory there are no ticks.
+% CHECK: D281's text says "proposed by serving nodes once a second"; the code (spawn_ticks) and
+% docs/architecture.md 13.4 propose from the lowest member of the view only. The text follows the code.
+
+The lease is 10\,s, the grace after it is 5\,s, and the tick is 1\,s. These values come from the Phase 1 lab timings: failure detection takes about a second, a client retries after 2\,s, and node faults of up to 20\,s are injected \cite{phase1}. A client renews about every 3.3\,s, so two renewals in a row can be lost and the lease still holds, and the grace covers a third. A lease of 5\,s would be used up by one lost renewal and its retry. A lease of 30\,s would keep a crashed program discoverable for half a minute. The tick is ten times finer than the lease, so a record leaves at most about a second after its time. The three values are settings of the cloud. The proposing node copies the lease and the grace into each command, so the log, not each node's settings, decides every lease.
+
+The Phase 2 plan counted leases in rounds of the shared log. That did not fit the built system, for three reasons. Rounds exist in only one of the cloud's two ways of ordering the log. A round with nothing to say is never sent or logged, so the number of rounds in the log does not measure time. And the state machines see a log index, never a round number. Counting log entries instead would be deterministic but meaningless, because a busy minute and an idle one differ a thousandfold. Letting each node expire records by its own clock and propose the expiry would race each expiry against a renewal in the log. The log clock works the same under both ways of ordering the log and needs no change to either. Section~\ref{sec:changed} lists this as a changed decision (Table~\ref{tab:changed}).
+
+The log clock has two consequences. First, a node whose clock runs ahead moves the log clock ahead, and every lease is shortened by its error. The lab PCs keep their clocks in step with NTP, and the grace absorbs a few seconds of error. A node an hour ahead would expire every user; this is not guarded against. Second, while the cloud cannot commit, the log clock stops, so nothing expires during an outage either. The first command after it expires what was not renewed, and those clients register again.
 
 \subsection{Live, late and gone}
 
+A record is in one of three states, judged by the log clock (Figure~\ref{fig:recordstates}).
+\begin{itemize}
+  \item \textbf{Live} until its lease ends. A discovery finds it.
+  \item \textbf{Late} for the grace period after that. A discovery does not find it, but the directory keeps it, and a renewal makes it live again with no new registration. This is the spec's case of a delayed heartbeat.
+  \item \textbf{Gone} once the grace is over. The record is removed, on every node at the same log position. A renewal is then answered as unknown, and the client registers again.
+\end{itemize}
+A deregistration naming the record's incarnation removes it from either live or late. Folding the grace into the lease would be simpler, but a user that had left would stay discoverable for 15\,s instead of 10\,s. With no grace at all, one delayed renewal would cost a full registration. The three states give both: a discovery never offers a peer that missed its lease, and a delayed heartbeat costs nothing.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[sinit] (init) at (2.4,-1.9) {};
+  \node[state] (live) at (2.4,0) {Live\\[-1pt]{\scriptsize found by discovery}};
+  \node[state] (late) at (7.3,0) {Late\\[-1pt]{\scriptsize hidden, still renewable}};
+  \node[state] (gone) at (12.0,0) {Gone\\[-1pt]{\scriptsize removed}};
+  \node[circle, draw=black, minimum size=10pt, inner sep=0pt] (fin) at (13.9,0) {};
+  \node[sinit] at (fin) {};
+  \draw[flow] (init) -- node[elabel, left, align=right]{register\\(higher or equal\\incarnation)} (live.south);
+  \path (live) edge[flow, loop left, looseness=5] node[elabel, left, align=center]{renew, or\\register again\\(a zone move)} (live);
+  \draw[flow] (live) to[bend left=14] node[elabel, above, align=center]{log clock reaches\\the lease end} (late);
+  \draw[flow] (late) to[bend left=14] node[elabel, below, align=center]{renew within the grace\\(a delayed heartbeat)} (live);
+  \draw[flow] (late) -- node[elabel, above, align=center]{log clock reaches\\lease end + grace} (gone);
+  \draw[flow] (live.south east) to[bend right=40] node[elabel, below]{deregister (same incarnation), from live or from late} (gone.south west);
+  \draw[flow] (gone.north) to[bend right=30] node[elabel, above]{register again (a renewal is answered as unknown first)} (live.north);
+  \draw[flow] (gone) -- (fin);
+\end{tikzpicture}
+\caption{A presence record's states. Every transition happens when a command is applied, and every time is the log clock, so every node moves the same record at the same log position.}
+\label{fig:recordstates}
+\end{figure}
+
 \subsection{Duplicate registrations and incarnations}
+
+Two registrations for the same user are ordered by incarnation. A higher incarnation wins, in whichever order the two arrive. An equal incarnation replaces the record and keeps the later lease end: this is the same program registering again after losing its lease, returning from offline, or moving zone, and it is what makes a repeated registration change nothing. A lower incarnation is refused, and the reply names the incarnation that is held. A renewal or a deregistration that names another incarnation is answered as unknown and changes nothing.
+
+Because the incarnation is the program's start time, a restarted program wins over its old record, and a delayed registration from the old program cannot overwrite the new one. Last-write-wins would allow exactly that. One case is left open: a program whose clock went back on restart is refused until its old record expires. NTP makes this unlikely.
 
 \subsection{Who proposes a write, and who answers a discovery}
 
+A client sends every presence call to all three nodes, as it sends a report, and takes the first answer. If all three nodes proposed every write, the renewals alone would put three times as many commands into the log. That would be harmless, since the commands are idempotent, but heavy at thousands of users per client PC. Reports avoid duplicates with a bid, which is too costly for a renewal every few seconds.
+
+Each user's writes are therefore proposed by one node: the member of the node's view that the user's hashed ID picks, modulo the size of the view. The other two nodes stay quiet, which in this system means ``not me'', and the client takes the one answer. No election is needed, because the hash is the agreement. The proposer stamps the command with its time, its lease and its grace, commits it through the log, and replies from the outcome, so a client is told only what is committed. If the chosen node fails, the others drop it from their views after 2\,s, and the next node in the view takes the user. The client's retries cover the gap. For a moment two nodes whose views differ may both propose for the same user. This is harmless, again because the commands are idempotent. A node left alone does not take writes, because they could not commit.
+
+A discovery only reads, so every serving node answers it from its own applied directory. It judges liveness at the log clock, not at its own wall clock, and labels the answer with the log index it read at. A node left alone still answers discoveries, because a read labelled with its index is true whatever the other nodes do. A node that is silenced or not serving answers nothing. An answer holds at most 16 records, so that it fits one datagram. Records are taken in user order, but one record per program comes first, before any program's second, so 16 records reach up to 16 different programs. Zone gossip relies on this to find the programs that follow a zone (Section~\ref{sec:dissem}). Figure~\ref{fig:presenceseq} shows a registration and a discovery.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \seqactor[clientorange!10]{0}{Program\\(presence agent)}{-8.9}
+  \seqactor{3.6}{Node 1}{-8.9}
+  \seqactor{7.2}{Node 2\\(the user's proposer)}{-8.9}
+  \seqactor{10.8}{Node 3}{-8.9}
+  \seqmsg{0}{3.6}{-1.0}{register(record)}
+  \seqmsg{0}{7.2}{-1.3}{}
+  \seqmsg{0}{10.8}{-1.6}{}
+  \seqnote{7.2}{-2.2}{6.4}{the user hashes to node 2 in the view; nodes 1 and 3 stay quiet}
+  \seqself{7.2}{-2.9}{propose: stamped with its time,\\its lease and its grace}
+  \seqmsg{7.2}{3.6}{-3.8}{shared log}
+  \seqmsg{7.2}{10.8}{-3.8}{applied on all three}
+  \seqrep{7.2}{0}{-4.5}{registered: lease, log index}
+  \seqnote{0}{-5.15}{2.4}{renews at a third of the lease}
+  \seqmsg{0}{3.6}{-5.9}{discover(zone 2)}
+  \seqmsg{0}{7.2}{-6.2}{}
+  \seqmsg{0}{10.8}{-6.5}{}
+  \seqrep{10.8}{0}{-7.2}{found: records, log index (node 3 first)}
+  \seqnote{0}{-7.8}{2.4}{later answers are dropped}
+  \seqnote{3.6}{-8.45}{3.4}{no client traffic: the lowest node in the view proposes a tick every second}
+\end{tikzpicture}
+\caption{A registration and a discovery. The client sends to all three nodes. One node, chosen by hashing the user, proposes the write and answers after the commit. Any serving node answers a discovery from its own copy, and the client takes the first answer.}
+\label{fig:presenceseq}
+\end{figure}
+
 \subsection{The consistency model for presence}
+
+Writes to the directory are totally ordered by the shared log. Every node applies them in that order, and the directory's answer to a query depends only on what has been applied, including the log clock. Two nodes at the same log index therefore hold the same directory and give the same answer to the same discovery. Reads are local: a node answers from what it has applied so far, without asking the others. A node a few entries behind the others answers a few entries behind, and the index in its answer says so. A client that asks twice may get its second answer from a node a little behind the first, and the indexes show this too.
+
+The spec asks only that the directory be ``sufficiently consistent'' \cite{spec}. Local reads labelled with the index meet that, for three reasons. First, a directory answer is a hint for whom to contact, not a fact the system acts on: a peer that has just gone is found out when an update to it is not acknowledged, and the update is held for later (Section~\ref{sec:peerproto} and Section~\ref{sec:offline}). Second, the lease already lets a user that has gone stay listed for up to its lease. A few log entries of delay are small beside that. Third, a linearizable read, through a leader or a quorum, would cost a round trip on every discovery, and one of the cloud's two ways of ordering the log has no leader to ask. Judging liveness by each node's own wall clock would give fresher answers on an idle cloud, but two nodes at the same index could then answer differently. With the log clock, a record can be listed late by up to one tick on an idle cloud, and ``the same answer at the same index'' can be shown directly: the operator tool and the demonstration page ask all three nodes side by side and say whether the answers agree (Section~\ref{sec:page}).
 
 \subsection{The spec's hard cases}
 
+The spec names five hard cases for the directory. Table~\ref{tab:hardcases} gives what the directory does in each and how a test shows it. Each case is tested twice: on the directory alone, and on three real nodes with the real presence agent, where every test ends by checking that the three copies match (Section~\ref{sec:testing}).
+
+\begin{table}[!htb]
+\centering\small
+\caption{The spec's hard cases for the directory.}
+\label{tab:hardcases}
+\begin{tabularx}{\linewidth}{@{}P{2.5cm}LL@{}}
+\toprule
+Case & What the directory does & How a test shows it \\
+\midrule
+Delayed heartbeats & a renewal late by up to the grace makes the record live again, with no new registration & a renewal inside the grace revives the record; one after the grace is answered as unknown; expiry happens one millisecond before the end of the grace and not after \\
+Expired registrations & a record nobody renews is removed when the log clock passes its lease plus grace, at the same log position on every node & on three nodes, a record nobody renews goes late and then gone on every node, and every node counts exactly one expiry \\
+Duplicate registrations & the higher incarnation wins in either order; an equal one replaces; a lower one is refused & the higher incarnation wins whichever arrives first; on three nodes, a restarted program replaces its old record and the old program's late registration is refused on every node \\
+Server failure and reconstruction & a silenced node learns nothing while out, then rebuilds the directory from the log; meanwhile the other nodes take the users that hash to it & on three nodes, a node is silenced while twelve users register, then returns and finds all twelve by zone and capability \\
+Zone moves & a registration with the same incarnation and the new zone; the user is found only in the new zone & a zone move replaces the record in place; on three nodes, a user that moves is found in the new zone and not in the old one \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Further tests on the directory alone show that every command applied twice is the same as once, that a tick from a slower clock does not move the log clock back, that two copies given the same commands end the same, and that an answer takes one record per program first and respects its limit. On three nodes, further tests show discovery by zone and by capability with the same answer on every node, a user leaving every node's directory, and the same behaviour under both ways of ordering the log.
+
 \subsection{Measuring discovery and convergence}
+\label{sec:dirmeasure}
+% Events: discovered (client, D334), directory_query and directory_write (D292),
+% directory_seen (D293), directory_state (D294). Analysis: presence_metrics (D295).
+
+Four measures come from the directory, and no figure subtracts the clocks of two machines.
+\begin{itemize}
+  \item \textbf{Discovery latency on the client}, from the call to the first answer, retries included.
+  \item \textbf{Discovery latency on the node}, from a call's arrival to its answer. This is the node's share: a read of its own directory.
+  \item \textbf{Write latency at the proposer}, from a registration, renewal or deregistration arriving to its commit.
+  \item \textbf{Convergence of the presence table.} Every node that is sent a registration or a deregistration watches its own directory until the change shows, every 2\,ms for at most 10\,s, and records how long that took from the call arriving, on its own clock. A client sends to all three nodes at the same instant, so the arrivals are aligned to within the network's jitter, and the slowest of the three waits is how long the presence table took to agree. A change that already shows when the call arrives is not watched. Renewals are not watched, because the lease end they set is the proposer's to choose.
+\end{itemize}
+
+The plan measured convergence as the time until the three nodes' checkpoints match. A checkpoint shows that the copies match at a log index, which the log already guarantees, but not when they matched. Timing it would subtract the clocks of different machines. Once-a-second digests would give a resolution of a second against a few milliseconds of real convergence. The analysis groups one write's waits on the three nodes by user, kind and second; that is the only place it reads times from different machines, and only to group them.
+
+Once a second each node also reports its directory: the number of records and of live records, the log clock, the counts of expiries, refused registrations and revived records, and the directory's own digest. The analysis compares the digests of nodes that report the same last applied index; they must never differ. Under load, two nodes rarely report the same index in the same second, so this comparison covers few indexes, and the state checkpoints from Phase 1 remain the full check.
+
+Convergence after an expiry or a rejoin is not measured separately. An expiry needs no measure of its own: it happens at the same log position on every node by construction, so its convergence is the log's. A rejoining node rebuilds the directory by applying the log, as for incidents, and its catching up is measured with the Phase 1 recovery. The results for discovery and convergence are in Section~\ref{sec:s5}.
