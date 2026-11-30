@@ -2483,7 +2483,8 @@ stateDiagram-v2
     Claimed --> Reconciling: "ClaimResource, speculative, over capacity"
     Reconciling --> Claimed: "ResolveReconciliation: Challenger (evicts enough incumbents)"
     Reconciling --> Claimed: "ResolveReconciliation: Incumbents (closes the entry)"
-    Reconciling --> Reconciling: "the offer has not expired yet; nobody resolved"
+    Reconciling --> Claimed: "ReleaseClaim frees enough units: granted in log order, no owner (D382)"
+    Reconciling --> Reconciling: "the offer has not expired yet; nothing freed, nobody resolved"
     Offered --> [*]: "the offer's available_until_ms passes the log clock (lazy, D379)"
     Claimed --> [*]: "the offer's available_until_ms passes the log clock"
     Reconciling --> [*]: "the offer's available_until_ms passes the log clock"
@@ -2494,7 +2495,7 @@ stateDiagram-v2
 | Resource offers: ID, owner, type, quantity, availability, location, expiry | `ResourceOffer`'s fields; `ResourceId` minted by the provider like every other ID (D372) | `claims::tests::offering_twice_leaves_one_record` |
 | Leases with fencing tokens | A claim's token is its log index; a stale release or resolve is a no-op (D375) | `claims::tests::release_with_a_stale_token_is_a_no_op` |
 | Two clients, delayed or disconnected, both believe they claimed the same resource | First in log order wins; the loser is refused online, or reconciled if speculative (D376) | `claims::tests::a_speculative_claim_over_capacity_opens_reconciliation_instead_of_refusing` |
-| A claim made offline that conflicts is surfaced, not silently accepted or dropped | A visible reconciliation entry, settled only by the offer's owner (D377, D378) | `tests/claims.rs::a_speculative_conflict_is_surfaced_and_the_owner_resolves_it_for_the_challenger` |
+| A claim made offline that conflicts is surfaced, not silently accepted or dropped | A visible reconciliation entry, settled by a release that frees enough units, in log order (D382), or else by the offer's owner (D377, D378) | `tests/claims.rs::a_speculative_conflict_is_surfaced_and_the_owner_resolves_it_for_the_challenger` |
 | Can a capacity-3 resource be claimed by three clients? | Yes, counted claims; a conflict only once the total would go over capacity (D374) | `claims::tests::claims_up_to_capacity_are_all_granted` |
 
 Measured (D380): `claim_conflict`'s `kind` (`online_refused` or `reconciliation_opened`) for the conflict count and type,

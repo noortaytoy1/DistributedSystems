@@ -938,8 +938,10 @@ def claims_metrics(events, start_us):
     Latency is the proposer's, from the call arriving to the commit, on its clock. `reconciliation_time_*`
     runs from an entry's `reconciliation_opened` to its `reconciliation_resolved` on the same node, one
     clock. `reconciliation_wait_*` is the event's `wait_ms`: the resolving node's clock minus the
-    challenger PC's first try, two clocks (D378, D380). loadgen resolves no entry (D441), so in its runs
-    both are empty and the entries show in `claims_reconciling_at_end`.
+    challenger PC's first try, two clocks (D378, D380). loadgen resolves no entry itself (D441), but a
+    release that frees units grants the waiting entries that now fit (D382): `reconciliation_by_release`
+    counts those, `reconciliation_by_owner` the owners' resolves, and what neither settled shows in
+    `claims_reconciling_at_end`.
 
     `claims_digest_mismatches` compares the once-a-second `claims_state` digests at equal `last_applied`,
     over the whole log, as the directory's are."""
@@ -963,6 +965,12 @@ def claims_metrics(events, start_us):
     metrics.update(latency_metrics("offer_", [e["latency_us"] for e in found["resource_offered"]]))
     resolved = found["reconciliation_resolved"]
     metrics.update(latency_metrics("reconciliation_wait_", [e["wait_ms"] * 1000 for e in resolved]))
+    # Who settled each entry (D382): its owner, or a release whose freed units let it in. Logs from
+    # before D382 have no `by`, and only owners resolved then.
+    by = Counter(e.get("by", "owner") for e in resolved)
+    metrics["reconciliation_by_owner"] = by["owner"]
+    metrics["reconciliation_by_release"] = by["release"]
+    metrics["reconciliation_by_release_share"] = ratio(by["release"], len(resolved))
     times = []
     for es in nodes.values():
         opened = {}

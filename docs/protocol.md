@@ -172,7 +172,7 @@ yields none. Results of one group share a `log_index` (D133).
 | `PresenceTick { at_ms }` | moves the directory's log clock and drops what ran out of grace (D281) | `Presence(Ticked { expired })` |
 | `OfferResource { offer }` | records the offer, or replaces the provider's own offer at the same ID (D371) | `Claim(Offered { capacity })` |
 | `ClaimResource { resource, claimant, quantity, speculative, at_ms }` | claims `quantity` units, up to the offer's capacity, in log order (D374, D376) | `Claim(Claimed { token })`, `Claim(Refused { available })`, `Claim(Reconciling { token })` or `Claim(Unknown)` |
-| `ReleaseClaim { resource, claimant, token }` | gives up the claim held under `token`; a stale token is a no-op (D375) | `Claim(Released)` or `Claim(StaleRelease)` |
+| `ReleaseClaim { resource, claimant, token }` | gives up the claim held under `token`; a stale token is a no-op (D375); then grants, in log order, the waiting reconciliation entries the freed units fit (D382) | `Claim(Released { granted })` or `Claim(StaleRelease)` |
 | `ResolveReconciliation { resource, resolver, token, winner }` | settles the entry named `token`, only if `resolver` is the offer's owner (D378) | `Claim(Resolved { winner })`, `Claim(NotOwner)` or `Claim(Unknown)` |
 
 **The presence directory's clock (D281).** Every presence command carries the proposing node's wall-clock time (`at_ms`, in
@@ -550,10 +550,10 @@ the others stay quiet (D376). The proposer commits, then replies from the outcom
 `offer_resource` committed; `claim_write { resource, claimant, quantity, kind, outcome, speculative, log_index, latency_us }`
 for each `claim_resource` or `release_claim` committed, `kind` being `claim` or `release`; `claim_conflict { resource,
 claimant, kind, log_index }` alongside a `Refused` (`kind: online_refused`) or `Reconciling` (`kind:
-reconciliation_opened`) outcome; `reconciliation_resolved { resource, challenger, winner, wait_ms, log_index }` for each
-`resolve_reconciliation` committed, `wait_ms` from the challenger's own clock when it first tried to the resolving node's
-clock. Once a second each node logs `claims_state { last_applied, digest, offers, reconciling, claimed, refused, resolved
-}`, `digest` being the claims' own (D380). Beside it, from the same loop, `phase2_rows { last_applied, volunteers, volunteers_live,
+reconciliation_opened`) outcome; `reconciliation_resolved { resource, challenger, winner, by, wait_ms, log_index }` for each
+`resolve_reconciliation` committed (`by: owner`) and for each entry a release granted (`by: release`, D382), `wait_ms` from the challenger's own clock when it first tried to the resolving node's
+clock. Once a second each node logs `claims_state { last_applied, digest, offers, reconciling, claimed, refused, resolved,
+auto_granted }`, `digest` being the claims' own (D380). Beside it, from the same loop, `phase2_rows { last_applied, volunteers, volunteers_live,
 volunteers_held, offer_units, offer_units_live, offer_units_held }`: Part I's rows of the responder table for online volunteers
 and offer units (D497). The executor logs `phase2_assigned { request, responder, kind, source }` when its committed result sends
 one, `kind` being `volunteer` or `offer` and `source` the user (`client/user`) or the resource (`provider/seq`). A claim counts
