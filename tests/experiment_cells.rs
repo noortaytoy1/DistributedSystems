@@ -173,10 +173,16 @@ fn the_phase2_list_holds_the_three_sweeps_and_only_they_run_the_lifecycle() {
     let fault = "ph2fault-1000";
     assert_eq!(run_value(fault, "users_per_pc"), Some(1000));
     assert_eq!(run_value(fault, "silence_ms"), Some(20000));
-    assert!(cell_text(fault).starts_with("# run: users_per_pc=1000 think_ms=1000 pattern=random victim=leader "));
+    assert!(
+        cell_text(fault)
+            .starts_with("# run: users_per_pc=1000 think_ms=1000 pattern=random victim=leader ")
+    );
     assert_eq!(
         cell_text(fault).lines().skip(3).collect::<Vec<_>>(),
-        cell_text("ph2users-1000").lines().skip(2).collect::<Vec<_>>(),
+        cell_text("ph2users-1000")
+            .lines()
+            .skip(2)
+            .collect::<Vec<_>>(),
         "the same cell as ph2users-1000 but for the fault"
     );
 }
