@@ -370,6 +370,13 @@ Phase 2 panels (Part L, D437–D444):
 | `POST /api/conflicts/stage` | none | plays scenario 8 with users 2,000,000 + 3n to + 3n + 2 of this page, then answers as `GET /api/conflicts`; 409 while offline or while another staging runs, 502 with `{error, steps}` if a step fails (D444) |
 | `POST /api/conflicts/resolve` | `provider`, `seq`, `token`, `winner` = `challenger` or `incumbents` | resolves as the offer's owner, then answers as `GET /api/conflicts`; 404 for a resource this page did not stage (D444) |
 
+Phase 2's demonstration look (Part L, D453): `GET /` is the Phase 2 page, `GET /phase1` the same file in Phase 1's look (only
+its `<html data-phase>` differs), and one more route:
+
+| Route | Parameters | Answer |
+|-------|------------|--------|
+| `POST /api/node/silence` | `node` (an ID in the config), `ms` from 1,000 to 60,000 | `ctl silence` from the page: `{ok:true, node, ms}`; 400 for a bad value, 502 if the node does not answer or refuses |
+
 Two middleware calls serve these panels (D443, D444): `discover_at(addr, query, timeout)` asks one node's directory over TCP,
 as `ctl discover` does, and `MeshClient::reconciliations()` lists this client's claims that went into reconciliation when they
 were resent on reconnect, with the token the owner resolves them by (at most 256 kept).

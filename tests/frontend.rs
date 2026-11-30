@@ -135,7 +135,11 @@ async fn a_typed_report_through_the_real_program_returns_a_card_and_the_page_is_
 
     let (status, html) = page.http("GET", "/").await;
     assert_eq!(status, 200);
-    assert!(html.contains("<title>RescueMesh client</title>"));
+    assert!(html.contains("<title>RescueMesh Phase 2</title>"));
+    // Phase 1's look, kept for the demonstration (D453).
+    let (status, html) = page.http("GET", "/phase1").await;
+    assert_eq!(status, 200);
+    assert!(html.contains(r#"<html lang="en" data-phase="1">"#));
 
     let (status, card) = page
         .json(

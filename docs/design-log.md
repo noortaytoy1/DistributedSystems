@@ -474,6 +474,7 @@ table below in sync.
 | D450 | The Phase 2 report: its own folder, the Phase 1 preamble, owners' sections as skeletons | L | Implemented |
 | D451 | `docs/demo.md` covers scenarios 6 and 9, the regression and the end-to-end session, pointed at the page | L | Implemented |
 | D452 | A tenth Phase 2 cell silences one node mid-run, and the final series keeps its logs gzipped | L | Implemented |
+| D453 | The page becomes Phase 2's demonstration page: its own colours, a scenario guide, a silence button; Phase 1's look at `/phase1` | L | Implemented |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -11219,6 +11220,21 @@ them on the six PCs.
 - **Where.** `experiments/ph2fault-1000.toml`, `experiments/phase2.list`, `analysis/phase2_stream.py`, `tests/experiment_cells.rs`.
 - **How we check it.** `tests/experiment_cells.rs` checks that the cell is the 1,000-per-PC users cell plus the fault. The gzip equivalence was checked on a trial run, figure for figure.
 - **Report notes.** Results: scenario 5 under a server failure (`ph2fault`), beside `ph2users-1000`. Methodology: the logs are kept gzipped.
+
+### D453 · The page becomes Phase 2's demonstration page, with Phase 1's look kept at `/phase1`
+
+- **Date:** 2026-11-29 · **Part:** L · **Status:** Implemented · **Decided by:** Noor Emam ("a GUI like Phase 1's, in other colours, to demo live"), details on the agent's recommendation
+- **Context.** Phase 1 was demonstrated from the client page (D199). Its Phase 2 panels were added to the same page (D437–D444), so the two phases looked alike, and the scenarios that need a server failure (scenes 3 and 4, spec scenario 5) still needed a terminal for `ctl silence`.
+- **Options considered.**
+  1. *The same page, told its phase by `<html data-phase>`: Phase 2's colours, layout and guide apply only under `data-phase="2"`, and `/phase1` serves the file with that one attribute changed (chosen).*
+  2. *A second HTML file for Phase 2.* Two copies of 700 lines of JavaScript to keep in step.
+  3. *A colour switch on the page.* One look on screen at a time, but no fixed address for each phase.
+- **Decision.** Option 1. Phase 2's look: teal and slate (`#0e7a67` accent, a `#0b3b34` header band) instead of Phase 1's blue and grey, a 3-column layout with discovery, zone updates and conflicts on top, and a **Demo** bar: one button per scenario (1–4, 5 to 9, also keys) that lists its steps from `docs/demo.md` and outlines its panels. `POST /api/node/silence?node&ms` is `ctl silence` from the page, 1 to 60 s. Every Phase 2 extra carries `p2-only`, hidden unless the page is Phase 2.
+- **Why.** One file, so Phase 1's page cannot drift from Phase 2's; the instructor sees at once which phase is on screen; and every scenario runs from the page.
+- **Consequences.** The guide's steps are constants in the page, written as text nodes (the page still uses no `innerHTML`). The silence button can silence any node in the config, as `ctl` can.
+- **Where.** `src/bin/frontend.html`, `src/bin/frontend.rs` (`/phase1`, `node_silence`), `docs/demo.md`, `docs/protocol.md`.
+- **How we check it.** `frontend::tests`: `/phase1` is the page with only its phase changed and every extra hidden there; the silence route refuses bad values; on three real nodes the page silences node 2, its row says so, and it comes back; the page still calls exactly the routes that exist.
+- **Report notes.** Demonstration section: the page and its guide.
 
 ### D491 · Phase 2 resources are rows of the responder table, from ID 2^31 up
 

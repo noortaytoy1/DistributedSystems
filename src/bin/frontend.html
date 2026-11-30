@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-phase="2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RescueMesh client</title>
+<title>RescueMesh Phase 2</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -139,14 +139,128 @@ tr.stale td { color: var(--muted); }
 .node-column { border: 1px solid var(--line); border-radius: 6px; padding: 6px; min-width: 0; overflow-wrap: anywhere; }
 .node-column h3 { margin: 0 0 4px; font-size: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+/* Phase 2's look (D453): teal and slate instead of Phase 1's blue and grey, a dark header band, a
+   scenario guide, and the Phase 2 panels first. /phase1 serves this file with data-phase="1",
+   which leaves every rule below unused, so Phase 1's page is as it was. */
+:root:not([data-phase="2"]) .p2-only { display: none !important; }
+:root[data-phase="2"] {
+  --bg: #eaf3f1;
+  --panel: #ffffff;
+  --ink: #10231f;
+  --muted: #4d6560;
+  --line: #c9ddd8;
+  --accent: #0e7a67;
+  --accent-ink: #ffffff;
+  --band: #0b3b34;
+  --band-ink: #e9f7f3;
+  --band-muted: #9fd3c7;
+  --focus: #f2a541;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-phase="2"] {
+    --bg: #0c1614;
+    --panel: #12201d;
+    --ink: #e3f1ed;
+    --muted: #91aea7;
+    --line: #27403b;
+    --accent: #38c2a6;
+    --accent-ink: #062019;
+    --band: #082a25;
+    --band-ink: #e3f1ed;
+    --band-muted: #7fc4b4;
+    --focus: #f2a541;
+  }
+}
+:root[data-phase="2"] header {
+  background: var(--band);
+  color: var(--band-ink);
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+:root[data-phase="2"] header .muted { color: var(--band-muted); }
+:root[data-phase="2"] h1 { font-size: 17px; letter-spacing: 0.3px; }
+.phase-badge {
+  border: 1px solid var(--band-muted);
+  color: var(--band-ink);
+  border-radius: 10px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+:root[data-phase="2"] section { border-top: 3px solid var(--accent); }
+:root[data-phase="2"] body { grid-template-rows: auto auto minmax(0, 1fr); }
+#guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+#guide button { background: var(--panel); color: var(--accent); }
+#guide button.on { background: var(--accent); color: var(--accent-ink); }
+#guide-steps {
+  flex: 1 1 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--focus);
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+#guide-steps:empty { display: none; }
+#guide-steps ol { margin: 2px 0; padding-left: 18px; }
+#guide-steps b { color: var(--accent); }
+section.focus { outline: 3px solid var(--focus); outline-offset: 1px; }
+:root[data-phase="2"] main { padding-top: 0; }
+@media (min-width: 901px) {
+  :root[data-phase="2"] main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "directory zones conflicts"
+      "offline report nodes"
+      "load report nodes";
+  }
+  :root[data-phase="2"] #directory-panel { grid-area: directory; }
+  :root[data-phase="2"] #zones-panel { grid-area: zones; }
+  :root[data-phase="2"] #conflicts-panel { grid-area: conflicts; }
+  :root[data-phase="2"] #offline-panel { grid-area: offline; }
+  :root[data-phase="2"] #report-panel { grid-area: report; }
+  :root[data-phase="2"] #nodes-panel { grid-area: nodes; }
+  :root[data-phase="2"] #load-panel { grid-area: load; }
+}
+/* Narrow: one column, Phase 2's panels first. */
+@media (max-width: 900px) {
+  :root[data-phase="2"] main { display: flex; flex-direction: column; gap: 8px; }
+  :root[data-phase="2"] #directory-panel { order: 1; }
+  :root[data-phase="2"] #zones-panel { order: 2; }
+  :root[data-phase="2"] #offline-panel { order: 3; }
+  :root[data-phase="2"] #conflicts-panel { order: 4; }
+  :root[data-phase="2"] #report-panel { order: 5; }
+  :root[data-phase="2"] #nodes-panel { order: 6; }
+  :root[data-phase="2"] #load-panel { order: 7; }
+}
 </style>
 </head>
 <body>
 <header>
   <h1>RescueMesh</h1>
+  <span class="phase-badge p2-only">Phase 2: discovery, P2P, offline, claims</span>
   <span id="whoami" class="muted"></span>
   <div id="local-banner" class="banner red" hidden>Local program not answering. Node state unknown.</div>
 </header>
+<nav id="guide" class="p2-only" aria-label="Demonstration guide">
+  <span class="muted small">Demo:</span>
+  <button type="button" data-scene="cloud">1-4 Cloud</button>
+  <button type="button" data-scene="s5">5 Discovery</button>
+  <button type="button" data-scene="s6">6 Direct P2P</button>
+  <button type="button" data-scene="s7">7 Offline peer</button>
+  <button type="button" data-scene="s8">8 Conflict</button>
+  <button type="button" data-scene="s9">9 Scale</button>
+  <button type="button" id="guide-next" class="quiet">Next</button>
+  <button type="button" id="guide-off" class="quiet">Hide steps</button>
+  <div id="guide-steps"></div>
+</nav>
 <main>
   <section id="report-panel" aria-label="Report an incident">
     <h2>Report an incident</h2>
@@ -174,6 +288,12 @@ tr.stale td { color: var(--muted); }
       </table>
     </div>
     <div class="muted small">The leader only orders the log; there is at most one leader per term. Equal digests at equal applied numbers mean the same state.</div>
+    <form id="silence-form" class="p2-only">
+      <label>Node <select id="silence-node"></select></label>
+      <label>For (s) <input id="silence-s" type="number" min="1" max="60" step="1" value="20" required></label>
+      <button id="silence-send" type="submit">Silence it</button>
+    </form>
+    <div id="silence-line" class="small line p2-only"></div>
   </section>
 
   <section id="load-panel" aria-label="User load">
@@ -422,6 +542,9 @@ async function pollStatus() {
   try {
     const data = await call("GET", "/api/status", null, STATUS_TIMEOUT_MS);
     const now = performance.now();
+    if ($("silence-node").options.length === 0 && data.nodes.length > 0) {
+      setOptions($("silence-node"), data.nodes.map((n) => [n.id, "Node " + n.id]));
+    }
     $("nodes-body").replaceChildren(...data.nodes.map((node) => renderNodeRow(node, now)));
     setHidden($("local-banner"), true);
   } catch (error) {
@@ -690,6 +813,125 @@ async function pollConflicts() {
   }
 }
 
+// --- silence a node (D453): ctl silence, from the page
+
+async function silenceNode(event) {
+  event.preventDefault();
+  const node = $("silence-node").value;
+  const seconds = Number($("silence-s").value);
+  $("silence-send").disabled = true;
+  try {
+    const answer = await call("POST", "/api/node/silence", { node, ms: seconds * 1000 }, STATUS_TIMEOUT_MS * 2);
+    $("silence-line").textContent = answer.ok
+      ? "Node " + node + " silenced for " + seconds + " s: watch its row, then it rejoins with the same digest."
+      : "Not silenced: " + answer.error;
+  } catch (error) {
+    $("silence-line").textContent = "Not silenced: no answer from the page's program.";
+  } finally {
+    $("silence-send").disabled = false;
+  }
+}
+
+// --- demonstration guide (D453): what to click for each spec scenario, from docs/demo.md
+
+const SCENES = {
+  cloud: {
+    panels: ["report-panel", "nodes-panel"],
+    title: "Scenarios 1 to 4: the Phase 1 cloud, still under Phase 2",
+    steps: [
+      "**Normal operation.** Send a report: the card names its responder and the node that planned it.",
+      "**Server failure.** Silence any node for 20 s under Cloud nodes: its row says silenced, the next report is answered by another node.",
+      "**Recovery.** Wait out the 20 s: the node serves again, with the same digest as the others.",
+    ],
+  },
+  s5: {
+    panels: ["directory-panel", "nodes-panel"],
+    title: "Scenario 5: peer discovery",
+    steps: [
+      "Start load under User load, so users register and renew.",
+      "**Who is online:** pick a zone, **Ask all three nodes**: three columns, and the verdict says the same answer from 3 nodes.",
+      "Silence a node for 8 s and ask again: its column has no answer, the verdict says 2 nodes. Ask once it is back: 3.",
+    ],
+  },
+  s6: {
+    panels: ["zones-panel", "report-panel"],
+    title: "Scenario 6: direct P2P exchange",
+    steps: [
+      "**Zone updates:** pick a zone, **Follow**.",
+      "From another client PC's page, send a report in that zone: it arrives here peer to peer, with its hop count.",
+      "The cloud is out of the path: the updates keep coming while the nodes' client traffic stays flat.",
+    ],
+  },
+  s7: {
+    panels: ["offline-panel", "report-panel", "zones-panel"],
+    title: "Scenario 7: offline peer",
+    steps: [
+      "**Go offline**, then send a report: its card is QUEUED, with its ID already given.",
+      "Wait a few seconds, then **Come back online**: the line says what was sent and answered.",
+      "Zone updates its peers held for it arrive within about 2 s.",
+    ],
+  },
+  s8: {
+    panels: ["conflicts-panel"],
+    title: "Scenario 8: conflicting claim",
+    steps: [
+      "**Stage a conflict:** an offer of 1 unit, an online claim that gets it, and an offline claim that comes back over capacity.",
+      "Nothing freed the unit, so the system cannot settle it alone: the entry waits for the owner.",
+      "Resolve it as the owner, **Challenger wins** or **Keep incumbents**: the answer gives the log index.",
+    ],
+  },
+  s9: {
+    panels: ["load-panel", "nodes-panel"],
+    title: "Scenario 9: scale and stress with Phase 2 on",
+    steps: [
+      "Start a few thousand users under User load: every one lives the Phase 2 lifecycle.",
+      "Watch the totals and the nodes keep the same digest; then show the measured series in the report.",
+    ],
+  },
+};
+const SCENE_ORDER = ["cloud", "s5", "s6", "s7", "s8", "s9"];
+let scene = null;
+
+function showScene(name) {
+  scene = name;
+  for (const button of document.querySelectorAll("#guide [data-scene]")) {
+    button.classList.toggle("on", button.dataset.scene === name);
+  }
+  for (const section of document.querySelectorAll("main > section")) section.classList.remove("focus");
+  const box = $("guide-steps");
+  if (!name) {
+    box.replaceChildren();
+    return;
+  }
+  const s = SCENES[name];
+  const list = el("ol");
+  // A step's **words** are bold: built as text nodes, so nothing is parsed as markup.
+  for (const step of s.steps) {
+    const item = el("li");
+    step.split("**").forEach((part, i) => item.append(i % 2 ? el("b", "", part) : document.createTextNode(part)));
+    list.append(item);
+  }
+  box.replaceChildren(el("b", "", s.title), list);
+  for (const id of s.panels) $(id).classList.add("focus");
+  $(s.panels[0]).scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function startGuide() {
+  for (const button of document.querySelectorAll("#guide [data-scene]")) {
+    button.addEventListener("click", () => showScene(button.dataset.scene));
+  }
+  $("guide-next").addEventListener("click", () => {
+    const i = SCENE_ORDER.indexOf(scene);
+    showScene(SCENE_ORDER[(i + 1) % SCENE_ORDER.length]);
+  });
+  $("guide-off").addEventListener("click", () => showScene(null));
+  document.addEventListener("keydown", (event) => {
+    if (event.target.closest("input, select, textarea")) return;
+    const keys = { "1": "cloud", "5": "s5", "6": "s6", "7": "s7", "8": "s8", "9": "s9", "0": null };
+    if (event.key in keys) showScene(keys[event.key]);
+  });
+}
+
 // --- start
 
 async function start() {
@@ -738,6 +980,7 @@ async function start() {
   $("directory-form").addEventListener("submit", askDirectory);
   $("follow-form").addEventListener("submit", followZone);
   $("conflict-stage").addEventListener("click", stageConflict);
+  $("silence-form").addEventListener("submit", silenceNode);
 
   pollStatus();
   pollLoad();
@@ -746,6 +989,9 @@ async function start() {
   pollConflicts();
 }
 
+// The guide works before the program answers, so it can be shown while the cluster starts.
+if (document.documentElement.dataset.phase === "2") startGuide();
+else document.title = "RescueMesh client";
 start();
 </script>
 </body>

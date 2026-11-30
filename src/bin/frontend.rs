@@ -133,6 +133,7 @@ const PAGE: &str = include_str!("frontend.html");
 /// Every path this program answers, and its one method.
 const ROUTES: &[(&str, &str)] = &[
     ("/", "GET"),
+    ("/phase1", "GET"),
     ("/api/info", "GET"),
     ("/api/report", "POST"),
     ("/api/status", "GET"),
@@ -147,7 +148,17 @@ const ROUTES: &[(&str, &str)] = &[
     ("/api/conflicts", "GET"),
     ("/api/conflicts/stage", "POST"),
     ("/api/conflicts/resolve", "POST"),
+    ("/api/node/silence", "POST"),
 ];
+
+/// The page in Phase 1's colours and layout, at `/phase1`: the same file, told which phase it is
+/// by its `data-phase` (D453).
+const PHASE_ATTR: &str = r#"data-phase="2""#;
+
+/// How long the demonstration's silence button may silence a node: `ctl silence`'s fault, from
+/// the page (D453).
+const MIN_SILENCE_MS: u64 = 1_000;
+const MAX_SILENCE_MS: u64 = 60_000;
 
 // ---------------------------------------------------------------------------------------------
 // Program
@@ -351,6 +362,16 @@ impl Response {
             content_type: "text/html; charset=utf-8",
             body: PAGE.as_bytes().to_vec(),
             allow: None,
+        }
+    }
+
+    /// The same page in Phase 1's look (D453).
+    fn page_phase1() -> Self {
+        Self {
+            body: PAGE
+                .replacen(PHASE_ATTR, r#"data-phase="1""#, 1)
+                .into_bytes(),
+            ..Self::page()
         }
     }
 
@@ -570,6 +591,7 @@ async fn route(app: &App, request: &Request) -> Response {
     let query = Query(&request.query);
     let answered = match *path {
         "/" => query.only(&[]).map(|()| Response::page()),
+        "/phase1" => query.only(&[]).map(|()| Response::page_phase1()),
         "/api/info" => query.only(&[]).map(|()| info(app)),
         "/api/report" => report(app, &query).await,
         "/api/status" => status(app, &query).await,
@@ -592,6 +614,7 @@ async fn route(app: &App, request: &Request) -> Response {
             Err(refused) => Err(refused),
         },
         "/api/conflicts/resolve" => conflict_resolve(app, &query).await,
+        "/api/node/silence" => node_silence(app, &query).await,
         _ => Ok(Response::error(404, "no such path")),
     };
     answered.unwrap_or_else(|refused| refused)
@@ -1330,6 +1353,39 @@ fn node_json(status: &NodeStatus) -> Value {
         "degraded": status.degraded,
         "members": status.members,
     })
+}
+
+/// Silences one node for `ms`, as `ctl silence` does, so the page can show a server failure and
+/// its recovery (scenes 3 and 4, spec scenario 5) without a terminal (D453).
+async fn node_silence(app: &App, query: &Query<'_>) -> Result<Response, Response> {
+    query.only(&["node", "ms"])?;
+    let id: u64 = query.required_number("node")?;
+    let ms: u64 = query.required_number("ms")?;
+    if !(MIN_SILENCE_MS..=MAX_SILENCE_MS).contains(&ms) {
+        return Err(Response::error(
+            400,
+            format!("ms must be from {MIN_SILENCE_MS} to {MAX_SILENCE_MS}"),
+        ));
+    }
+    let Some(node) = app.config.cluster.nodes.iter().find(|n| n.id == id) else {
+        return Err(Response::error(400, format!("no node {id} in the config")));
+    };
+    Ok(
+        match control(
+            &node.client_addr,
+            ControlRequest::Silence { ms },
+            STATUS_TIMEOUT,
+        )
+        .await
+        {
+            Ok(ControlReply::Done) => {
+                Response::json(200, &json!({ "ok": true, "node": id, "ms": ms }))
+            }
+            Ok(ControlReply::Error(e)) => Response::error(502, format!("node {id}: {e}")),
+            Ok(other) => Response::error(502, format!("node {id}: unexpected reply {other:?}")),
+            Err(e) => Response::error(502, format!("node {id} did not answer: {e}")),
+        },
+    )
 }
 
 async fn status(app: &App, query: &Query<'_>) -> Result<Response, Response> {
@@ -2257,6 +2313,13 @@ mod tests {
             "Stage a conflict",
             "Challenger wins",
             "Keep incumbents",
+            // Phase 2's demonstration look (D453).
+            r#"<html lang="en" data-phase="2">"#,
+            "silence-form",
+            "Silence it",
+            r#"id="guide""#,
+            "5 Discovery",
+            "9 Scale",
         ] {
             assert!(PAGE.contains(needed), "the page must have {needed}");
         }
@@ -2284,10 +2347,44 @@ mod tests {
         }
         for (path, _) in ROUTES {
             assert!(
-                *path == "/" || called.contains(*path),
+                *path == "/" || *path == "/phase1" || called.contains(*path),
                 "nothing calls {path}"
             );
         }
+    }
+
+    /// `/phase1` is the same file with only its phase changed, so Phase 1's look is kept as it was
+    /// and nothing of Phase 2's guide shows there (D453).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_phase1_page_is_the_same_file_in_phase_1s_look() {
+        let page = start_page(dead_config(), no_program()).await;
+        let (status, _, phase2) = raw_http(page.addr, "GET / HTTP/1.1\r\nHost: test\r\n\r\n").await;
+        assert_eq!(status, 200);
+        let (status, _, phase1) =
+            raw_http(page.addr, "GET /phase1 HTTP/1.1\r\nHost: test\r\n\r\n").await;
+        assert_eq!(status, 200);
+        assert!(phase1.starts_with("<!doctype html>\n<html lang=\"en\" data-phase=\"1\">"));
+        assert_eq!(phase1.replacen(r#"data-phase="1""#, PHASE_ATTR, 1), phase2);
+        assert_eq!(phase2, PAGE);
+        // Every Phase 2 extra is hidden unless the page says it is Phase 2.
+        assert!(
+            PAGE.contains(r#":root:not([data-phase="2"]) .p2-only { display: none !important; }"#)
+        );
+        for id in [
+            r#"id="guide""#,
+            r#"id="silence-form""#,
+            r#"id="silence-line""#,
+        ] {
+            let rest = PAGE.split_once(id).unwrap().1;
+            let tag = rest.split('>').next().unwrap();
+            assert!(
+                tag.contains("p2-only"),
+                "{id} must be hidden in Phase 1: {tag}"
+            );
+        }
+        let (status, _) = http(page.addr, "GET", "/phase1?x=1").await;
+        assert_eq!(status, 400);
+        page.end().await;
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -2476,6 +2573,14 @@ mod tests {
             "/api/conflicts/resolve?provider=1&seq=2&token=3&winner=maybe",
             "/api/conflicts/resolve?provider=1&seq=x&token=3&winner=challenger",
             "/api/conflicts/stage?now=1",
+            "/api/node/silence",
+            "/api/node/silence?node=1",
+            "/api/node/silence?ms=2000",
+            "/api/node/silence?node=1&ms=999",
+            "/api/node/silence?node=1&ms=60001",
+            "/api/node/silence?node=9&ms=2000",
+            "/api/node/silence?node=x&ms=2000",
+            "/api/node/silence?node=1&ms=2000&for=all",
         ] {
             let (status, body) = http(page.addr, "POST", target).await;
             assert_eq!(status, 400, "{target}: {body}");
@@ -2775,6 +2880,27 @@ mod tests {
         }
         page.end().await;
         cluster.shutdown().await;
+    }
+
+    /// The page's silence button is `ctl silence`: the node's row says silenced, the others keep
+    /// serving, and it comes back by itself (D453).
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_page_silences_a_node_and_it_comes_back() {
+        let cluster = TestCluster::start(3).await;
+        ready(&cluster).await;
+        let page = start_page(cluster.config.clone(), no_program()).await;
+        let (status, answer) = http(page.addr, "POST", "/api/node/silence?node=2&ms=2000").await;
+        assert_eq!(status, 200, "{answer}");
+        assert_eq!(answer, json!({ "ok": true, "node": 2, "ms": 2000 }));
+        let (_, nodes) = http(page.addr, "GET", "/api/status").await;
+        for node in nodes["nodes"].as_array().unwrap() {
+            assert_eq!(node["silenced"], node["id"] == 2, "{node}");
+        }
+        wait_until(PATIENCE, "node 2 back from its silence", || {
+            !cluster.node(2).ctx.status().silenced
+        })
+        .await;
+        page.end().await;
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

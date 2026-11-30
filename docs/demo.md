@@ -29,6 +29,11 @@ screen. If you are asked why node 3: because we listed and started it first. The
 `target/release/frontend --config config/lab.toml --client-id 11 --listen 127.0.0.1:9001` (12 and 13 on the others),
 and open `http://127.0.0.1:9001` there.
 
+**The Phase 2 page (D453).** `http://127.0.0.1:9001` is now Phase 2's page: a dark teal header, a **Demo** bar with one button
+per scenario (1-4, 5 to 9, or the keys 1 and 5 to 9), and the Phase 2 panels on top. A scenario's button lists its steps and
+outlines the panels it uses in orange; **Next** walks them in order. Under **Cloud nodes**, **Silence it** is `ctl silence` from
+the page, for scenes 3 and 4 and spec scenario 5. Phase 1's page, as it was, is at `http://127.0.0.1:9001/phase1`.
+
 **Start with the page.** Type a report: zone 2, severity 4, Medical, Send. The card names the responder, who planned it
 and who answered. Send two more. Point out that nothing on the page names a node: one click is one `submit`, and the
 client middleware makes the copies, which is the group send, and the application does not know it happens (D210). The page
