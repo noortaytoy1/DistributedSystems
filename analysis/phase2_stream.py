@@ -11,6 +11,8 @@ computed here, the same way, from the streamed counters.
 Writes <out>/summary.csv (analyze.py's format) and the Phase 2 figures.
 """
 import argparse
+import os
+import contextlib
 import gzip
 import json
 import math
@@ -27,6 +29,12 @@ import analyze  # noqa: E402
 # One line per P2P copy or held update: counted, never kept.
 BULK = {"p2p_sent", "p2p_received", "gossip_received", "gossip_send_failed",
         "peer_update_held", "peer_update_forwarded", "peer_update_dropped"}
+# Node lines no figure reads: neither kept nor counted, which saves a tenth of a node log's memory (D452).
+UNUSED = {"replied", "release_proposed"}
+# P2_DROP=a,b: node lines left out of a run too big for one PC's memory, with the figures built on them
+# (D452). A 5,000-users run holds about 11 million node lines; leaving out request_received, bid_sent,
+# bid_round_closed and commit leaves out the bid, commit, failover and clock-skew figures, and no other.
+DROP = {name for name in os.environ.get("P2_DROP", "").split(",") if name}
 
 
 def event_name(line):
@@ -76,7 +84,15 @@ def scan(job):
     with open_log(path) as f:
         for line in f:
             ev = event_name(line)
-            if ev is None:
+            if ev is None or ev in UNUSED or ev in DROP:
+                continue
+            if ev == "overloaded":
+                # Read only for its time (analyze.refusal_metrics): two fields, not the whole line.
+                try:
+                    e = json.loads(line)
+                    kept.append({"ev": ev, "ts_us": e["ts_us"]})
+                except json.JSONDecodeError:
+                    pass
                 continue
             if ev not in BULK:
                 try:
@@ -204,6 +220,8 @@ def streamed_gossip(clients, start_us, per_update, outcomes, new_by_source):
 
 def analyse_run(run_dir, pool):
     meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    if DROP:
+        meta["analysis_left_out"] = ",".join(sorted(DROP))
     warmup_s, measured_s = meta["warmup_s"], meta["measured_s"]
     logs = sorted(p for p in [*run_dir.glob("*.jsonl"), *run_dir.glob("*.jsonl.gz")]
                   if p.name.startswith(("node-", "client-", "frontend-")))
@@ -212,7 +230,10 @@ def analyse_run(run_dir, pool):
     start = min(starts) + warmup_s * 1_000_000 if starts else 0
     end = start + measured_s * 1_000_000
     events, p2p, latencies, per_update, outcomes, new_by_source, held = {}, Counter(), [], {}, {}, {}, Counter()
-    for source, kept, p, lat, upd, outs, new, h in pool.imap_unordered(scan, [(str(p), start, end) for p in logs]):
+    # With one job each log is read here: a worker would hold its events and hand the main process a second
+    # copy, about twice the memory, and a lab PC has 15 GB (D452). The figures are the same either way.
+    reader = pool.imap_unordered if pool is not None else map
+    for source, kept, p, lat, upd, outs, new, h in reader(scan, [(str(p), start, end) for p in logs]):
         events[source] = kept
         p2p.update(p)
         latencies.extend(lat)
@@ -228,8 +249,10 @@ def analyse_run(run_dir, pool):
     clients = analyze.client_sources(events)
     done, _ = analyze.client_requests(events, warmup_s)
     metrics = analyze.request_metrics(events, warmup_s, measured_s)
-    metrics.update(analyze.bid_metrics(events, start))
-    metrics.update(analyze.clock_skew_metrics(events))
+    if "bid_round_closed" not in DROP:
+        metrics.update(analyze.bid_metrics(events, start))
+    if "request_received" not in DROP:
+        metrics.update(analyze.clock_skew_metrics(events))
     metrics.update(analyze.refusal_metrics(events, start))
     metrics.update(analyze.convergence_metrics(events))
     metrics.update(analyze.presence_metrics(events, start))
@@ -252,11 +275,19 @@ def analyse_run(run_dir, pool):
     metrics.update(analyze.message_metrics(events, start, len(done)))
     metrics.update(analyze.resource_metrics(events, start))
     metrics.update(analyze.udp_metrics(events, start, len(done)))
-    metrics.update(analyze.commit_metrics(events, start))
+    if not DROP & {"commit", "bid_sent"}:
+        metrics.update(analyze.commit_metrics(events, start))
     metrics.update(analyze.client_program_metrics(events, meta))
     metrics.update(analyze.client_script_metrics(run_dir))
     metrics.update(analyze.client_pc_metrics(events, start))
     metrics["node_logs"] = len(analyze.node_events(events))
+    # The server-failure cell (D452): latency before, during and after the silence, and the check that it fired.
+    metrics.update(analyze.fault_metrics(events, done))
+    if "commit" not in DROP:
+        metrics.update(analyze.failover_metrics(events, start, measured_s))
+    metrics["silenced_events"] = sum(
+        1 for es in analyze.node_events(events).values() for e in es if e["ev"] == "silenced"
+    )
     return meta, metrics
 
 
@@ -270,7 +301,7 @@ def main():
     per_cell = defaultdict(list)
     cache = args.out / "runs"
     cache.mkdir(exist_ok=True)
-    with Pool(args.jobs, maxtasksperchild=1) as pool:
+    with (Pool(args.jobs, maxtasksperchild=1) if args.jobs > 1 else contextlib.nullcontext()) as pool:
         for meta_path in sorted(args.runs.glob("*/*/*/run.json")):
             run = meta_path.parent
             # Each run's figures are kept as it finishes, so a stopped analysis resumes where it was.

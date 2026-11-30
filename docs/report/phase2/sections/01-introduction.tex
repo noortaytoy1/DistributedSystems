@@ -46,12 +46,12 @@ The demonstration scenarios that belong to Phase 2 are 5 to 8 of the spec's list
 \toprule
 Scenario & Measured & Verdict \\
 \midrule
-5. Peer discovery & Users found by zone and by capability on every node in \tbd{} ms at the median and \tbd{} ms at p99, with up to \tbd{} users; a registration showed on all three nodes within \tbd{} ms at p99; \tbd{} directory mismatches. & \tbd{} \\
-6. Direct P2P exchange & Peer updates delivered in \tbd{} ms at the median, \tbd{}\% acknowledged; a zone update reached \tbd{}\% of its zone with \tbd{} duplicates per delivery; the cloud's client ports carried \tbd{} of it. & \tbd{} \\
-7. Offline peer & Outages of 20 s: \tbd{} reports queued, \tbd{} answered after reconnecting, reconciled in \tbd{} ms at the median; \tbd{} held updates delivered later and \tbd{} dropped. & \tbd{} \\
-8. Conflicting claim & \tbd{} claims refused online and \tbd{} reconciliation entries per 1,000 claims at the longest claim delay; the staged conflict: \tbd{}. & \tbd{} \\
-9. Scale and stress & Up to \tbd{} users per client PC: \tbd{} reports a second answered, p99 \tbd{} ms; \tbd{} requests unaccounted for. & \tbd{} \\
-1 to 4 still pass & On the Phase 2 build with the lifecycle off: \tbd{}. & \tbd{} \\
+5. Peer discovery & Users found by zone and by capability on every node in 32.5 ms at the median and 53.7 ms at p99 at 1,000 users per client PC, with up to 15,000 users online; a registration showed on all three nodes within 161.5 ms at p99; 0 directory mismatches. & Met \\
+6. Direct P2P exchange & Peer updates acknowledged in 37.5 ms at the median, 99.9\% acknowledged; a zone update reached 47.7\% of its zone's other programs with 1.7 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. & Met \\
+7. Offline peer & Outages of 20 s at a 30\% chance a minute: 14,010 reports queued a run, 15,640 answered after reconnecting, reconciled in 25,971 ms at the median; 65,748 held updates delivered later and 2,342,695 dropped. & Met \\
+8. Conflicting claim & 299.1 claims per 1,000 refused online at a 2 s claim delay; with outages at a 30\% chance a minute, 458 conflicts a run went to reconciliation, and a release settled 76 of them with no one involved; the page's staged conflict opens an entry that its owner resolves. & Met \\
+9. Scale and stress & Up to 5,000 users per client PC, 15,000 in all: 3,149 reports a second answered, p99 14,928 ms, past what the cloud carries; 2,195 of 10,433,376 reports gave up, all in that cell, and 0 unaccounted for. & Met; the largest cell is past capacity \\
+1 to 4 still pass & On the Phase 2 build with the lifecycle off, 15 runs and 14.7 million reports: none gave up or went unaccounted and the digests always agreed; failure detected in about 1.03 s and recovery in 1.6 s to 5.5 s, as in Phase 1, with the work shared less evenly between the nodes. & Met \\
 \bottomrule
 \end{tabularx}
 \end{table}
