@@ -166,7 +166,7 @@ yields none. Results of one group share a `log_index` (D133).
 | `RegisterResponders { responders }`       | adds unknown responders; known ones are untouched. Any serving node proposes it at start until its state holds responders, so a log can hold several (D164) | `Applied` |
 | `CommitResult(ResultProposal)`            | the first result per report ID wins and holds its responder               | `Committed`, `Duplicate(winner)` or `Stale` |
 | `ReleaseResponder { responder, request }` | frees the responder if `request` holds it. Proposed by the node that planned after the service time, by other nodes after twice that (D39) | `Applied` |
-| `PresenceRegister { record, lease }` | puts the user's record in the directory, or replaces it; a zone move is a register with the new zone. A lower incarnation than the one held is refused (D282, D286) | `Presence(Registered)` or `Presence(Superseded)` |
+| `PresenceRegister { record, lease }` | puts the user's record in the directory, or replaces it; a zone move is a register with the new zone. A lower incarnation than the one held is refused (D282, D286). One whose lease plus grace is already over at the log clock is not put in, since it would only be removed again (D454) | `Presence(Registered)`, `Presence(Superseded)` or `Presence(Unknown)` |
 | `PresenceRenew { user, incarnation, lease }` | extends the lease of a live or late record at this incarnation (D285) | `Presence(Renewed)` or `Presence(Unknown)` |
 | `PresenceDeregister { user, incarnation, at_ms }` | removes the record if it is at this incarnation | `Presence(Deregistered)` or `Presence(Unknown)` |
 | `PresenceTick { at_ms }` | moves the directory's log clock and drops what ran out of grace (D281) | `Presence(Ticked { expired })` |
@@ -586,9 +586,11 @@ traffic too: a silenced node drops them (D324, D375).
 **The client side** (`src/client.rs`, `MeshClient`). `offer_resource`, `claim_resource`, `release_claim` and
 `resolve_reconciliation` each fire once to every node and take the first real answer; exactly one node ever answers, so this
 is one round, not `submit`'s retry budget (D376). `claim_resource` fails at once with `Offline` while the client is offline;
-`claim_resource_or_queue` instead keeps the claim in a small in-memory queue (`MeshClient::pending_claims`, Part J's own,
-not Aabed's incident outbox) and resends it with `speculative: true` on `go_online`, right after the incident outbox flush
-(D377).
+`claim_resource_or_queue` instead keeps the claim, offline or when an online try gets no answer, in the claims outbox,
+`<metrics.dir>/claims-client-<id>.jsonl`, an `Outbox<QueuedClaim>` on disk beside the reports' outbox;
+`MeshClient::pending_claims` counts it. On `go_online`, right after the reports' outbox flush, `flush_pending_claims` resends the
+queued claims with `speculative: true`, one at a time in the order they were made; a claim leaves the outbox once it has an
+answer, and one with none stays for the next reconnect (D377, D414).
 
 Demo scenario 8 (`tests/claims.rs`): an online claimant takes a one-capacity resource; a second claimant goes offline,
 queues its claim, and reconnects, surfacing a reconciliation entry instead of a silent refusal; the resource's owner

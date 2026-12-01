@@ -15,8 +15,6 @@ A client program goes offline when its middleware closes one gate that sits insi
 % D402 (client sockets), D338 (peer endpoint and stubs behind the same gate), D13/D74 (Phase 1 gate).
 
 The load programs use this switch for their scheduled outages (Section~\ref{sec:workload}), and the demonstration page offers it as a button for its own client (Section~\ref{sec:page}).
-% CHECK: docs/offline-policy.md section 9 still lists the page's offline toggle as not built; it is
-% built (Part L, docs/architecture.md section 13.7), so the text follows the built page.
 
 \subsection{What a user may do while offline}
 \label{sec:offallowed}
@@ -107,8 +105,6 @@ An update can also become \emph{obsolete} while it waits. Each update counts the
 \end{itemize}
 An assignment never replaces a summary of the same incident, because they are different kinds. Two offers from the same provider never replace each other either, because each offer is its own resource with its own versions.
 % D409, amended by D490: an offer's subject is its ResourceId (offline.rs Subject::Offer).
-% CHECK: docs/offline-policy.md section 4 still keys an offer's versions by provider and
-% capability; the code (offline.rs subject()) keys them by the resource ID, so the text follows it.
 
 \subsection{Reconnection, in order}
 \label{sec:reconnect}

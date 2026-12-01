@@ -328,7 +328,7 @@ table below in sync.
 | D266 | The Phase 1 report in LaTeX under `docs/report/`, for Overleaf, with diagrams in TikZ | all | Implemented |
 | D267 | Phase 2 parts G to L, their owners, review pairs and design-log ID blocks | all | Decided |
 | D280 | Part G's first PR is the directory's log contract: four presence commands and their outcome | G, with A and H | Implemented |
-| D281 | The lease clock is the directory's log clock: the highest time a proposing node stamped | G | Implemented |
+| D281 | The lease clock is the directory's log clock: the highest time a proposing node stamped | G | Implemented, amended by D454 |
 | D282 | Four presence commands; a zone move is a registration, not a fifth command | G, with H | Implemented |
 | D283 | Presence outcomes carry their log index, which the node passes to the client | G, with A | Implemented |
 | D284 | A 10 s lease with 5 s of grace, a tick every second, and the lease carried in each command | G, with H | Implemented |
@@ -351,7 +351,7 @@ table below in sync.
 | D375 | Fencing tokens are the log index a claim was accepted at; a release or resolve naming the wrong one is a no-op | J | Implemented |
 | D376 | First in log order wins; an online over-capacity claim is refused at once, a speculative one opens a reconciliation entry | J | Implemented |
 | D377 | A claim first made offline is queued client-side in a new Part J queue, not Aabed's incident outbox, and resent speculative on reconnect | J, with K | Implemented, amended by D414 |
-| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented, amended by D382 |
+| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented, amended by D382 and D454 |
 | D379 | A claim's lease is its offer's own `available_until_ms`; no second lease-duration config key | J | Implemented |
 | D380 | Five claims events: `resource_offered`, `claim_write`, `claim_conflict`, `reconciliation_resolved`, `claims_state` | J, with L | Implemented |
 | D381 | Part J is built as one vertical slice on one branch and PR, not the plan's three-PR sequence | J | Implemented |
@@ -384,7 +384,7 @@ table below in sync.
 | D497 | Events `phase2_assigned` and `phase2_rows` | I | Implemented |
 | D498 | Tests: unit tests, a Phase 1 guard, and one real-node test | I | Implemented |
 | D499 | The campus's zone count is given to the state from the config | I, with A | Implemented |
-| D500 | What PR 3 leaves for the people around a Phase 2 assignment: notice, display, load | I, with H, F and L | Open |
+| D500 | What PR 3 leaves for the people around a Phase 2 assignment: notice, display, load | I, with H, F and L | Open; gap 3 settled (D454) |
 | D310 | Part H's first PR is the contract: the peer envelope and the client's presence calls | H, with G | Implemented (contract) |
 | D311 | The client's peer endpoint opens its socket in `node/transport.rs`: a named exception to the sockets rule | H, with C | Decided, built in `part-h-p2p` |
 | D312 | Peers talk UDP with tarpc, like clients and the cloud | H | Decided, built in `part-h-p2p` |
@@ -475,6 +475,7 @@ table below in sync.
 | D451 | `docs/demo.md` covers scenarios 6 and 9, the regression and the end-to-end session, pointed at the page | L | Implemented |
 | D452 | A tenth Phase 2 cell silences one node mid-run, and the final series keeps its logs gzipped | L | Implemented |
 | D453 | The page becomes Phase 2's demonstration page: its own colours, a scenario guide, a silence button; Phase 1's look at `/phase1` | L | Implemented |
+| D454 | Where the Phase 2 report found the docs and the code apart, the docs follow the code | L, with G, I, J and K | Decided |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -8445,7 +8446,7 @@ them on the six PCs.
 
 ### D281 · The lease clock is the directory's log clock: the highest time a proposing node stamped, carried in the commands
 
-- **Date:** 2026-11-24 · **Part:** G · **Status:** Implemented · **Decided by:** Omar Leithy, on the agent's
+- **Date:** 2026-11-24 · **Part:** G · **Status:** Implemented, amended by D454 · **Decided by:** Omar Leithy, on the agent's
   recommendation (see D280)
 - **Context.** A lease must expire the same way on every node, and the state machine may not read a clock (AGENTS.md,
   "Deterministic core"). The plan recommends counting leases in shared-log rounds. In the code that does not work as
@@ -10579,7 +10580,7 @@ them on the six PCs.
 
 ### D378 · A reconciliation entry is resolved only by the offer's own owner
 
-- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented, amended by D382 · **Decided by:** Ahmed Abdeen (grill of
+- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented, amended by D382 and D454 · **Decided by:** Ahmed Abdeen (grill of
   `part-j-claims`, 2026-11-25), on the agent's recommendation
 - **Context.** The brief recommends: "the resource owner, or expiry of the lease; resolved by a new `Command` that
   names the winner." A reconciliation entry has two sides to settle: who gets the resource, and who gets to decide.
@@ -11236,6 +11237,29 @@ them on the six PCs.
 - **How we check it.** `frontend::tests`: `/phase1` is the page with only its phase changed and every extra hidden there; the silence route refuses bad values; on three real nodes the page silences node 2, its row says so, and it comes back; the page still calls exactly the routes that exist.
 - **Report notes.** Demonstration section: the page and its guide.
 
+### D454 · Where the Phase 2 report found the docs and the code apart, the docs follow the code
+
+- **Date:** 2026-12-01 · **Part:** L, with G, I, J and K · **Status:** Decided · **Decided by:** the agent, on its recommendation, on Noor Emam's instruction to take every recommendation for Part L and review them all after Phase 2 (2026-11-22; applied 2026-12-01)
+- **Context.** Writing the Phase 2 report against the code found places where a doc or an entry here says something the code does not do. The report follows the code, which is what the final series measured.
+- **Options considered.**
+  1. *The docs follow the code (chosen).*
+  2. *The code follows the docs.* Changes behaviour after the final series, for no requirement that asks for it.
+- **Decision.** Option 1. No code changes. What each doc said, and what the code does:
+  1. `protocol.md`'s `PresenceRegister` row gave `Registered` or `Superseded`. `Directory::register` also answers `Unknown`, and puts nothing in, when the command's lease plus grace is already over at the log clock. The row now says so.
+  2. D281 has ticks "proposed by serving nodes once a second", three entries a second. `node/directory.rs::spawn_ticks` proposes from the lowest member of the node's view only, so one a second while the views agree, as `protocol.md` and `architecture.md` 13.4 already said. Amends D281.
+  3. `architecture.md` 13.3 listed the planner's Phase 2 inputs as planned. They are built (D491–D499).
+  4. D500's gap 3 and `architecture.md`'s planner section said loadgen makes no volunteers or offers. The lifecycle registers its responders as volunteers with a capability and has its providers offer (D431, D436, D441), and every Phase 2 cell turns it on. Gap 3 is settled; gaps 1 and 2 stay open.
+  5. `architecture.md` 13.5 and `protocol.md` (claims, client side) kept the offline claims queue in memory (D377). The code follows D414: `Outbox<QueuedClaim>` on disk, resent one at a time, kept until answered. An online claim that gets no answer is queued too.
+  6. `architecture.md` 13.5's state diagram ended offers, claims and entries at expiry. Nothing removes them: `claims.rs` has no expiry pass, a claim on an ended offer is answered `Unknown`, and a release or a resolve does not read the end time. Only D382's grant does: a release on an ended offer grants no entry. The diagram now has an `Ended` state.
+  7. `claims.rs`'s header and D378 said an entry nobody resolves is dropped once its offer expires. `resolve` and `reconciling_on` never read the end time, so the entry stays open, counted in `claims_state`'s `reconciling`, and the owner can still resolve it. Amends D378.
+  8. `offline-policy.md` section 9 listed the page's offline switch as not built. It is built (D438); section 1 now names it.
+  9. `offline-policy.md` section 4 keyed an offer's versions by provider and capability. `offline.rs::subject` keys them by `ResourceId` (D490, and the note on D409).
+- **Why.** The code is what was tested and measured; the report describes it, and the docs should agree with both.
+- **Consequences.** Two things become stated limits rather than doc errors: an entry nobody resolves stays open after its offer ends, and the claims state keeps every offer ever made, since nothing removes an ended offer.
+- **Where.** `docs/protocol.md`, `docs/architecture.md` (13.3, 13.5, the planner's section), `docs/offline-policy.md` (sections 1, 4 and 9), the header comment of `src/claims.rs`, and the statuses of D281, D378 and D500.
+- **How we check it.** Each point read against the code it names. Only docs and one comment changed.
+- **Report notes.** None new: the report already follows the code, and lists the open entry under its limitations.
+
 ### D491 · Phase 2 resources are rows of the responder table, from ID 2^31 up
 
 - **Date:** 2026-11-25 · **Part:** I, with E and A · **Status:** Implemented (carries out D352) · **Decided by:** Yahia
@@ -11486,7 +11510,7 @@ them on the six PCs.
 
 ### D500 · What PR 3 leaves for the people around a Phase 2 assignment
 
-- **Date:** 2026-11-25 · **Part:** I, with H, F and L · **Status:** Open · **Decided by:** nobody yet; logged as Open by Yahia
+- **Date:** 2026-11-25 · **Part:** I, with H, F and L · **Status:** Open; gap 3 settled (D454) · **Decided by:** nobody yet; logged as Open by Yahia
   Kilany, on the agent's recommendation (review of `part-i-planner-phase2`, 2026-11-25)
 - **Context.** PR 3 (D491–D499) makes the planner send online volunteers and offer units, and the cloud keeps the holds
   right. What happens around it is not built: the planner decides, but nobody outside the cloud learns much. Three gaps,

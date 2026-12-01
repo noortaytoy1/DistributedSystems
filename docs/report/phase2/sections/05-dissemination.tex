@@ -200,8 +200,6 @@ The spec's planner weighs resource availability and capability, and Phase 2 make
 \textbf{Sampling.} With many responders a plan looks at a run of 512 rows from a start given by a salt, so that plans running at once look at different rows. With Phase 2 rows from $2^{31}$ up, nearly every start would fall in the empty gap between the two ranges. The planner therefore samples in two parts with one salt: the campus exactly as in Phase 1, and the Phase 2 rows by the same rule in their own part. Every Phase 1 read stops below $2^{31}$, and a test pins the result of a Phase 1 log to the values it gave before Phase 2 rows existed. A volunteer's zone centre needs the campus's zone count, which every node reads from the shared configuration.
 
 \textbf{What is left out.} A volunteer's program is not told that it was sent. Only the reporter's answer and the zone's assignment update carry the row, and they show it as a bare number, with no user, zone or skill. The nodes log each plan that sends a Phase 2 resource, by kind, and once a second how many such rows exist, are live and are held.
-% CHECK: docs/architecture.md 13.3 lists the planner's Phase 2 inputs as planned; the code (src/phase2.rs, state.rs) has them built (D491 to D499), so this follows the code.
-% CHECK: D500 gap 3 says loadgen makes no volunteers or offers; loadgen's lifecycle now registers volunteer responders and providers that offer (D441, D445), so lab runs do plan with them.
 
 \subsection{Measuring dissemination}
 
