@@ -1010,6 +1010,37 @@ PEER_RECEIVED_KINDS = ("incident_summary", "assignment_update", "resource_offer"
 WORKLOAD_SETTINGS = ("claim_delay_ms", "offline_chance_per_min_percent", "offline_for_ms")
 
 
+# The cloud's operations (D455): every kind of client request a node answers. A zone move registers the user again, so
+# `presence_register_count` has it. Peer-to-peer sends are left out: they never reach a node.
+CLOUD_OPERATIONS = (
+    ("reports", ("count",)),
+    ("discoveries", ("workload_discover_ok",)),
+    ("registrations", ("presence_register_count",)),
+    ("renewals", ("presence_renew_count",)),
+    ("offers", ("workload_offer_offered", "workload_offer_renewed")),
+    ("claims", ("workload_claim_claimed", "workload_claim_refused", "workload_claim_reconciling")),
+    ("releases", ("workload_release_released", "workload_release_refused")),
+)
+
+
+def operations_metrics(metrics, measured_s):
+    """`cloud_ops_per_s`: the client requests the cloud answered a second in the measured time, of every kind, so a
+    Phase 2 run's load is not read as its reports alone; and each kind's own rate (`cloud_ops_<kind>_per_s`). Built from
+    figures the run already has, so a cached run gets it too. A figure a run lacks counts as 0."""
+    if not measured_s:
+        return {}
+
+    def count(name):
+        value = metrics.get(name, 0)
+        return 0 if value is None or (isinstance(value, float) and math.isnan(value)) else value
+
+    out = {}
+    for kind, names in CLOUD_OPERATIONS:
+        out[f"cloud_ops_{kind}_per_s"] = sum(count(name) for name in names) / measured_s
+    out["cloud_ops_per_s"] = sum(out.values())
+    return out
+
+
 def workload_metrics(events, measured_s):
     """Part L's simulated users (D430 to D442), from each program's `workload_done`: what its users did,
     counted by `action:outcome`, summed over programs. A program counts only actions started after its own
@@ -1459,6 +1490,7 @@ def analyse_run(run_dir):
     metrics.update(offline_metrics(events, start))
     metrics.update(claims_metrics(events, start))
     metrics.update(workload_metrics(events, measured_s))
+    metrics.update(operations_metrics(metrics, measured_s))
     metrics.update(cloud_bytes_metrics(events, start, start + measured_s * 1_000_000))
     metrics.update(fault_election_metrics(events, start))
     metrics.update(message_metrics(events, start, len(done)))
@@ -1647,7 +1679,7 @@ def write_csv(summary, path):
 # Plots. Static figures for the report; summary.csv is the table view behind each.
 # ---------------------------------------------------------------------------------------------
 
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a"]
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e5e4e0"
 
 
@@ -1751,11 +1783,14 @@ def plot_phases(plt, summary, out):
 
 def sweep_series(summary, experiment, metric):
     """[(x, mean, half)] over one Phase 2 sweep's cells, by x: the last number in the cell's name, so "100",
-    "10" and "500ms" give users per PC, the chance offline and the claim delay (D434)."""
+    "10" and "500ms" give users per PC, the chance offline and the claim delay (D434). `experiment` may be a
+    tuple, to join sweeps on one x axis, as the stress steps join the users cells (D455). A cell whose name does
+    not start with its number, such as the stress sweep's 5-minute "hold2500", is not a point of the sweep."""
+    wanted = (experiment,) if isinstance(experiment, str) else experiment
     points = []
     for (name, cell), metrics in summary.items():
         numbers = re.findall(r"\d+", cell)
-        if name != experiment or not numbers or metric not in metrics:
+        if name not in wanted or not cell[:1].isdigit() or metric not in metrics:
             continue
         mean, half, _ = metrics[metric]
         if not math.isnan(mean):
@@ -1821,6 +1856,63 @@ def plot_sweep(plt, summary, out, experiment, name, xlabel, log_x, panels):
     plt.close(fig)
 
 
+# The stress sweeps (D455), one line per sweep: the Phase 2 cells' own pool (the users cells and the ph2stress steps),
+# Phase 1's stress pool (ph2pool), all of Phase 1's stress settings (ph2tuned), and those with no planning work
+# (ph2light). Panels of (title, unit, metric, scale, log y).
+STRESS_SWEEPS = ((("ph2users", "ph2stress"), "the cells' pool, 4 threads"), (("ph2pool",), "Phase 1's pool, 20 threads"),
+                 (("ph2tuned",), "all of Phase 1's stress settings"), (("ph2light",), "the same, no planning work"))
+STRESS_PANELS = (
+    ("Operations answered", "a second", "cloud_ops_per_s", 1, False),
+    ("Reports answered", "a second", "throughput_rps", 1, False),
+    ("Report latency, p99", "ms, log scale", "p99_ms", 1, True),
+    ("Reports sent again", "% of reports", "retried_share", 100, False),
+)
+
+
+def plot_stress(plt, summary, out):
+    """The stress sweeps on one users-per-PC axis, with no second y axis. Operations are every request the cloud answered
+    (`operations_metrics`). The reports panel's dashed line is what the users send at the 1,000-users cell's rate per
+    user, the stress check's reference. No stress runs, no file."""
+    if not any(name in ("ph2stress", "ph2pool", "ph2tuned", "ph2light") for name, _ in summary):
+        return
+    fig, axes = plt.subplots(1, len(STRESS_PANELS), figsize=(3.3 * len(STRESS_PANELS), 3.3), squeeze=False)
+    sent = summary.get(("ph2users", "1000"), {}).get("throughput_rps")
+    for ax, (title, unit, metric, scale, log_y) in zip(axes[0], STRESS_PANELS):
+        right = 0
+        for color, (experiments, label) in zip(SERIES, STRESS_SWEEPS):
+            points = sweep_series(summary, experiments, metric)
+            if not points:
+                continue
+            x, y, err = zip(*points)
+            right = max(right, x[-1])
+            # On a log axis an interval reaching below 0 cannot be drawn, so that panel shows the means alone.
+            ax.errorbar(x, [v * scale for v in y], yerr=None if log_y else [e * scale for e in err], color=color,
+                        linewidth=2, elinewidth=1, marker="o", markersize=4, capsize=2, label=label)
+        if metric == "throughput_rps" and sent and not math.isnan(sent[0]):
+            per_user = sent[0] / 3000
+            ax.plot([0, right], [0, per_user * 3 * right], color=MUTED, linewidth=1, linestyle="--",
+                    label="sent at the 1,000-users rate")
+        if log_y:
+            ax.set_yscale("log")
+        else:
+            ax.set_ylim(bottom=0)
+        ax.set_xlim(left=0)
+        style(ax, title, "users per client PC", unit)
+        if metric == "throughput_rps" and sent:
+            ax.legend(handles=ax.get_lines()[-1:], frameon=False, fontsize=7, loc="upper left")
+    # One legend for the sweeps, under the panels, so it covers no point.
+    seen = {}
+    for ax in axes[0]:
+        for handle, label in zip(*ax.get_legend_handles_labels()):
+            if label in dict(STRESS_SWEEPS).values():
+                seen.setdefault(label, handle)
+    if seen:
+        fig.legend(list(seen.values()), list(seen), loc="lower center", ncol=len(seen), frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(out / "ph2stress_breaking.png", dpi=160)
+    plt.close(fig)
+
+
 def write_plots(summary, out):
     import matplotlib
 
@@ -1832,6 +1924,7 @@ def write_plots(summary, out):
     plot_phases(plt, summary, out)
     for experiment, name, xlabel, log_x, panels in PHASE2_SWEEPS:
         plot_sweep(plt, summary, out, experiment, name, xlabel, log_x, panels)
+    plot_stress(plt, summary, out)
 
 
 def main():

@@ -84,21 +84,82 @@ From `analysis/phase2_stream.py` over the final series on client PC 1, 2026-11-2
 | 5,000 | 4.6 ± 0.4 | 49 ± 4 | 488 ± 8 | 1.3 ± 0.1 | 64 ± 1 | 0.30 ± 0.01 | 11,514 ± 101 |
 
 
+## Scenario 9: the stress sweeps (D455)
+
+Four sweeps on main `3fa4013` (the final series' node and load programs; only the page differs), 2026-12-01, full profile: `ph2stress` (the cells' 4 planner threads, 3 runs a step), `ph2pool` (Phase 1's 20 threads), `ph2tuned` (all of Phase 1's stress settings: 20 threads, 60,000 responders, a silent node dropped after 1 s) and `ph2light` (the same, no planning work); the last three 1 run a step. **Operations** are every request the cloud answered a second (`analysis/phase2_ops.py`, within 0.3% of `analyze.operations_metrics` on a run both read). Reports, pace, resends and latency come from the programs' summaries (`analysis/phase2_stress_check.py`): the p50 is the median program's, the p99 the slowest program's. Node cores from `phase2_stream.py` where the run fitted one PC. "Holds" is the strict rule (no give-up, every program's p99 under 1 s, at least 95% of the users' pace); "holds by Phase 1's rule" drops the pace condition.
+
+| Sweep | Users per PC | Runs | Operations/s | Reports/s | Pace | Resent | p50 ms | p99 ms | Gave up | Node cores | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Cells' pool, 4 threads | 1,500 | 3 | 4,720 ± 280 | 1,991 ± 9 | 100 ± 0% | 0.05 ± 0.07% | 95 | 289 | 0 | 2.7 ± 0.3 | Holds |
+| Cells' pool, 4 threads | 1,750 | 3 | 5,534 ± 254 | 2,310 ± 25 | 99 ± 1% | 0.15 ± 0.27% | 97 | 354 | 0 | 2.9 ± 0.2 | Holds |
+| Cells' pool, 4 threads | 1,750, 5 min | 1 | 5,392 | 2,315 | 99% | 0.15% | 98 | 254 | 0 | 3.4 | Holds |
+| Cells' pool, 4 threads | 1,850 | 3 | 5,906 ± 260 | 2,437 ± 42 | 99 ± 2% | 0.25 ± 0.31% | 99 | 1,700 | 0 | 3.0 ± 0.1 | falls |
+| Cells' pool, 4 threads | 2,000 | 3 | 6,343 ± 91 | 2,610 ± 14 | 98 ± 1% | 0.41 ± 0.17% | 105 | 1,735 | 0 | 3.3 ± 0.1 | falls |
+| Cells' pool, 4 threads | 2,500 | 3 | 7,187 ± 903 | 2,873 ± 155 | 86 ± 5% | 5.20 ± 2.55% | 136 | 3,662 | 0 | 4.1 ± 1.4 | falls |
+| Phase 1's pool, 20 threads | 3,000 | 1 | 8,925 | 3,803 | 95% | 0.01% | 115 | 331 | 0 | 8.4 | Holds |
+| Phase 1's pool, 20 threads | 4,000 | 1 | 12,566 | 5,230 | 98% | 0.03% | 120 | 276 | 0 | 10.5 | Holds |
+| Phase 1's pool, 20 threads | 4,000, 5 min | 1 | 10,651 | 4,956 | 93% | 0.01% | 139 | 706 | 0 | 12.6 | holds by Phase 1's rule |
+| Phase 1's pool, 20 threads | 4,500 | 3 | 13,961 ± 500 | 5,851 ± 16 | 98 ± 0% | 0.09 ± 0.06% | 125 | 306 | 0 | 12.0 ± 0.9 | Holds |
+| Phase 1's pool, 20 threads | 4,500, 5 min | 1 | 12,708 | 5,680 | 95% | 0.05% | 143 | 616 | 0 | -- | holds by Phase 1's rule |
+| Phase 1's pool, 20 threads | 5,000 | 3 | 14,932 ± 723 | 6,220 ± 214 | 93 ± 3% | 0.08 ± 0.02% | 166 | 1,221 | 0 | 13.6 ± 0.4 | falls |
+| Phase 1's pool, 20 threads | 7,000 | 1 | 14,681 | 5,149 | 55% | 8.14% | 1,264 | 3,741 | 0 | 11.1 | falls |
+| Phase 1's stress settings | 5,000 | 1 | 15,171 | 6,386 | 96% | 0.01% | 168 | 384 | 0 | 11.6 | Holds |
+| Phase 1's stress settings | 6,000 | 1 | 18,058 | 7,581 | 95% | 0.01% | 185 | 423 | 0 | 13.6 | holds by Phase 1's rule |
+| Phase 1's stress settings | 6,500 | 1 | 19,554 | 8,204 | 95% | 0.00% | 189 | 397 | 0 | 14.6 | holds by Phase 1's rule |
+| Phase 1's stress settings | 7,000 | 1 | 21,581 | 8,810 | 94% | 0.02% | 194 | 408 | 0 | 12.2 | holds by Phase 1's rule |
+| Phase 1's stress settings | 7,000, 5 min | 1 | 15,538 | 6,591 | 71% | 5.17% | 181 | 24,285 | 3,579 | -- | falls |
+| Phase 1's stress settings | 8,500 | 1 | 25,825 | 10,278 | 91% | 0.07% | 246 | 755 | 0 | 15.0 | holds by Phase 1's rule |
+| Phase 1's stress settings | 9,000 | 1 | 26,165 | 10,619 | 89% | 0.04% | 298 | 867 | 0 | 18.2 | holds by Phase 1's rule |
+| Phase 1's stress settings | 10,500 on 2 PCs, 5 min | 1 | 21,294 | 8,919 | 96% | 0.01% | 181 | 362 | 0 | -- | Holds |
+| Phase 1's stress settings | 11,000 | 1 | 26,879 | 9,415 | 64% | 0.21% | 1,109 | 1,445 | 0 | 15.3 | falls |
+| Phase 1's stress settings | 13,000 | 1 | 29,600 | 9,135 | 53% | 11.25% | 1,471 | 7,277 | 4 | -- | falls |
+| The same, no planning work | 6,000 | 1 | 18,317 | 7,729 | 97% | 0.01% | 152 | 359 | 0 | -- | Holds |
+| The same, no planning work | 8,000 | 1 | 25,165 | 10,124 | 95% | 0.08% | 178 | 457 | 0 | 4.0 | holds by Phase 1's rule |
+| The same, no planning work | 8,500 | 1 | 1,053 | 584 | 5% | 78.97% | 12,097 | 31,020 | 32,475 | 8.1 | falls |
+| The same, no planning work | 9,000 | 1 | 3,062 | 2,017 | 17% | 23.62% | 45 | 29,467 | 22,349 | 8.4 | falls |
+| The same, no planning work | 10,000 | 1 | 1,312 | 600 | 5% | 57.48% | 7,294 | 30,316 | 61,784 | 7.8 | falls |
+| The same, no planning work | 12,000 | 1 | 1,077 | 428 | 3% | 88.33% | 14,756 | 30,294 | 67,211 | 8.1 | falls |
+
+- **Peak:** Phase 1's stress settings at 9,000 users per PC, 26,165 operations a second (10,619 reports), p99 867 ms, none given up.
+- **Five minutes above 20,000:** 21,000 users on client PCs 1 and 3 (10,500 each, `experiments/hosts-ph2-two`): 21,294 operations a second (8,919 reports), 95.6% of the users' pace, p99 362 ms, none given up, no node dropped, one digest at the end. The same users on three client PCs (`ph2tuned-hold7000`) lost client PC 2 to its slowed Wi-Fi path: 3,579 gave up there, client PCs 1 and 3 ran at full rate.
+- **No planning work:** holds 8,000 users per PC, 25,165 operations a second; collapses from 8,500 (node links break, every node degraded).
+- **Every report accounted for:** 60 stress and extra runs, 40,387,304 reports, 0 unaccounted, 202,694 gave up (past an edge or on client PC 2's path). The state's checkpoints never differed (48,872 compared); the directory and claims differed twice each, in `ph2light-12000` only, within node 2's own copy before it started again from the log.
+
+## Scenarios 1 to 4 with Phase 2 on (D456)
+
+| Users per PC | Runs | Operations/s | Detected ms | p99 before ms | p99 during ms | p99 after ms | Recovery ms | Rejoins confirmed | Gave up | Mismatches |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 100 | 5 | 309 ± 2 | 179 ± 10 | 158 ± 12 | 129 ± 36 | 155 ± 9 | 80 ± 5 | 5 of 5 | 0 | 0 |
+| 1,000 | 5 | 3,173 ± 57 | 176 ± 1 | 232 ± 30 | 153 ± 11 | 219 ± 10 | 658 ± 55 | 5 of 5 | 0 | 0 |
+| 1,750 | 5 | 5,264 ± 357 | 176 ± 5 | 279 (runs 1-3) | 1,222 (runs 1-3) | 248 (runs 1-3) | 1,249 ± 285 | 5 of 5 | 0 | 0 |
+| 1,000, elected faults (34) | 3 | 2,907 ± 34 | 174 ± 4 | -- | -- | -- | 329 ± 98 | 32 of 33 | 0 | 0 |
+
+| Users per PC | Runs | Bid rounds/s | Window ms | Node 1 % | Node 2 % | Node 3 % | Fairness | Bid msgs/report | All msgs/report |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 5 | 134 | 20.9 | 4.3 ± 0.4 | 50.4 ± 0.7 | 45.3 ± 0.7 | 0.72 | 2.39 | 9.17 |
+| 1,000 | 5 | 1,335 | 20.9 | 12.4 ± 0.5 | 49.2 ± 0.4 | 38.4 ± 0.4 | 0.82 | 0.35 | 2.14 |
+| 5,000 | 5 | -- | -- | 32.6 ± 1.0 | 35.6 ± 0.8 | 31.8 ± 0.5 | 1.00 | 0.16 | 1.55 |
+| 4,500, Phase 1's pool | 3 | -- | -- | 26.6 ± 0.9 | 47.8 ± 1.6 | 25.6 ± 2.5 | 0.91 | 0.08 | 1.62 |
+| 9,000, Phase 1's settings | 1 | -- | -- | 34.1 | 32.7 | 33.2 | 1.00 | 0.04 | 1.15 |
+| 1,000, node 1 slowed 5x | 5 | 1,284 | 20.9 | 4.7 ± 0.4 | 50.7 ± 8.2 | 44.6 ± 8.2 | 0.72 | 0.38 | 2.43 |
+
+Client PC 2's slowed path from about 18:00 fell on `ph2fault-1750` runs 4 and 5, `ph2skew-1000` and `ph2random-1000`: its programs answered 8 to 22% fewer reports and resent more; the cloud's figures above did not change with it.
+
 ## Totals
 
-| | Phase 2 cells | Phase 1 scenarios again |
-|---|---|---|
-| Runs | 50 | 15 |
-| Simulated users, most at once | 15,000 | -- |
-| Requests sent | 10,433,376 | 14,742,164 |
-| Answered | 10,431,181 | 14,742,164 |
-| Gave up after all retries | 2,195 | 0 |
-| Unaccounted for | 0 | 0 |
-| Phase 2 actions | 17,130,849 | -- |
-| Digest checkpoints compared | 43,632 | 8,514 |
-| Digest mismatches | 0 | 0 |
-| Directory digest mismatches | 0 | -- |
-| Claims digest mismatches | 0 | -- |
+| | Phase 2 cells | Stress and extra runs | Phase 1 scenarios again |
+|---|---|---|---|
+| Runs | 50 | 60 | 15 |
+| Simulated users, most at once | 15,000 | 39,000 | -- |
+| Requests sent | 10,433,376 | 40,387,304 | 14,742,164 |
+| Answered | 10,431,181 | 40,184,610 | 14,742,164 |
+| Gave up after all retries | 2,195 | 202,694 | 0 |
+| Unaccounted for | 0 | 0 | 0 |
+| Phase 2 actions | 17,130,849 | -- | -- |
+| Digest checkpoints compared | 43,632 | 48,872 | 8,514 |
+| Digest mismatches | 0 | 0 | 0 |
+| Directory digest mismatches | 0 | 2 (one node's copy in `ph2light-12000`, repaired) | -- |
+| Claims digest mismatches | 0 | 2 (the same) | -- |
 
 ## Phase 1 scenarios on the Phase 2 build
 

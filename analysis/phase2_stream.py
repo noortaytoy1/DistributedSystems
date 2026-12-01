@@ -311,6 +311,8 @@ def main():
             else:
                 meta, metrics = analyse_run(run, pool)
                 saved.write_text(json.dumps([meta, metrics], default=float), encoding="utf-8")
+            # Derived from the figures, so a run analysed before it existed gets it too (D455).
+            metrics.update(analyze.operations_metrics(metrics, meta["measured_s"]))
             problem = analyze.run_problem(meta, metrics)
             if problem:
                 print(f"left out {meta_path.parent}: {problem}", file=sys.stderr)

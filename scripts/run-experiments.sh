@@ -12,6 +12,8 @@
 # status`. It keeps a run it cannot trust out of the results (D139). A second run into an existing folder
 # moves the old one to runs/old/ first.
 #
+# FIRST_REP=n (default 1) starts at run n, so more runs can be added to a cell without moving its first
+# ones aside (D455).
 # Run scripts/lab-build.sh first, so every machine has the same commit. WARMUP, MEASURED, GAP and REPS
 # override the profile's values, PROGRAMS_PER_PC the 10 real programs on each client machine (D181), and
 # STOP_WAIT_S the 10 s it lets things stop. A cell's first line says how to run it:
@@ -291,7 +293,7 @@ refuse_leftovers "$ALL_PROGRAMS" "$STOP_WAIT_S"
 trap stop_all EXIT
 for cell in $cells; do
   [[ -f "experiments/$cell.toml" ]] || { echo "no such cell: $cell" >&2; exit 1; }
-  for rep in $(seq "$REPS"); do
+  for rep in $(seq "${FIRST_REP:-1}" "$REPS"); do
     echo "== $cell, run $rep of $REPS"
     run_once "$cell" "$rep"
   done

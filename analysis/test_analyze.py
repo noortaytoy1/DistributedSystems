@@ -5,7 +5,9 @@ tests the arithmetic and says nothing about RescueMesh.
     python3 analysis/test_analyze.py
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import sys
@@ -16,6 +18,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import analyze  # noqa: E402
+import phase2_ops  # noqa: E402
+import phase2_stress_check  # noqa: E402
+import phase2_stress_timeline  # noqa: E402
 
 S = 1_000_000  # one second in microseconds
 T0 = 1_000 * S
@@ -1732,6 +1737,119 @@ class ThePhase2Sweeps(unittest.TestCase):
             analyze.write_plots(summary, Path(tmp))
             made = sorted(p.name for p in Path(tmp).glob("*.png"))
         self.assertEqual(made, ["ph2users_scale.png"])
+
+    def test_the_stress_steps_join_the_users_cells_and_the_hold_is_not_a_point(self):
+        def cell(rps):
+            return {"throughput_rps": (rps, 1.0, 3)}
+
+        summary = {("ph2users", "1000"): cell(1333.0), ("ph2users", "5000"): cell(3149.0),
+                   ("ph2stress", "2000"): cell(2665.0), ("ph2stress", "hold2000"): cell(2660.0),
+                   ("ph2pool", "4500"): cell(5849.0)}
+        joined = analyze.sweep_series(summary, ("ph2users", "ph2stress"), "throughput_rps")
+        self.assertEqual([x for x, _, _ in joined], [1000, 2000, 5000])
+        self.assertEqual([x for x, _, _ in analyze.sweep_series(summary, ("ph2pool",), "throughput_rps")], [4500])
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_the_stress_figure_is_drawn_only_with_stress_runs(self):
+        users = {("ph2users", "1000"): {"throughput_rps": (1333.0, 1.0, 5)}}
+        stress = {**users, ("ph2pool", "4500"): {"throughput_rps": (5849.0, 10.0, 3), "p99_ms": (250.0, 9.0, 3)}}
+        for summary, expected in ((users, ["ph2users_scale.png"]),
+                                  (stress, ["ph2stress_breaking.png", "ph2users_scale.png"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                analyze.write_plots(summary, Path(tmp))
+                self.assertEqual(sorted(p.name for p in Path(tmp).glob("*.png")), expected)
+
+class TheStressSweeps(unittest.TestCase):
+    """D455: how a stress step is judged, and the timeline that shows how a long run fell."""
+
+    def program(self, p99=250.0, gave_up=0, rps=100.0):
+        return (f"client 10000: done 12000, gave up {gave_up}, retried 6, no responder 0, provisional 0, expired 0\n"
+                f"throughput {rps} req/s over 120.0 s\n"
+                f"latency ms: mean 120.00, p50 110.00, p95 200.00, p99 {p99}\n")
+
+    def step(self, users, programs):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = Path(tmp.name) / str(users) / "run-1"
+        run.mkdir(parents=True)
+        (run / "run.json").write_text("{}", encoding="utf-8")
+        (run / "users-1-0.out").write_text("".join(programs), encoding="utf-8")
+        return str(run.parent)
+
+    def test_a_step_holds_only_with_every_program_quick_and_answers_keeping_pace(self):
+        users = 1000  # 3,000 users send 1,332.6 a second at the 1,000-users rate, 44.4 a program
+        pace = phase2_stress_check.PER_USER * users * 3 / 30
+        cases = (([self.program(rps=pace)] * 30, True),
+                 ([self.program(rps=pace)] * 29, False),  # a program never reported
+                 ([self.program(rps=pace, gave_up=1)] + [self.program(rps=pace)] * 29, False),
+                 ([self.program(rps=pace, p99=1000.0)] + [self.program(rps=pace)] * 29, False),
+                 ([self.program(rps=pace * 0.94)] * 30, False))
+        for programs, holds in cases:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(phase2_stress_check.verdict(self.step(users, programs)), holds)
+
+    def test_a_run_on_two_client_pcs_is_judged_by_its_own_users_and_programs(self):
+        users = 1500  # per PC, on 2 PCs: 3,000 users send 1,332.6 a second, 66.6 a program
+        pace = phase2_stress_check.PER_USER * users * 2 / 20
+        cell = self.step(users, [self.program(rps=pace)] * 20)
+        run = Path(cell) / "run-1"
+        (run / "run.json").write_text(json.dumps({"users": users * 2, "client_programs_expected": 20}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(phase2_stress_check.verdict(cell))
+            (run / "run.json").write_text("{}", encoding="utf-8")  # read as three client PCs, it falls
+            self.assertFalse(phase2_stress_check.verdict(cell))
+
+    def test_operations_count_every_request_the_cloud_answered_and_no_peer_send(self):
+        metrics = {"count": 1200, "workload_discover_ok": 480, "presence_register_count": 120,
+                   "presence_renew_count": 960, "workload_offer_offered": 12, "workload_offer_renewed": 36,
+                   "workload_claim_claimed": 30, "workload_claim_refused": 42, "workload_claim_reconciling": 0,
+                   "workload_release_released": 24, "workload_release_refused": float("nan"),
+                   "workload_peer_send_delivered": 99_999}
+        ops = analyze.operations_metrics(metrics, measured_s=120)
+        self.assertEqual(ops["cloud_ops_reports_per_s"], 10.0)
+        self.assertEqual(ops["cloud_ops_claims_per_s"], 0.6)
+        self.assertEqual(ops["cloud_ops_releases_per_s"], 0.2)  # a missing figure counts as 0
+        self.assertAlmostEqual(ops["cloud_ops_per_s"], 2904 / 120)
+        self.assertEqual(analyze.operations_metrics(metrics, measured_s=0), {})
+
+    def test_the_light_count_reads_the_programs_summaries_and_the_measured_presence_lines(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = Path(tmp.name)
+        (run / "run.json").write_text(json.dumps({"experiment": "ph2tuned", "cell": "9000", "run": 1, "warmup_s": 10,
+                                                  "measured_s": 100}), encoding="utf-8")
+        (run / "users-1-0.out").write_text(
+            "client 10000: done 1000, gave up 0, retried 0, no responder 0, provisional 0, expired 0\n"
+            "phase2: users ordinary 8, responders 1, providers 1; actions claim:claimed 30, claim:queued 5, "
+            "discover:ok 400, peer_send:delivered 9999, release:released 20, offer:renewed 50, report:answered 1000; "
+            "outages 0\n", encoding="utf-8")
+        s = 1_000_000
+        lines = [{"ts_us": 0, "ev": "client_started"}, {"ts_us": 5 * s, "ev": "presence_registered"},
+                 {"ts_us": 12 * s, "ev": "presence_registered"}, {"ts_us": 20 * s, "ev": "presence_renewed"},
+                 {"ts_us": 30 * s, "ev": "presence_renewed"}, {"ts_us": 40 * s, "ev": "client_done"}]
+        (run / "client-10000.jsonl").write_text("".join(json.dumps(e, separators=(",", ":")) + "\n" for e in lines),
+                                                encoding="utf-8")
+        _, ops = phase2_ops.operations(str(run))
+        self.assertEqual(ops["cloud_ops_reports_per_s"], 10.0)
+        self.assertEqual(ops["cloud_ops_registrations_per_s"], 0.01)  # the one in the warm-up is not counted
+        self.assertEqual(ops["cloud_ops_renewals_per_s"], 0.02)
+        self.assertEqual(ops["cloud_ops_claims_per_s"], 0.3)  # a queued claim got no answer
+        self.assertAlmostEqual(ops["cloud_ops_per_s"], (1000 + 400 + 1 + 2 + 50 + 30 + 20) / 100)
+
+    def test_a_timeline_counts_each_10_seconds_from_the_measured_start(self):
+        s = 1_000_000
+        rows = [("started", 100 * s, 0), ("started", 101 * s, 0),
+                ("done", 105 * s, 999_000),                     # in the warm-up
+                ("done", 111 * s, 100_000), ("done", 112 * s, 200_000), ("sent", 113 * s, 0),
+                ("done", 125 * s, 300_000), ("sent", 126 * s, 1), ("sent", 127 * s, 2),
+                ("done", 131 * s, 400_000)]                     # after the measured time
+        steps = phase2_stress_timeline.timeline(rows, [115 * s, 99 * s], warmup_s=10, measured_s=20)
+        self.assertEqual([step["t_s"] for step in steps], [10, 20])
+        self.assertEqual([step["answered_per_s"] for step in steps], [0.2, 0.1])
+        self.assertEqual([step["p50_ms"] for step in steps], [100.0, 300.0])
+        self.assertEqual([step["p99_ms"] for step in steps], [200.0, 300.0])
+        self.assertEqual([step["resends_per_s"] for step in steps], [0.0, 0.2])
+        self.assertEqual([step["suspicions"] for step in steps], [1, 0])
 
 
 if __name__ == "__main__":
