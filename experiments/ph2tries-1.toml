@@ -1,5 +1,5 @@
 # run: users_per_pc=1000 think_ms=1000 pattern=random
-# ph2offline-30 with 1 try for each peer message, on two client PCs; 3 is the series' value, measured in ph2outage-20000 (D457).
+# ph2offline-30 with 1 try for each peer message; 3 is the series' value, measured in ph2outage-20000 (D457).
 
 [policy]
 # A busy leader stays leader here, so runs stay comparable (D218).

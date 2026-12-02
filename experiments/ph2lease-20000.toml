@@ -1,5 +1,5 @@
 # run: users_per_pc=1000 think_ms=1000 pattern=random
-# ph2users-1000 with presence leases of 20000 ms, on two client PCs; 10,000 is the series' value, measured in ph2fanout-3 (D457).
+# ph2users-1000 with presence leases of 20000 ms; 10,000 is the series' value, measured in ph2fanout-3 (D457).
 
 [policy]
 # A busy leader stays leader here, so runs stay comparable (D218).

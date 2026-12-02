@@ -1,5 +1,5 @@
 # run: users_per_pc=1000 think_ms=1000 pattern=random
-# ph2offline-30 with outages of 20000 ms, on two client PCs; 20,000 is the series' value and this sweep's baseline (D457).
+# ph2offline-30 with outages of 20000 ms; 20,000 is the series' value and this sweep's baseline (D457).
 
 [policy]
 # A busy leader stays leader here, so runs stay comparable (D218).

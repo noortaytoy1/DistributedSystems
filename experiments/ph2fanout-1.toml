@@ -1,5 +1,5 @@
 # run: users_per_pc=1000 think_ms=1000 pattern=random
-# ph2users-1000 with gossip fan-out 1, on two client PCs; fan-out 3 is the series' value and this sweep's baseline (D457).
+# ph2users-1000 with gossip fan-out 1; fan-out 3 is the series' value and this sweep's baseline (D457).
 
 [policy]
 # A busy leader stays leader here, so runs stay comparable (D218).

@@ -4,7 +4,7 @@
 % DRAFT (Noor), from docs/architecture.md section 13. Each owner checks the sentences and rows
 % about their part, marked CONFIRM(<name>), and says so on the report's pull request.
 
-The Phase 1 architecture stays as it was: three equal nodes, an election for every report, a shared log with no leader, failure detection and recovery, and a lone node's provisional answers \cite{phase1}. Phase 2 adds three things to it: two more state machines on the same shared log, new parts in the client middleware of every program, and traffic directly between programs on the client PCs. Figure~\ref{fig:deploy} shows where each runs.
+The Phase 1 architecture stays as it was: three equal nodes, an election for every report, a shared log with no leader, failure detection and recovery, and a lone node's provisional answers \cite{phase1}. Phase 2 adds three things to it: two more state machines on the same shared log, new parts in the client middleware of every program, and traffic directly between programs on the client PCs. Figure~\ref{fig:deploy} shows where each runs. Section~\ref{sec:p1changes} gives, part by part, what Phase~2 changed inside the Phase~1 parts, and why.
 
 \begin{figure}[!htb]
 \centering

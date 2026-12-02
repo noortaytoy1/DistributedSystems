@@ -22,6 +22,8 @@ import phase2_figures  # noqa: E402
 import phase2_ops  # noqa: E402
 import phase2_stress_check  # noqa: E402
 import phase2_stress_timeline  # noqa: E402
+import phase2_sweeps  # noqa: E402
+import phase1_changes_figure  # noqa: E402
 
 S = 1_000_000  # one second in microseconds
 T0 = 1_000 * S
@@ -1913,6 +1915,75 @@ class TheCrossExperimentFigures(unittest.TestCase):
                     draw(plt, summary, Path(folder))
             drawn = sorted(p.name for p in Path(folder).glob("ph2_*.png"))
         self.assertEqual(len(drawn), len(phase2_figures.FIGURES))
+
+
+class TheParameterSweeps(unittest.TestCase):
+    """phase2_sweeps.py (D457): each sweep's points are its cells, read against the chosen value."""
+
+    ROWS = [
+        ("ph2fanout", "1", "gossip_coverage_share", "5", "0.20", "0.01"),
+        ("ph2fanout", "3", "gossip_coverage_share", "5", "0.48", "0.002"),
+        ("ph2fanout", "3", "gossip_sends_per_update", "5", "44.6", "0.2"),
+        ("ph2outage", "20000", "reconcile_p50_ms", "5", "25970", "nan"),
+        ("ph2tries", "1", "p2p_ack_share", "4", "0.95", "0.01"),
+    ]
+
+    def summary(self, folder):
+        path = Path(folder) / "summary.csv"
+        lines = ["experiment,cell,metric,runs,mean,ci95_half_width"] + [",".join(row) for row in self.ROWS]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return phase2_figures.read_summary(path)
+
+    def test_every_point_is_a_listed_cell_and_every_sweep_has_its_chosen_value(self):
+        listed = (Path(__file__).resolve().parent.parent / "experiments" / "phase2-sweeps.list").read_text().split()
+        drawn = set()
+        for sweep in phase2_sweeps.SWEEPS:
+            self.assertIn(sweep.chosen, [x for x, _ in sweep.points], sweep.key)
+            for _, (experiment, cell) in sweep.points:
+                self.assertIn(f"{experiment}-{cell}", listed, sweep.key)
+                drawn.add(f"{experiment}-{cell}")
+        self.assertEqual(drawn, set(listed))
+
+    def test_a_table_bolds_the_chosen_value_and_dashes_what_is_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+        fanout = next(s for s in phase2_sweeps.SWEEPS if s.key == "fanout")
+        rows = phase2_sweeps.table_rows(summary, fanout)
+        self.assertEqual(rows[0], "1 & 20.0 $\\pm$ 1.0 & -- & -- & -- & 5 \\\\")
+        self.assertTrue(rows[2].startswith("\\textbf{3} & 48.0 $\\pm$ 0.2 & 44.6 $\\pm$ 0.2 & "))
+        outage = next(s for s in phase2_sweeps.SWEEPS if s.key == "outage")
+        # A missing interval prints the mean alone, here 25,970 ms in seconds.
+        self.assertTrue(phase2_sweeps.table_rows(summary, outage)[1].startswith("\\textbf{20} & 26.0 & "))
+        self.assertEqual(phase2_sweeps.number(math.nan, 1.0), "--")
+        self.assertEqual(phase2_sweeps.number(1234.5, 12.25), "1,234 $\\pm$ 12")
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_every_sweep_draws_from_a_small_summary(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+            for sweep in phase2_sweeps.SWEEPS:
+                phase2_sweeps.draw(plt, summary, sweep, Path(folder))
+            drawn = sorted(p.name for p in Path(folder).glob("ph2_sweep_*.png"))
+        self.assertEqual(len(drawn), len(phase2_sweeps.SWEEPS))
+
+
+class ThePhase1ChangesFigure(unittest.TestCase):
+    """phase1_changes_figure.py (D459): every part has one of the three statuses, and the figure draws."""
+
+    def test_every_part_has_a_known_status_and_each_status_is_used(self):
+        parts = phase1_changes_figure.NODE + phase1_changes_figure.CLIENT
+        self.assertEqual({status for _, _, status in parts}, set(phase1_changes_figure.STATUS))
+        titles = [title for title, _, _ in parts]
+        self.assertEqual(len(titles), len(set(titles)))
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_it_draws(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = phase1_changes_figure.draw(Path(folder) / "f.png")
+            self.assertGreater(out.stat().st_size, 10_000)
 
 
 if __name__ == "__main__":
