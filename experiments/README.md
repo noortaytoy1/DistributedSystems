@@ -75,6 +75,28 @@ REPS=5 scripts/run-experiments.sh experiments/hosts-ph2 full ph2fault-100 ph2fau
 MEASURED=300 REPS=3 scripts/run-experiments.sh experiments/hosts-ph2 full ph2random-1000
 ```
 
+### Phase 2 parameter sweeps (D457)
+
+Each Phase 2 setting the design chose, tried in the lab: one setting changed from `ph2users-1000` or `ph2offline-30`,
+1,000 users per client PC, full profile, on all six PCs. Each sweep's baseline, the cell with the chosen value, runs in
+the same session, so every point of a sweep shares the network and the build. The cells are listed in
+`experiments/phase2-sweeps.list`, and `tests/experiment_cells.rs` checks each is its base with one change.
+
+| Sweep | Cells | Base | The one change | Answers |
+|-------|-------|------|----------------|---------|
+| Fan-out | `ph2fanout-1`, `-2`, `-3`, `-5` | `ph2users-1000` | `[gossip] fanout` (3 chosen, D345) | coverage against sends and duplicates |
+| Hop limit | `ph2hops-1`, `-3`, `-12` | `ph2users-1000` | `[gossip] hop_cap` (7 chosen, D346) | how far a copy must travel |
+| Lease | `ph2lease-5000`, `-20000`, `-40000` | `ph2users-1000` | `[presence] lease_ms` (10 s chosen, D320) | renewal load against how soon a gone user is seen |
+| Programs | `ph2procs-5`, `-20`, `-40` | `ph2users-1000` | `programs=` on the run line (10 chosen, D181) | the same users in more processes |
+| Outage | `ph2outage-5000`, `-20000`, `-45000` | `ph2offline-30` | `[workload] offline_for_ms` (20 s in the series) | reconciliation and held updates against outage length |
+| Tries | `ph2tries-1`, `-5` | `ph2offline-30` | `[p2p] tries` (3 chosen, D339) | delivery against resends under outages |
+
+```bash
+REMOTE_DIR=distributedddd/DIstributedSYstems REPS=5 scripts/run-experiments.sh experiments/hosts-ph2 full $(cat experiments/phase2-sweeps.list)
+```
+
+The raw logs take about 90 GB on client PC 1, so check its free space first.
+
 ### Phase 2 stress sweeps (D455)
 
 Scenario 9 as a stress test, as Phase 1's was: `ph2users-1000` with only the users per client PC raised, step by step,

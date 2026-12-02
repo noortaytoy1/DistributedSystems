@@ -123,7 +123,7 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 - **Peak:** Phase 1's stress settings at 9,000 users per PC, 26,165 operations a second (10,619 reports), p99 867 ms, none given up.
 - **Five minutes above 20,000:** 21,000 users on client PCs 1 and 3 (10,500 each, `experiments/hosts-ph2-two`): 21,294 operations a second (8,919 reports), 95.6% of the users' pace, p99 362 ms, none given up, no node dropped, one digest at the end. The same users on three client PCs (`ph2tuned-hold7000`) lost client PC 2 to its slowed Wi-Fi path: 3,579 gave up there, client PCs 1 and 3 ran at full rate.
 - **No planning work:** holds 8,000 users per PC, 25,165 operations a second; collapses from 8,500 (node links break, every node degraded).
-- **Every report accounted for:** 60 stress and extra runs, 40,387,304 reports, 0 unaccounted, 202,694 gave up (past an edge or on client PC 2's path). The state's checkpoints never differed (48,872 compared); the directory and claims differed twice each, in `ph2light-12000` only, within node 2's own copy before it started again from the log.
+- **Every report accounted for:** 61 stress and extra runs, 40,387,304 reports, 0 unaccounted, 202,694 gave up (past an edge or on client PC 2's path). The state's checkpoints never differed (48,872 compared); the directory and claims differed twice each, in `ph2light-12000` only, within node 2's own copy before it started again from the log.
 
 ## Scenarios 1 to 4 with Phase 2 on (D456)
 
@@ -149,7 +149,7 @@ Client PC 2's slowed path from about 18:00 fell on `ph2fault-1750` runs 4 and 5,
 
 | | Phase 2 cells | Stress and extra runs | Phase 1 scenarios again |
 |---|---|---|---|
-| Runs | 50 | 60 | 15 |
+| Runs | 50 | 61 | 15 |
 | Simulated users, most at once | 15,000 | 39,000 | -- |
 | Requests sent | 10,433,376 | 40,387,304 | 14,742,164 |
 | Answered | 10,431,181 | 40,184,610 | 14,742,164 |

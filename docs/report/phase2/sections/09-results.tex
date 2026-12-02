@@ -17,7 +17,7 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 \toprule
  & Phase 2 cells & Stress and extra runs & Phase 1 scenarios again \\
 \midrule
-Runs & 50 & 60 & 15 \\
+Runs & 50 & 61 & 15 \\
 Simulated users, most at once & 15,000 & 39,000 & -- \\
 Requests sent & 10,433,376 & 40,387,304 & 14,742,164 \\
 Answered & 10,431,181 & 40,184,610 & 14,742,164 \\
@@ -408,7 +408,7 @@ Users per PC & Node cores & Node queue, mean & Node memory, MB & Node network, M
 \subsection{Where Phase 2 breaks: scenario 9 as a stress test}
 \label{sec:stress}
 
-The users cells stop at 5,000 users per client PC, far past what the cells' planning carries, so they do not show where Phase~2 breaks, or why. Four stress sweeps raise the load from the 1,000-users cell step by step until it falls (Section~\ref{sec:method}). The first keeps the cells' own planner pool, 4 threads a node. The second takes Phase~1's stress pool, 20 threads a node. The third takes all of Phase~1's stress settings: that pool, 60,000 responders, and Phase~1's stress timers, which wait 1 s before the rounds go on without a silent node instead of 150 ms. The fourth is the third with no planning work, as Phase~1's runs at 20,000 to 30,000 reports a second were. Throughout, an \emph{operation} is any request the cloud answers: a report, a registration or zone move, a presence renewal, a discovery, an offer, a claim or a release. Peer-to-peer messages are not counted, since none reaches a node. Table~\ref{tab:stress} gives every step, and Figure~\ref{fig:stress} sets the sweeps side by side. Of the 60 stress and extra runs, with 40.4 million reports, none had a report unaccounted for, and no report gave up at any step that held. The nodes' state checkpoints never differed. The directory and the claims differed only in the collapsed no-planning run at 12,000 users per PC: there node 2 had applied two log positions that the other two, having dropped it, cut differently, found that its copy was not the log, and started again from the log, after which it matched them.
+The users cells stop at 5,000 users per client PC, far past what the cells' planning carries, so they do not show where Phase~2 breaks, or why. Four stress sweeps raise the load from the 1,000-users cell step by step until it falls (Section~\ref{sec:method}). The first keeps the cells' own planner pool, 4 threads a node. The second takes Phase~1's stress pool, 20 threads a node. The third takes all of Phase~1's stress settings: that pool, 60,000 responders, and Phase~1's stress timers, which wait 1 s before the rounds go on without a silent node instead of 150 ms. The fourth is the third with no planning work, as Phase~1's runs at 20,000 to 30,000 reports a second were. Throughout, an \emph{operation} is any request the cloud answers: a report, a registration or zone move, a presence renewal, a discovery, an offer, a claim or a release. Peer-to-peer messages are not counted, since none reaches a node. Table~\ref{tab:stress} gives every step, and Figure~\ref{fig:stress} sets the sweeps side by side. Of the 61 stress and extra runs, with 40.4 million reports, none had a report unaccounted for, and no report gave up at any step that held. The nodes' state checkpoints never differed. The directory and the claims differed only in the collapsed no-planning run at 12,000 users per PC: there node 2 had applied two log positions that the other two, having dropped it, cut differently, found that its copy was not the log, and started again from the log, after which it matched them.
 
 \begin{table}[!htb]
 \centering\small
@@ -544,6 +544,130 @@ Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 
 Client PC~2's slower path from 18:00 on (Section~\ref{sec:stress}) fell on the last two runs of the 1,750-users failure, the elected faults and the imbalance: its programs answered 8 to 22\% fewer reports than the other two PCs' and sent more again. The cloud's figures above, its detection, recovery, shares and digests, are its own and did not change with it.
 % D456. Figures from phase2_stream with P2_DROP of the clients' peer-to-peer lines for ph2fault-1750, ph2skew and ph2random
 % (their P2P figures are the users cells'); ph2fault-100 in full. ph2fault-1000 is the final series' cell.
+
+\subsection{Across the experiments}
+\label{sec:across}
+% D458. Figures from analysis/phase2_figures.py over analysis/out/phase2/summary.csv: the ten cells and the four extra
+% cells (68 runs), and for the resources the stress sweeps too. Runs per experiment from run.json; all 30 programs in
+% every run but ph2tuned-hold10500 (20).
+
+The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. Table~\ref{tab:catalogue} lists every experiment in this report: 126 runs on the six lab PCs, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Every experiment in this report. Users are per client PC, on three client PCs. Each Phase~2 cell runs 2 minutes after 30 s of warm-up, and a hold 5 minutes.}
+\label{tab:catalogue}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}P{2.3cm}P{3.3cm}rLP{1.4cm}@{}}
+\toprule
+Experiment & Cells & Runs & What it answers & Where \\
+\midrule
+Users & 100, 1,000 and 5,000 users & 15 & discovery, the peer link and gossip, scale: scenarios 5, 6 and 9 & \ref{sec:s5}, \ref{sec:s6}, \ref{sec:s9} \\
+Offline & a 20 s outage at a 0, 10 or 30\% chance a minute & 15 & the outboxes, held updates, reconciliation: scenario 7 & \ref{sec:s7} \\
+Conflict & the responder waits 0, 0.5 or 2 s before claiming & 15 & conflicts and the reconciliation state: scenario 8 & \ref{sec:s8} \\
+Server failure & the leader silenced for 20 s, at 100, 1,000 and 1,750 users & 15 & failover and recovery under different loads: scenarios 3 and 4 & \ref{sec:s5}, \ref{sec:p2more} \\
+Slowed node & node 1 plans with five times the work & 5 & load imbalance: scenario 2 & \ref{sec:p2more} \\
+Elected faults & a node elected to go silent for 1 to 20 s every 20 to 30 s & 3 & the spec's fault model with every Phase~2 operation on & \ref{sec:p2more} \\
+Stress, the cells' pool & 1,500 to 2,500 users, and a 5-minute hold & 16 & where the cells' own settings break & \ref{sec:stress} \\
+Stress, Phase~1's pool & 3,000 to 7,000 users, and two holds & 11 & the planner pool as the limit & \ref{sec:stress} \\
+Stress, Phase~1's settings & 5,000 to 13,000 users, and two holds, one on two client PCs & 10 & the peak, like for like with Phase~1 & \ref{sec:stress} \\
+Stress, no planning & 6,000 to 12,000 users & 6 & Phase~1's condition for its highest rate & \ref{sec:stress} \\
+Phase~1 scenarios & Phase~1's cells, lifecycle off & 15 & that Phase~2 broke nothing & \ref{sec:regression} \\
+\midrule
+All & & 126 & & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{What the cloud answers.} Figure~\ref{fig:opsmix} splits each cell's operations by kind. At 1,000 users per client PC the cloud answered 3,213 operations a second: 41.5\% reports, 31.5\% lease renewals, 17.7\% discoveries, 4.1\% registrations and 5.2\% offers, claims and releases together. The renewals follow from the lease: every online user renews at a third of its 10 s lease, whatever it does, so they grow with the users online and not with the reports. At 5,000 users per client PC the planners are full, so reports wait, while renewals keep flowing. Renewals then become 46.6\% of 11,001 operations a second, and reports fall to 28.6\%. Outages, claim delays, failures and the slowed node change the mix by a few points at most: the lifecycle sends the same kinds of requests in every cell.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/ph2_operations_mix.png}
+\caption{Operations the cloud answered, by kind, as a share of each cell's operations, with the cell's total a second at the end of its bar. Means over 5 runs a cell, 3 for the elected faults.}
+\label{fig:opsmix}
+\end{figure}
+
+\textbf{Every operation's latency.} Figure~\ref{fig:oplat} sets every operation's p50, p95 and p99 side by side on one log scale. Registration, renewal, offer and claim each had a median of 31 to 33~ms and a p99 of 132 to 139~ms at 1,000 users per client PC, the same as a commit in the shared log: 31.5~ms and 135.5~ms. Each is one write through the log, and the figure shows it costs the same whatever it writes. A discovery is a read that the node answers from its own copy, in 0.04~ms at the median and 0.24~ms at p99. The client sees 32.5~ms and 53.7~ms, the network's round trip and the first of three answers. The peer link's round trip, 37.5~ms and 56.2~ms, is the same order: one hop over the lab network in each direction. A report costs more, 94.6~ms and 210~ms, because it is planned and first goes through a bid round. The strongest result is at 5,000 users per client PC. Reports wait for the full planners, 1.7~s at the median and 14.9~s at p99, but every Phase~2 operation stays under 170~ms at p99. Phase~2's writes never queue behind planning, because only a report needs a planner.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_latency_by_operation.png}
+\caption{Each operation's p50, p95 and p99 at 100, 1,000 and 5,000 users per client PC, 5 runs each, on one log scale. Writes and commits are timed at the proposing node, discovery at the client and at the node, the P2P round trip at the sender, and ``presence on all'' is the time until all three nodes hold a registration. The 5,000-users cell has no commit figure.}
+\label{fig:oplat}
+\end{figure}
+
+\textbf{How far a zone update travels.} Figure~\ref{fig:gossip} follows the gossip. At 1,000 users per client PC, 68.9\% of the new copies arrived within two hops of the program that published them, and 0.5\% at the hop limit of 7. The mean is 1.95 hops. An update reached 47.7\% of its zone's programs and the whole zone in 2.9\% of cases, with 1.74 duplicates for each new copy and 44.6 sends per update. That coverage matches the design's intent: a zone update is a best-effort summary, and the report itself is in the cloud for anyone to read. Outages lower the coverage, to 37.5\% at a 10\% chance and 27.1\% at a 30\% chance, as programs away miss their copies, and the duplicates fall with it. At 5,000 users per client PC the programs sent about as many peer messages a second as at 1,000 (Table~\ref{tab:s6cloud}), so each of the many more updates was sent 19.5 times instead of 44.6 and reached 19.0\% of its zone. The forwarding stays bounded either way: never more than 7 hops, and at most about 47 sends per update.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_gossip.png}
+\caption{Zone gossip: the hops new copies took, the share of the zone's programs an update reached and how often it reached them all, and the duplicates per new copy and the sends per update (divided by 10 to share the axis). The cells with the peer-to-peer lines left out have no bars.}
+\label{fig:gossip}
+\end{figure}
+
+\textbf{What the election costs.} Figure~\ref{fig:msgs} counts the messages the nodes send for each report. At 100 users per client PC a report costs 9.2 messages, at 1,000 users 2.1 and at 5,000 users 1.5. Heartbeats run on a timer whatever the load, and the log's rounds and the bids each go out once every 5~ms with all that gathered since, one message to each peer, so a message carries more as the reports grow. The bids, the election itself, cost 2.4 messages a report at 100 users, 0.35 at 1,000 and 0.16 at 5,000. The election runs once for each report: 134 rounds a second at 100 users and 1,336 at 1,000, as many as the reports answered. Its window was 20.9~ms on average in every cell whose bids were logged. Outages and claim delays leave all of this unchanged, since they act on the clients. The elected faults' own election adds 0.0002 messages a report.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_messages.png}
+\caption{Left: messages the nodes sent for each report answered, by kind, with the total at the end of each bar. Right: election rounds a second, over each cell's measured time. The 5,000-users cell kept no bid lines.}
+\label{fig:msgs}
+\end{figure}
+
+\textbf{Where the work went.} Figure~\ref{fig:share} shows the share of reports each node planned, with Jain's fairness index. The policy does not aim at equal shares. It sends a report to the node expected to finish it first, as in Phase~1. At 100 users per client PC node 1 won 4.3\% of the reports and the index is 0.72. At 1,000 users node 1 won 12.4\% and the index rose to 0.82. At 5,000 users every queue is long, the expected waits even out, and so do the shares: 32.6\%, 35.6\% and 31.8\%, an index of 0.997. When node 1 plans with five times the work, its share falls from 12.4\% to 4.7\%: the bid sees the slower node and routes around it. With nodes going silent in turn, the work moves between them and the index is 0.95.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/ph2_load_share.png}
+\caption{The share of reports each node planned, with Jain's fairness index at the end of each bar.}
+\label{fig:share}
+\end{figure}
+
+\textbf{A failure, as the load grows.} Figure~\ref{fig:failover} puts the server failure at three loads beside the elected faults. Detection does not depend on load: 179, 176 and 176~ms, and 174~ms for the elected faults. It is set by the heartbeat timers, which are sent first and never wait behind reports. Recovery does grow with load: 80~ms at 100 users, 658~ms at 1,000 and 1.25~s at 1,750, because the returning node has more of the log to fetch and apply before it serves again. For the clients the failure barely shows. At 1,000 users the p99 was 232~ms before, 153~ms during and 219~ms after, and 1,324, 1,342 and 1,325 reports a second were answered. No report gave up in any of the four cells. At 1,750 users, the top of what the cells' planners carry, the p99 varies widely from run to run (Section~\ref{sec:p2more}), but the answers a second held there too.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_failover.png}
+\caption{The server failure at 100, 1,000 and 1,750 users per client PC (5 runs each) and the elected faults (3 runs of 5 minutes): detection and recovery, and the report p99 and reports answered a second before, during and after the silence. The elected faults have no ``before'': their faults recur through the run.}
+\label{fig:failover}
+\end{figure}
+
+\textbf{Outages.} Figure~\ref{fig:offline} follows the offline cells. At a 10\% and a 30\% chance a minute, programs went offline 5 and 13.4 times a run. They queued 4,709 and 14,010 reports a run on disk. Every one was answered after reconnecting, and none expired. The reconciliation, from a program's return to the last answer to its queued reports, took 11.8~s at the median at a 10\% chance and 26.0~s at a 30\% chance, with long tails when a program queued a whole 20~s of reports. The updates held for absent peers show the retention limit at work. Of 2.2 to 2.4 million held in a run, 66,000 to 96,000 were delivered later, and almost all the rest were dropped at the limit of 100 per peer, 51 to 201 as obsolete and none as too old. The limit bounds the memory a program spends holding copies for others, whatever the others do.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_offline.png}
+\caption{The offline cells, 5 runs each: reports queued on disk, answered after reconnecting and expired; the fate of the updates held for absent peers, in thousands; and the reconciliation delay's p50, p95 and p99. With no outages nothing is queued or reconciled.}
+\label{fig:offline}
+\end{figure}
+
+\textbf{Claims.} Figure~\ref{fig:claimsfig} sets the conflict cells beside the offline ones. Online, the log decides every claim, granted or refused, at once. 39.4\% of claims were refused with no delay and 29.9\% with a 2~s delay. Offline claims are the ones that can conflict unseen. At a 30\% chance a minute, 5.0\% of claims went to reconciliation, 457.6 a run. A release settled 75.6 of them, and 241.6 were still open when the run ended, waiting for their owners. The simulated owners never resolve. The page's staged conflict shows an owner resolving (Section~\ref{sec:s8}). A claim's latency does not depend on any of this: a median of 32~ms and a p99 of 133 to 145~ms in every cell. A claim, granted, refused or sent to reconciliation, is one write in the log.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_claims.png}
+\caption{Claims in the conflict cells and the offline cells, 5 runs each: what each claim got per 1,000 claims, the claim's latency at the proposing node, and the reconciliation entries settled by a release, resolved by the owner and still open at the end of the run.}
+\label{fig:claimsfig}
+\end{figure}
+
+\textbf{The directory as it grows.} Figure~\ref{fig:dirscale} follows the directory over the users cells. From 100 to 5,000 users per client PC, a registration's median grew from 23 to 41~ms and its p99 from 87 to 167~ms, with renewals the same. The time until all three nodes held a registration grew from 26 to 49~ms at the median and from 104 to 203~ms at p99. The directory held one record per user, 300, 3,000 and 15,000, and its discovery answers stayed at 54~ms p99 on the client throughout. A directory fifty times larger costs a read on the client nothing more and a write about twice as much, because every node applies every write in the same order.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_presence.png}
+\caption{The presence directory at 100, 1,000 and 5,000 users per client PC, 5 runs each: write latency at the proposing node, discovery on the client and the time until all three nodes hold a write, and the directory's size and the records that expired in a run.}
+\label{fig:dirscale}
+\end{figure}
+
+\textbf{Resources.} Figure~\ref{fig:resources} follows the node and client PCs along the users cells and the stress sweeps. A node's CPU grows with the users until its planner pool caps it. The cells' 4 threads reach 4.6 cores at 5,000 users per client PC. Phase~1's 20 threads reach 13.6 cores at 5,000, and with all of Phase~1's settings 18.2 of the 24 cores at 9,000. Memory and network grow with the users online: at most 488~MB and 1.3~MB/s with the cells' pool, and 1.3~GB and 2.8~MB/s at the peak. Without planning work, the node stops answering past 8,000 users per client PC, and its CPU and network fall with its answers. The client PCs were never the limit: at the 95th percentile they were at most 36\% busy, in every step of every sweep.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_resources.png}
+\caption{Node CPU, memory, network and planner queue, and the client PCs' CPU, along the users cells and the four stress sweeps, by users per client PC on a log scale. A run that collapses stops answering, so its use falls.}
+\label{fig:resources}
+\end{figure}
 
 \subsection{Phase 1 scenarios on the Phase 2 build}
 \label{sec:regression}

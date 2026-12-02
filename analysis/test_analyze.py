@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import analyze  # noqa: E402
+import phase2_figures  # noqa: E402
 import phase2_ops  # noqa: E402
 import phase2_stress_check  # noqa: E402
 import phase2_stress_timeline  # noqa: E402
@@ -1850,6 +1851,68 @@ class TheStressSweeps(unittest.TestCase):
         self.assertEqual([step["p99_ms"] for step in steps], [200.0, 300.0])
         self.assertEqual([step["resends_per_s"] for step in steps], [0.0, 0.2])
         self.assertEqual([step["suspicions"] for step in steps], [1, 0])
+
+
+class TheCrossExperimentFigures(unittest.TestCase):
+    """phase2_figures.py (D458): figures across experiments from summary.csv alone."""
+
+    ROWS = [
+        ("ph2users", "1000", "gossip_coverage_share", "5", "0.48", "0.002"),
+        ("ph2users", "1000", "cloud_ops_per_s", "5", "3000", "50"),
+        ("ph2users", "1000", "cloud_ops_reports_per_s", "5", "1300", "5"),
+        ("ph2users", "1000", "bid_rounds", "5", "160000", "300"),
+        ("ph2users", "1000", "share_node_1", "5", "0.12", "0.01"),
+        ("ph2skew", "1000", "gossip_coverage_share", "5", "0.0", "0.0"),
+        ("ph2skew", "1000", "share_node_1", "5", "0.05", "nan"),
+    ]
+
+    def summary(self, folder):
+        path = Path(folder) / "summary.csv"
+        lines = ["experiment,cell,metric,runs,mean,ci95_half_width"] + [",".join(row) for row in self.ROWS]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return phase2_figures.read_summary(path)
+
+    def test_a_peer_to_peer_figure_the_analysis_left_out_is_missing_not_zero(self):
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+        self.assertEqual(phase2_figures.value(summary, ("ph2users", "1000"), "gossip_coverage_share", 100),
+                         (48.0, 0.2))
+        mean, half = phase2_figures.value(summary, ("ph2skew", "1000"), "gossip_coverage_share")
+        self.assertTrue(math.isnan(mean))
+        self.assertEqual(half, 0.0)
+        # A node figure of the same cell is kept, and a missing interval reads as none.
+        self.assertEqual(phase2_figures.value(summary, ("ph2skew", "1000"), "share_node_1"), (0.05, 0.0))
+        self.assertTrue(math.isnan(phase2_figures.value(summary, ("ph2users", "100"), "p99_ms")[0]))
+
+    def test_a_cells_measured_time_comes_from_its_first_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / "ph2random" / "1000" / "run-1"
+            run.mkdir(parents=True)
+            (run / "run.json").write_text(json.dumps({"measured_s": 300}), encoding="utf-8")
+            old = phase2_figures.RUNS
+            phase2_figures.RUNS = Path(folder)
+            try:
+                self.assertEqual(phase2_figures.measured_s(("ph2random", "1000")), 300.0)
+                self.assertEqual(phase2_figures.measured_s(("ph2users", "1000")), 120.0)
+            finally:
+                phase2_figures.RUNS = old
+
+    def test_whiskers_never_reach_below_zero(self):
+        self.assertEqual(phase2_figures.whiskers([5.0, 100.0, math.nan], [8.0, 3.0, 2.0]),
+                         [[5.0, 3.0, 0], [8.0, 3.0, 0]])
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_every_figure_draws_from_a_small_summary(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+            for draw in phase2_figures.FIGURES:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    draw(plt, summary, Path(folder))
+            drawn = sorted(p.name for p in Path(folder).glob("ph2_*.png"))
+        self.assertEqual(len(drawn), len(phase2_figures.FIGURES))
 
 
 if __name__ == "__main__":

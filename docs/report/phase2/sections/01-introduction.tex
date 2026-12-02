@@ -52,7 +52,7 @@ Scenario & Measured & Verdict \\
 6. Direct P2P exchange & Peer updates acknowledged in 37.5 ms at the median, 99.9\% acknowledged; a zone update reached 47.7\% of its zone's other programs with 1.7 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. & Met \\
 7. Offline peer & Outages of 20 s at a 30\% chance a minute: 14,010 reports queued a run, 15,640 answered after reconnecting, reconciled in 25,971 ms at the median; 65,748 held updates delivered later and 2,342,695 dropped. & Met \\
 8. Conflicting claim & 299.1 claims per 1,000 refused online at a 2 s claim delay; with outages at a 30\% chance a minute, 458 conflicts a run went to reconciliation, and a release settled 76 of them with no one involved; the page's staged conflict opens an entry that its owner resolves. & Met \\
-9. Scale and stress & Up to 39,000 simulated users. With Phase~1's stress settings the cloud answered up to 26,165 operations a second, 10,619 of them reports, at 27,000 users with a p99 under 1 s and none given up, and 25,165 with no planning work; with the cells' own 4 planner threads it holds 1,750 users per PC, 5,500 operations a second, so their 5,000-users cell is past it. Over the series and the stress runs, 110 runs and 50.8 million reports, none went unaccounted for. & Met \\
+9. Scale and stress & Up to 39,000 simulated users. With Phase~1's stress settings the cloud answered up to 26,165 operations a second, 10,619 of them reports, at 27,000 users with a p99 under 1 s and none given up, and 25,165 with no planning work; with the cells' own 4 planner threads it holds 1,750 users per PC, 5,500 operations a second, so their 5,000-users cell is past it. Over the series and the stress runs, 111 runs and 50.8 million reports, none went unaccounted for. & Met \\
 1 to 4 still pass & On the Phase 2 build with the lifecycle off, 15 runs and 14.7 million reports: none gave up or went unaccounted and the digests always agreed; failure detected in about 1.03 s and recovery in 1.6 s to 5.5 s, as in Phase 1, with the work shared less evenly between the nodes. With the lifecycle on, a failure was detected in about 175 ms and recovered from in 80 ms to 1.25 s at three loads, 34 elected faults left every digest equal, and a slowed node's share fell from 12\% to 5\%. & Met \\
 \bottomrule
 \end{tabularx}
@@ -99,7 +99,7 @@ Phase 1 scenarios still pass & \ref{sec:regression} \\
 Architecture and process model, the election and why it was chosen, the load-balancing policy, the fault model and recovery, and the consistency of incidents: Phase~1's, unchanged & \ref{sec:arch}; \cite{survey}, \cite{phase1} \\
 Election, load distribution, and failure and recovery under different loads, with Phase~2 on & \ref{sec:p2more} \\
 Throughput as users grow, to the breaking point & \ref{sec:stress} \\
-Each measurement the spec lists, and where it is reported & Table~\ref{tab:spec} \\
+Each measurement the spec lists, and where it is reported; every experiment, and the measures across them & Table~\ref{tab:spec}, \ref{sec:across} \\
 Methodology, raw data, plots and tables, analysis and limits & \ref{sec:method}, \ref{sec:results}, \ref{sec:limits} \\
 The workload and the demonstration & \ref{sec:workload} \\
 Decisions changed during development, with reasons & \ref{sec:changed} \\
