@@ -9,6 +9,8 @@ RescueMesh is a simulated emergency service for a university campus. A person re
 This report covers Phase 2, which adds what happens between the users: how they find each other, how they talk to each other directly, and how they keep working while cut off. Phase 2 requires the following \cite{spec}:
 % CONFIRM(Noor): this list is the plan's spec checklist (phase2-plan.md section 11); check each
 % item against the spec's own Phase 2 text, which is not in the repository.
+% Checked on 2026-12-02 against the spec's text (Discovery and Presence, P2P Operation and Offline Support,
+% Phase 2 deliverables, Measurements): the list matches. The spec's Report Requirements are mapped in tab:reqmap.
 
 \begin{itemize}
   \item a replicated discovery and presence service that handles delayed heartbeats, expired and duplicate registrations, a server failure and the rebuilding of its state, and users moving between zones;
@@ -94,6 +96,10 @@ Consistency model for resources, leases and claims & \ref{sec:claims} \\
 Discovery latency, presence convergence, P2P latency, duplicate rate, forwarding overhead, reconciliation delay, conflicts & \ref{sec:s5} to \ref{sec:s8} \\
 Throughput and latency as users grow, with P2P on; CPU, memory, network and queues & \ref{sec:s9} \\
 Phase 1 scenarios still pass & \ref{sec:regression} \\
+Architecture and process model, the election and why it was chosen, the load-balancing policy, the fault model and recovery, and the consistency of incidents: Phase~1's, unchanged & \ref{sec:arch}; \cite{survey}, \cite{phase1} \\
+Election, load distribution, and failure and recovery under different loads, with Phase~2 on & \ref{sec:p2more} \\
+Throughput as users grow, to the breaking point & \ref{sec:stress} \\
+Each measurement the spec lists, and where it is reported & Table~\ref{tab:spec} \\
 Methodology, raw data, plots and tables, analysis and limits & \ref{sec:method}, \ref{sec:results}, \ref{sec:limits} \\
 The workload and the demonstration & \ref{sec:workload} \\
 Decisions changed during development, with reasons & \ref{sec:changed} \\
