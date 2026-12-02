@@ -61,8 +61,8 @@ Scenario & Measured & Verdict \\
 \subsection{How to read this report}
 
 \begin{itemize}
-  \item \textbf{Builds.} The Phase 2 results in this draft come from one build, the main branch of 26 November 2026 with Part~L's three branches merged into it, run on the six lab PCs on 26 November 2026 under the quick profile. The final build is to be measured again with the full profile after the integration day. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
-  % FILL (Noor): the dates and times of the series, in words; the commit goes only in docs/phase2-results.md.
+  \item \textbf{Builds.} The Phase 2 results come from the final build, run on the six lab PCs under the full profile: the ten Phase 2 cells and then the Phase 1 scenarios on 29 November 2026, and the stress sweeps and four further cells on 1 December 2026, on the merged main branch, whose node and load programs are those of the final build. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
+  % Final series: lab-final 450e6a9, 2026-11-29 13:16-18:36. Stress and extra cells: main 3fa4013, 2026-12-01 (D452, D455, D456).
   \item \textbf{Numbers.} Every result comes from the event logs that each program writes, processed by the team's analysis scripts. A value written as $a \pm b$ is a mean across runs with its 95\% confidence interval by Student's $t$. Section~\ref{sec:method} gives the method.
   \item \textbf{Words.} A \emph{node} is one of the three cloud machines, and a \emph{client PC} one of the three machines that run users. A \emph{program} is one load program, or the web page, on a client PC; it holds many simulated \emph{users}. A \emph{peer} is another program, as one program sees it. An \emph{update} is a message between peers: an incident's summary, its assignment, or a resource offer. A \emph{zone} is a part of the campus, and also the topic its programs follow. An \emph{offer} makes some units of a resource available until a set time, and a \emph{claim} holds some of those units.
 \end{itemize}
