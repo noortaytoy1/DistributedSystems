@@ -11343,7 +11343,8 @@ them on the six PCs.
   D452), 113 GB came free, and the 14 cells left ran from 22:17 one run at a time, each run gzipped as soon as it was copied,
   about 0.55 GB a run. `experiments/README.md` gives that loop.
 - **Results.** All 90 runs: 17,369,170 reports sent, 17,369,140 answered, none gave up; 81,140 state checkpoints, 49,067
-  directory and 310 claims copies compared, no mismatch. The 30 not answered are in `ph2outage-45000` runs 2, 3 and 4: each was
+  directory and 310 claims copies compared, no mismatch. (Corrected 2026-12-03: the 49,067 counted every position any node
+  logged; the directory positions two or more nodes logged were 310, as for the claims, with no mismatch.) The 30 not answered are in `ph2outage-45000` runs 2, 3 and 4: each was
   sent once, and then its program went offline, or was still resending its outbox, when the run ended; all 30 are in that
   program's outbox file at the end, which the load program leaves on disk for its next start. Figures and tables in
   `docs/phase2-results.md` and the report's sweeps section.

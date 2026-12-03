@@ -41,6 +41,14 @@ From `analysis/phase2_stream.py` over the final series on client PC 1, 2026-11-2
 | 10% | 2.9% | 5.2 ± 3.3 | 4,709 ± 3,171 | 4,975 ± 3,166 | 0 | 11,778 ± 988 | 35,175 ± 25,099 |
 | 30% | 8.9% | 16.0 ± 5.8 | 14,010 ± 5,093 | 15,640 ± 5,125 | 0 | 25,971 ± 22,769 | 84,732 ± 31,779 |
 
+The reconciliation delay is the reports' resend, 16 at a time (`reconcile_reports_p50_ms` 5.9 to 6.6 s in all 10 runs),
+then the claims', one at a time. The claims' part had a median of 39 s in runs 1 and 5 at 30% (a claim with no answer
+holds the rest for its call budget, about 36 s; 4 to 14 claims a run at 30% got none), which gives that row its wide
+interval; the other runs measured 12 to 13 s.
+
+The page in the end-to-end session was offline 10 s: 29 programs held 1,033 updates for it, all delivered after its
+return, the first 0.36 s after, the median 2.04 s, the last 5.36 s.
+
 Queued and answered are counted in the measured time, so a report queued in the warm-up and answered after it is in the
 answered column only. Over whole runs (every client log, 2026-12-03) the two are equal in each of the 10 runs with outages:
 29,557 queued and answered at 10%, 86,803 at 30%.
@@ -144,6 +152,37 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 - **No planning work:** holds 8,000 users per PC, 25,165 operations a second; collapses from 8,500 (node links break, every node degraded).
 - **Every report accounted for:** 61 stress and extra runs, 40,387,304 reports, 0 unaccounted, 202,694 gave up (past an edge or on client PC 2's path). The state's checkpoints never differed (48,872 compared); the directory and claims differed twice each, in `ph2light-12000` only, within node 2's own copy before it started again from the log.
 
+### What ran out at each edge (2026-12-03, from the stress runs' cached figures)
+
+| Sweep | Users/PC | Runs | Node cores | Planner queue, highest | Node UDP drops | Lost at first send | Node network MB/s |
+|---|---|---|---|---|---|---|---|
+| Cells' pool | 1,750 | 3 | 2.9 ± 0.2 | 61 ± 2 | 0 | 0% | 0.85 ± 0.01 |
+| | 1,850 | 3 | 3.0 ± 0.1 | 63 ± 1 | 0 | 0% | 0.88 ± 0.01 |
+| Phase 1's pool | 4,500 | 3 | 12.0 ± 0.9 | 248 ± 156 | 0 | 0% | 1.64 ± 0.08 |
+| | 5,000 | 3 | 13.6 ± 0.4 | 2,010 ± 1,258 | 0 | 0% | 1.76 ± 0.03 |
+| Phase 1's settings | 9,000 | 1 | 18.2 | 2,634 | 0 | 0% | 2.84 |
+| | 11,000 | 1 | 15.3 | 3,865 | 0 | 0% | 2.36 |
+| No planning | 8,000 | 1 | 4.0 | 1 | 0 | 0% | 2.27 |
+| | 8,500 | 1 | 8.1 | 4,116 | 327,025 | 55% | 0.82 |
+
+No client PC dropped a datagram at its sockets in any step (`udp_drops_client_pc_max` 0). At 8,500 with no planning the
+nodes entered degraded mode 18 times.
+
+### Network on every PC (2026-12-03)
+
+Four runs, one each, with `/proc/net/dev` read once a second on all six PCs (`runs/ph2bw/*/run-1/bw-*.log`). MB/s in and
+out together over the 2 measured minutes, busiest second in brackets.
+
+| Run | Client PC 1 | Client PC 2 | Client PC 3 | Node 1 | Node 2 | Node 3 |
+|---|---|---|---|---|---|---|
+| 1,000 users/PC | 2.8 (4.1) | 2.7 (4.0) | 0.8 (0.8) | 0.6 (0.7) | 0.7 (0.8) | 0.7 (0.8) |
+| 5,000 users/PC | 3.1 (4.1) | 2.4 (3.9) | 1.7 (2.0) | 1.3 (1.5) | 1.4 (1.6) | 1.4 (1.6) |
+| Phase 1's settings, 9,000 | 4.0 (4.5) | 2.1 (2.7) | 3.5 (3.9) | 2.3 (2.6) | 2.4 (2.7) | 2.4 (2.5) |
+| No planning, 8,500 | 0.6 (1.4) | 0.5 (1.4) | 0.5 (1.4) | 0.5 (1.8) | 0.8 (4.4) | 0.5 (2.5) |
+
+Links: client PC 1, client PC 3 and node 2 on 1 Gbit/s cable; client PC 2 (its route to the nodes) and nodes 1 and 3 on
+the Wi-Fi at 540 Mbit/s. The busiest PC used about 3% of its link.
+
 ## Scenarios 1 to 4 with Phase 2 on (D456)
 
 | Users per PC | Runs | Operations/s | Detected ms | p99 before ms | p99 during ms | p99 after ms | Recovery ms | Rejoins confirmed | Gave up | Mismatches |
@@ -163,6 +202,32 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 | 1,000, node 1 slowed 5x | 5 | 1,284 | 20.9 | 4.7 ± 0.4 | 50.7 ± 8.2 | 44.6 ± 8.2 | 0.72 | 0.38 | 2.43 |
 
 Client PC 2's slowed path from about 18:00 fell on `ph2fault-1750` runs 4 and 5, `ph2skew-1000` and `ph2random-1000`: its programs answered 8 to 22% fewer reports and resent more; the cloud's figures above did not change with it.
+
+### Failure at stress load (2026-12-03)
+
+`ph2tuned-6000` with `victim=leader silence_ms=20000` (node 1 silenced for 20 s a third of the way in), 3 runs,
+`runs/ph2tfault/6000/run-1..3`; the cell file was not kept in `experiments/`.
+
+| Run | Operations/s | Detected, ms (mean of all suspicions) | Recovery, ms | p99 before / during / after, client PCs 1 and 3, ms | Reports/s before / during / after, PCs 1 and 3 | Gave up (client PC 2) | Checkpoints compared, mismatches |
+|---|---|---|---|---|---|---|---|
+| 1 | 13,802 | 1,030 | 4,078 | 432 / 919 / 374 | 5,034 / 5,092 / 5,019 | 542 | 897, 0 |
+| 2 | 14,062 | 1,045 | 4,062 | 364 / 1,000 / 429 | 5,066 / 5,097 / 5,007 | 291 | 914, 0 |
+| 3 | 14,139 | 1,018 | 3,971 | 394 / 919 / 570 | 5,054 / 5,125 / 5,015 | 405 | 922, 0 |
+
+Mean 14,001 ± 437 operations/s, detection 1,031 ± 34 ms, recovery 4,037 ± 143 ms. Client PCs 1 and 3 gave up 0. Node 1's
+digest matched at all 450 shared checkpoints after its rejoin in run 1. Directory and claims digests: 0 mismatches.
+
+### 3 December afternoon, in total
+
+The session, the four network runs and the three failure runs: 8 runs, 4,897,628 reports sent, 4,861,455 answered,
+36,173 gave up (28,077 in the collapse run; outside it 31 on client PCs 1 and 3 at 5,000 users per PC, the rest on client
+PC 2), 0 unaccounted (`phase2_requests.py`); 6,886 checkpoints compared, 0 mismatches.
+
+### Directory comparisons, recounted
+
+`analyze.directory_states_compared` counts every log index any node logged. Recounted over the 90 sweep runs, only
+310 of 49,067 logged positions were logged by two or more nodes, the same as the claims' 310, with 0 mismatches. The
+state checkpoints (81,140 compared) chain every command, directory and claims commands included.
 
 ## Parameter sweeps (D457)
 

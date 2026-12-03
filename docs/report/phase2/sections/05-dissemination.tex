@@ -143,7 +143,7 @@ Zone, programs & Fan-out $k$ & Most forwards & Coverage & Sends per update & Dup
 \end{table}
 % D345's table, from the core's coverage measure; not a lab result.
 
-The lab's zones are small, about 5 programs, and about 50 at most. There every fan-out of 3 or more covers well, and more forwards add nothing: once every program has the update, each further copy is a duplicate that stops at the seen-cache, so total sends stay near $k$ times the zone's size. A higher hop limit costs sends only along paths that still find a program without the update. A maximum of 7 forwards therefore keeps coverage if zones grow, 93\% of a 500-program zone against 21\% with the plan's limit, for less than raising $k$. In theory a copy can reach at most $3 + 3^2 + \dots + 3^8 = 9{,}840$ programs.
+The zones the design was sized for are small, about 5 programs, and about 50 at most; in the lab runs every zone holds all 30 programs, of which each program lists at most 16 (Section~\ref{sec:sweeps}). There every fan-out of 3 or more covers well, and more forwards add nothing: once every program has the update, each further copy is a duplicate that stops at the seen-cache, so total sends stay near $k$ times the zone's size. A higher hop limit costs sends only along paths that still find a program without the update. A maximum of 7 forwards therefore keeps coverage if zones grow, 93\% of a 500-program zone against 21\% with the plan's limit, for less than raising $k$. In theory a copy can reach at most $3 + 3^2 + \dots + 3^8 = 9{,}840$ programs.
 
 No setting reaches everyone in a large zone. Forward-once push gossip misses a program that no holder happens to pick, about $e^{-k}$ of the zone, 5\% at $k = 3$, which is the textbook result for this scheme. In a zone of at most $k + 2$ programs coverage is certain: the publisher reaches all but one program, and each of its targets sends to every program except itself and the origin. The cost shows in small zones. At $k = 3$ a 5-program zone pays 2.5 duplicates per delivery, where $k = 2$ would pay 1.5 for the same coverage. The fan-out is a setting, so it is the knob for that.
 
@@ -165,7 +165,7 @@ Each copy is sent in a task of its own, with the peer link's three tries of 500~
 
 There is no catch-up from the cloud past that window. A program offline for longer misses the zone updates of that time, though every incident is still on record in the cloud. A query by zone and time would close the gap, but it would change the client protocol and put the cloud back in the peer data path; the spec asks only for best effort (Section~\ref{sec:limits}).
 
-At most 256 gossip sends are in flight per program. Past that the agent waits for a slot, its inbox fills, and the endpoint answers busy. Under overload, gossip slows its senders rather than losing updates, and memory stays bounded. Table~\ref{tab:gossipsettings} lists the settings. All are optional, with these defaults, and a zero is refused for all but the hop limit.
+At most 256 gossip sends are in flight per program. Past that the agent waits for a slot, its inbox fills, and the endpoint answers busy. Under overload, gossip slows its senders, a copy that a busy peer refuses is held for it within the retention limits and dropped past them (Section~\ref{sec:retention}), and memory stays bounded. Table~\ref{tab:gossipsettings} lists the settings. All are optional, with these defaults, and a zero is refused for all but the hop limit.
 
 \begin{table}[!htb]
 \centering\small

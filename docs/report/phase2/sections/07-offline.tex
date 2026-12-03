@@ -127,7 +127,9 @@ When the gate opens, the program reconciles in a fixed order, shown in Figure~\r
   \item \textbf{The outbox.} Every queued report is sent, oldest first and 16 at a time, each with the ID it was given when it was made. Each goes through the normal path of Phase 1, with its copies to all three nodes, its retries and its budget.
   \item \textbf{Claims.} Every claim made offline is resent marked speculative, one at a time, in the order they were made. It is answered either as claimed or as a reconciliation entry left for the offer's owner. The program remembers each open entry, so its user can see it.
   \item \textbf{Held updates for others.} One redelivery round runs at once. Peers that are still away wait for the next round, 2\,s later.
-  \item \textbf{Missed updates from others.} The updates that other programs could not deliver to this one, zone gossip copies among them, were held by their senders. They arrive with each sender's next redelivery round, so within about 2\,s, for outages of up to 300\,s.
+  \item \textbf{Missed updates from others.} The updates that other programs could not deliver to this one, zone gossip copies among them, were held by their senders. They arrive with each sender's next redelivery round, so within about 2\,s, for outages of up to 300\,s. Measured on the six PCs: while the demonstration page was offline for 10\,s, 29 programs held 1,033 updates for it, and all 1,033 reached it after it returned, the first 0.4\,s after, half within 2.0\,s and the last within 5.4\,s (Table~\ref{tab:usecases}).
+% runs/ph2session/100/run-1: peer_update_held to 10.7.57.193:20010 between the page's client_offline and client_online,
+% matched by sender and update to peer_update_forwarded after client_online.
 \end{enumerate}
 % D329 (presence again, same incarnation), D416 (checked end to end against the directory), D403,
 % D404, D414, D410, D415. Order from client.rs go_online: gate.restore, presence.back_online,

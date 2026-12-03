@@ -46,7 +46,7 @@ An offer carries a capacity, and claims on it are counted rather than exclusive.
 
 \subsection{Leases and fencing tokens}
 
-\textbf{The token is a log index.} A granted claim is a lease, and its fencing token is the log index at which the claim was accepted. No node, leader included, issues tokens: the token only reflects where the shared log already placed the command. Every node therefore computes the same token for the same claim, and tokens on one resource only grow, because log indexes only grow. This follows from the Phase 1 rule that the leader orders the log and decides nothing else \cite{phase1}.
+\textbf{The token is a log index.} A granted claim is a lease, and its fencing token is the log index at which the claim was accepted. No node, leader included, issues tokens: the token only reflects where the shared log already placed the command. Every node therefore computes the same token for the same claim, and tokens on one resource only grow, because log indexes only grow. This follows from the Phase 1 rule that whatever orders the log, a Raft leader or the rotating rounds of the lab runs, decides nothing else \cite{phase1}.
 
 \textbf{A wrong token changes nothing.} A release and a resolve each name a token. If the token is not the one currently held, the command is a no-op and the client is told that the claim was already released or superseded. A stale holder can therefore never undo a newer holder's lease. A claimant whose claim was evicted in a reconciliation, or replaced by its own later claim, still holds its old token; its late release is refused and leaves the new holder untouched. A repeated release is harmless for the same reason.
 
