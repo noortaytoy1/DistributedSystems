@@ -1949,13 +1949,25 @@ class TheParameterSweeps(unittest.TestCase):
             summary = self.summary(folder)
         fanout = next(s for s in phase2_sweeps.SWEEPS if s.key == "fanout")
         rows = phase2_sweeps.table_rows(summary, fanout)
-        self.assertEqual(rows[0], "1 & 20.0 $\\pm$ 1.0 & -- & -- & -- & 5 \\\\")
+        # Four panels, then the table's two extra measures (peer p99 and report p99), then the runs.
+        self.assertEqual(rows[0], "1 & 20.0 $\\pm$ 1.0 & -- & -- & -- & -- & -- & 5 \\\\")
         self.assertTrue(rows[2].startswith("\\textbf{3} & 48.0 $\\pm$ 0.2 & 44.6 $\\pm$ 0.2 & "))
         outage = next(s for s in phase2_sweeps.SWEEPS if s.key == "outage")
         # A missing interval prints the mean alone, here 25,970 ms in seconds.
         self.assertTrue(phase2_sweeps.table_rows(summary, outage)[1].startswith("\\textbf{20} & 26.0 & "))
         self.assertEqual(phase2_sweeps.number(math.nan, 1.0), "--")
         self.assertEqual(phase2_sweeps.number(1234.5, 12.25), "1,234 $\\pm$ 12")
+
+    def test_the_peer_list_bound_is_16_programs_of_the_zones_others(self):
+        # Three client PCs: with 5 programs each, 14 others fit a 16-program list; with 10, 16 of 29.
+        self.assertEqual(phase2_sweeps.list_bound(5), 100)
+        self.assertAlmostEqual(phase2_sweeps.list_bound(10), 100 * 16 / 29)
+        self.assertAlmostEqual(phase2_sweeps.list_bound(40), 100 * 16 / 119)
+        bounded = {s.key for s in phase2_sweeps.SWEEPS if s.bound}
+        self.assertEqual(bounded, {"fanout", "hops", "procs"})
+        for sweep in phase2_sweeps.SWEEPS:
+            if sweep.bound:
+                self.assertIn(sweep.bound[0], [metric for _, _, metric, _ in sweep.panels], sweep.key)
 
     @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
     def test_every_sweep_draws_from_a_small_summary(self):

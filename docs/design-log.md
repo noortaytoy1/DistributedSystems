@@ -478,7 +478,7 @@ table below in sync.
 | D454 | Where the Phase 2 report found the docs and the code apart, the docs follow the code | L, with G, I, J and K | Decided |
 | D455 | Scenario 9's stress test: four sweeps raise the users per PC until Phase 2 falls, from the cells' settings to Phase 1's stress settings, counted in operations | L | Implemented, run on main `3fa4013` |
 | D456 | Four more Phase 2 cells for the spec's measurements the series left without Phase 2 on: a server failure at two more loads, load imbalance, the periodic elected faults | L | Implemented, run on main `3fa4013` |
-| D457 | Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC | L | Running on all six PCs, from 2026-12-02 |
+| D457 | Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC | L | Run, 90 runs on all six PCs, 2026-12-02 to 03 |
 | D458 | The report reads the runs across experiments: a catalogue of every experiment and ten cross-experiment figures | L | Implemented |
 | D459 | The report gains a chapter on what Phase 2 changed in the Phase 1 parts, how and why, read from every Phase 1 file; four findings recorded | L | Implemented (report); findings open for their owners |
 
@@ -11327,7 +11327,7 @@ them on the six PCs.
 
 ### D457 · Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC
 
-- **Date:** 2026-12-02 · **Part:** L · **Status:** Running on all six PCs, from 2026-12-02 · **Decided by:** Noor Emam ("be extremely comprehensive, illustrating a lot of experiments"), the sweeps on the agent's recommendation
+- **Date:** 2026-12-02 · **Part:** L · **Status:** Run: 18 cells, 90 runs on all six PCs with all three client PCs, 2026-12-02 18:47 to 2026-12-03 04:54 · **Decided by:** Noor Emam ("be extremely comprehensive, illustrating a lot of experiments"), the sweeps on the agent's recommendation
 - **Context.** The Phase 2 settings were chosen before any lab run: the gossip fan-out of 3 and hop limit of 7 with a simulation of the gossip rules (D345, D346), the presence lease of 10 s from the renewal load it implies (D320), the peer link's 3 tries of 500 ms (D339). The ten cells, the stress sweeps and the extra cells (D446, D452, D455, D456) measure the system at those settings only, so the report cannot yet show from lab runs why each setting is the one chosen. The spec asks that the report "connect measurements to specific design decisions", and throughput "as the number of concurrent clients/processes increases".
 - **Options considered.**
   1. *Six sweeps, each one setting changed from a cell the report already has, 1,000 users per client PC, full profile (chosen):* gossip fan-out 1, 2, 3, 5 (`ph2fanout-*`); hop limit 1, 3, 12 (`ph2hops-*`); presence lease 5, 20, 40 s (`ph2lease-*`); the same users in 5, 20, 40 programs a client PC (`ph2procs-*`), all from `ph2users-1000`; outages of 5, 20, 45 s at a 30% chance a minute (`ph2outage-*`) and 1 or 5 tries per peer message (`ph2tries-*`), from `ph2offline-30`. Each sweep's baseline, the cell with the series' value, runs in the same session on the same PCs: `ph2fanout-3` for the four sweeps from `ph2users-1000`, `ph2outage-20000` for the two from `ph2offline-30`.
@@ -11335,10 +11335,47 @@ them on the six PCs.
   3. *Fewer settings, as two points a sweep.* Cannot show where a curve bends, which is what a chosen value is judged by.
 - **Decision.** Option 1, in `experiments/phase2-sweeps.list`, 18 cells and 90 runs, run on all six PCs as the series were. Each cell's first line and comment name its base and its one change.
 - **Why.** One change a cell makes each curve read against the chosen value. Rerunning the baseline in the same session keeps every point of a sweep under the same network and the same build.
-- **Consequences.** About 7 hours of lab time. The raw logs need about 90 GB on client PC 1, which has 68 GB free plus the 18 GB the runner's own scratch folder frees at its first run, so the runs go one cell at a time and stop if less than 30 GB is left. On 2026-12-02 client PC 2 (`cse-p07-2167-24`) had gone off the network between 20:49 on 1 December and 17:28 on 2 December: neither of its addresses answered any lab PC. The agent started the sweeps on client PCs 1 and 3 without asking first, and stopped them at Noor's objection after two runs of `ph2fanout-1`; those two runs are in `runs/old/two-client-sweeps/` and are used nowhere. The sweeps run once client PC 2 is back.
-- **Where.** `experiments/ph2fanout-*.toml`, `ph2hops-*`, `ph2lease-*`, `ph2procs-*`, `ph2outage-*`, `ph2tries-*`, `experiments/phase2-sweeps.list`, `tests/experiment_cells.rs`.
+- **Consequences.** About 7 hours of lab time. The raw logs need about 90 GB on client PC 1, which has 68 GB free plus the 18 GB the runner's own scratch folder frees at its first run, so the runs go one cell at a time and stop if less than 30 GB is left. On 2026-12-02 client PC 2 (`cse-p07-2167-24`) had gone off the network between 20:49 on 1 December and 17:28 on 2 December: neither of its addresses answered any lab PC. The agent started the sweeps on client PCs 1 and 3 without asking first, and stopped them at Noor's objection after two runs of `ph2fanout-1`; those two runs are in `runs/old/two-client-sweeps/` and are used nowhere. The sweeps run once client PC 2 is back. It was back on 2 December, and the sweeps ran from 18:47. At 20:36, copying the
+  20th run (`ph2fanout-5` run 5), client PC 1's disk filled: the runner copies the raw `.jsonl`, 6 to 7 GB a run, and the
+  estimate of 90 GB in all was about 600 GB. The copy from client PCs 2 and 3 failed for that run, so their logs were
+  fetched again from those PCs, where the runner had left them, and checked. Noor approved compressing the logs in place
+  ("please finish the experiments, whatever go"): every `.jsonl` of the sweeps was gzipped (the analysis reads `.jsonl.gz`,
+  D452), 113 GB came free, and the 14 cells left ran from 22:17 one run at a time, each run gzipped as soon as it was copied,
+  about 0.55 GB a run. `experiments/README.md` gives that loop.
+- **Results.** All 90 runs: 17,369,170 reports sent, 17,369,140 answered, none gave up; 81,140 state checkpoints, 49,067
+  directory and 310 claims copies compared, no mismatch. The 30 not answered are in `ph2outage-45000` runs 2, 3 and 4: each was
+  sent once, and then its program went offline, or was still resending its outbox, when the run ended; all 30 are in that
+  program's outbox file at the end, which the load program leaves on disk for its next start. Figures and tables in
+  `docs/phase2-results.md` and the report's sweeps section.
+  - *The lab.* Client PC 2's peer address is on the lab Wi-Fi (10.40.1.240), and its links were slow all through: p99 180 to
+    680 ms to and from it, 43 ms between client PCs 1 and 3, about 58 ms in the final series. Its programs resent 343 reports
+    a run against 18 and 19. The sweeps' baseline therefore reached 34.7% of a zone against the series' 47.7%; each sweep is
+    read against its own baseline.
+  - *Fan-out (D345).* 2 reaches the most: 47.2% of the zone against 34.7% at 3, with 1.08 duplicates per new copy against 1.45
+    and a median age of 283 ms against 1,889 ms. Past 2 the sends per update stop growing (29, 33, 29 at 2, 3, 5) as copies
+    wait behind each program's 256 in flight (D362), and at 5 the update reaches 16.3% after 3.4 s. D345's simulation had no
+    16-program peer list, no in-flight limit and no slow link. The setting was not changed: the series ran at 3. A finding for
+    Part I.
+  - *A zone's peer list (D321, D288, D357).* `discover` gives at most 16 records, one per program first, in client-ID order,
+    so every program lists the same 16 lowest-numbered programs of a zone. At 10 programs a PC that is client PC 1's ten and
+    six of client PC 2's; client PC 3's programs get almost no zone copies (in one baseline run PC 1 sent 3.3 million copies to
+    PC 2 and 31,521 to PC 3). Coverage follows 16 / (3 x programs - 1): 26.6% at 20 programs a PC (bound 27.1%), 13.2% at 40
+    (13.4%), and at 5 (15 programs in all) 80.5%, with the peer traffic spread evenly. D357 foresaw "seen 16 at a time"; the
+    order makes it the same 16 everywhere. A finding for Parts G and I.
+  - *Hop limit (D346).* 3, 7 and 12 reach the same share (38.9 ± 4.6, 34.7, 33.7%); copies stop at about 2 hops. As D345
+    found, 7 costs nothing over 3.
+  - *Lease (D320).* Renewals follow 3 x 3,000 / lease: 1,899, 990, 441 and 202 a second at 5, 10, 20 and 40 s; operations
+    4,045 to 2,379 a second; no latency, CPU or network cost. 10 s stands.
+  - *Programs (D181).* No cost in report latency or client CPU from 5 to 40 programs a PC; the gossip is bounded by the list.
+  - *Outage length.* Reconciliation 3.7, 14.4 and 29.1 s at the median for 5, 20 and 45 s; held updates flat at the retention
+    limit. Offline claims meet the offers' 60 s life (D441): 28%, 51% and 100% of them come back `Unknown`, so 109, 419 and 0
+    a run go to reconciliation.
+  - *Tries (D339).* Failed peer messages a run: 402k with 1 try, 185k with 3, 142k with 5 (the last step within the spread).
+    3 stands.
+- **Where.** `experiments/ph2fanout-*.toml`, `ph2hops-*`, `ph2lease-*`, `ph2procs-*`, `ph2outage-*`, `ph2tries-*`, `experiments/phase2-sweeps.list`, `tests/experiment_cells.rs`; `analysis/phase2_sweeps.py` (figures, table rows and the 16-program bound), `analysis/test_analyze.py`.
 - **How we check it.** `tests/experiment_cells.rs`: every sweep cell is its base cell with only its one setting changed (it fails if a second setting differs), and the baselines are in the list.
-- **Report notes.** Results: one figure and table per sweep, read against the setting the design chose.
+- **Report notes.** Results section "The Phase 2 settings tried in the lab": one figure and table per sweep, read against the
+  setting the design chose, a table of verdicts, and three new limits (the 16-program list, the fan-out, client PC 2's link).
 
 ### D458 · The report reads the runs across experiments: a catalogue of every experiment and ten cross-experiment figures
 

@@ -49,7 +49,7 @@ The demonstration scenarios that belong to Phase 2 are 5 to 8 of the spec's list
 Scenario & Measured & Verdict \\
 \midrule
 5. Peer discovery & Users found by zone and by capability on every node in 32.5 ms at the median and 53.7 ms at p99 at 1,000 users per client PC, with up to 15,000 users online; a registration showed on all three nodes within 161.5 ms at p99; 0 directory mismatches. & Met \\
-6. Direct P2P exchange & Peer updates acknowledged in 37.5 ms at the median, 99.9\% acknowledged; a zone update reached 47.7\% of its zone's other programs with 1.7 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. & Met \\
+6. Direct P2P exchange & Peer updates acknowledged in 37.5 ms at the median, 99.9\% acknowledged; a zone update reached 47.7\% of its zone's other programs with 1.7 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. In the parameter sweeps a fan-out of 2 reached more of a zone than the chosen 3, and every zone's peer list held the same 16 programs. & Met \\
 7. Offline peer & Outages of 20 s at a 30\% chance a minute: 14,010 reports queued a run, 15,640 answered after reconnecting, reconciled in 25,971 ms at the median; 65,748 held updates delivered later and 2,342,695 dropped. & Met \\
 8. Conflicting claim & 299.1 claims per 1,000 refused online at a 2 s claim delay; with outages at a 30\% chance a minute, 458 conflicts a run went to reconciliation, and a release settled 76 of them with no one involved; the page's staged conflict opens an entry that its owner resolves. & Met \\
 9. Scale and stress & Up to 39,000 simulated users. With Phase~1's stress settings the cloud answered up to 26,165 operations a second, 10,619 of them reports, at 27,000 users with a p99 under 1 s and none given up, and 25,165 with no planning work; with the cells' own 4 planner threads it holds 1,750 users per PC, 5,500 operations a second, so their 5,000-users cell is past it. Over the series and the stress runs, 111 runs and 50.8 million reports, none went unaccounted for. & Met \\
@@ -61,8 +61,9 @@ Scenario & Measured & Verdict \\
 \subsection{How to read this report}
 
 \begin{itemize}
-  \item \textbf{Builds.} The Phase 2 results come from the final build, run on the six lab PCs under the full profile: the ten Phase 2 cells and then the Phase 1 scenarios on 29 November 2026, and the stress sweeps and four further cells on 1 December 2026, on the merged main branch, whose node and load programs are those of the final build. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
+  \item \textbf{Builds.} The Phase 2 results come from the final build, run on the six lab PCs under the full profile: the ten Phase 2 cells and then the Phase 1 scenarios on 29 November 2026, and the stress sweeps and four further cells on 1 December 2026, on the merged main branch, whose node and load programs are those of the final build, as are those of the six parameter sweeps of 2 and 3 December 2026. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
   % Final series: lab-final 450e6a9, 2026-11-29 13:16-18:36. Stress and extra cells: main 3fa4013, 2026-12-01 (D452, D455, D456).
+  % Parameter sweeps: main 3fa4013 on the five other PCs, 2026-12-02 18:47 to 2026-12-03 04:54 (D457).
   \item \textbf{Numbers.} Every result comes from the event logs that each program writes, processed by the team's analysis scripts. A value written as $a \pm b$ is a mean across runs with its 95\% confidence interval by Student's $t$. Section~\ref{sec:method} gives the method.
   \item \textbf{Words.} A \emph{node} is one of the three cloud machines, and a \emph{client PC} one of the three machines that run users. A \emph{program} is one load program, or the web page, on a client PC; it holds many simulated \emph{users}. A \emph{peer} is another program, as one program sees it. An \emph{update} is a message between peers: an incident's summary, its assignment, or a resource offer. A \emph{zone} is a part of the campus, and also the topic its programs follow. An \emph{offer} makes some units of a resource available until a set time, and a \emph{claim} holds some of those units.
 \end{itemize}
@@ -99,6 +100,7 @@ Phase 1 scenarios still pass & \ref{sec:regression} \\
 Architecture and process model, the election and why it was chosen, the load-balancing policy, the fault model and recovery, and the consistency of incidents: Phase~1's, unchanged & \ref{sec:arch}; \cite{survey}, \cite{phase1} \\
 Election, load distribution, and failure and recovery under different loads, with Phase~2 on & \ref{sec:p2more} \\
 Throughput as users grow, to the breaking point & \ref{sec:stress} \\
+Each Phase~2 setting measured on either side of its chosen value & \ref{sec:sweeps} \\
 Each measurement the spec lists, and where it is reported; every experiment, and the measures across them & Table~\ref{tab:spec}, \ref{sec:across} \\
 Methodology, raw data, plots and tables, analysis and limits & \ref{sec:method}, \ref{sec:results}, \ref{sec:limits} \\
 The workload and the demonstration & \ref{sec:workload} \\

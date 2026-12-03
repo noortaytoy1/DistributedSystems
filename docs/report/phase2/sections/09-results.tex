@@ -11,23 +11,24 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
+\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
 \label{tab:totals}
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
- & Phase 2 cells & Stress and extra runs & Phase 1 scenarios again \\
+ & Phase 2 cells & Stress and extra runs & Parameter sweeps & Phase 1 scenarios again \\
 \midrule
-Runs & 50 & 61 & 15 \\
-Simulated users, most at once & 15,000 & 39,000 & -- \\
-Requests sent & 10,433,376 & 40,387,304 & 14,742,164 \\
-Answered & 10,431,181 & 40,184,610 & 14,742,164 \\
-Gave up after all retries & 2,195 & 202,694 & 0 \\
-Unaccounted for & 0 & 0 & 0 \\
-Phase 2 actions & 17,130,849 & -- & -- \\
-Digest checkpoints compared & 43,632 & 48,872 & 8,514 \\
-Digest mismatches & 0 & 0 & 0 \\
-Directory digest mismatches & 0 & 2 & -- \\
-Claims digest mismatches & 0 & 2 & -- \\
+Runs & 50 & 61 & 90 & 15 \\
+Simulated users, most at once & 15,000 & 39,000 & 3,000 & -- \\
+Requests sent & 10,433,376 & 40,387,304 & 17,369,170 & 14,742,164 \\
+Answered & 10,431,181 & 40,184,610 & 17,369,140 & 14,742,164 \\
+Gave up after all retries & 2,195 & 202,694 & 0 & 0 \\
+Still in an outbox when the run ended & 0 & 0 & 30 & -- \\
+Unaccounted for & 0 & 0 & 0 & 0 \\
+Phase 2 actions & 17,130,849 & -- & 28,137,561 & -- \\
+Digest checkpoints compared & 43,632 & 48,872 & 81,140 & 8,514 \\
+Digest mismatches & 0 & 0 & 0 & 0 \\
+Directory digest mismatches & 0 & 2 & 0 & -- \\
+Claims digest mismatches & 0 & 2 & 0 & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -38,7 +39,7 @@ Claims digest mismatches & 0 & 2 & -- \\
 % (to add). TODO(Noor): "unaccounted" needs a per-request check the Phase 2 analysis does not have
 % yet (Phase 1 had it in its own scripts); add it or drop the row.
 
-The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed.
+The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. The 30 reports of the parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
 
 \subsection{Experimental methodology}
 \label{sec:method}
@@ -106,6 +107,9 @@ All four sweeps ran on 1 December 2026 under the full profile, on the merged mai
 \textbf{Four more cells.} Read against the spec's list of measurements, the ten cells left three things measured only with the lifecycle off: failover and recovery under different loads, the spec's own fault model, where the nodes keep electing one of themselves to go silent, and load imbalance. Four more cells measure them with Phase~2 on, each one change from a cell above: the server-failure cell at 100 and at 1,750 users per PC, the 1,000-users cell with the fault election on (a node elected every 20 to 30 s and silent for 1 to 20 s, 3 runs of 5 minutes), and the 1,000-users cell with node 1's planning work made five times the others'. They ran on the same build and day as the stress sweeps, under the full profile: 5 runs of each failure and imbalance cell, and the 3 runs of 5 minutes of the fault election.
 % D456. experiments/phase2-extra.list: ph2fault-100, ph2fault-1750, ph2random-1000, ph2skew-1000.
 
+\textbf{Six parameter sweeps.} The cells above run every Phase~2 setting at the value the design chose. Six sweeps then change one setting at a time, from the 1,000-users cell or the offline cell at a 30\% chance a minute, and keep everything else: the gossip fan-out, its hop limit, the presence lease, the number of programs that share a client PC's users, the outage's length and the peer link's tries. Each point ran 5 times under the full profile, and each sweep's point at the chosen value ran again in the same session as its baseline: 18 cells and 90 runs, on all six PCs, from 2 to 3 December 2026, on the same build (Section~\ref{sec:sweeps}).
+% D457. experiments/phase2-sweeps.list.
+
 \textbf{What the spec asks to measure.} Table~\ref{tab:spec} takes the spec's list of measurements one by one and gives the cells each comes from and where this section reports it. Every item is measured with the Phase~2 lifecycle on; Section~\ref{sec:regression} measures the Phase~1 items again with it off, as Phase~1 did.
 
 \begin{table}[!htb]
@@ -117,7 +121,7 @@ All four sweeps ran on 1 December 2026 under the full profile, on the merged mai
 Measurement & Cells & Where \\
 \midrule
 Request latency, mean, median and tail & every cell; the users cells and the four stress sweeps & Tables~\ref{tab:s9}, \ref{tab:stress} \\
-Throughput as clients grow & the users cells, 300 to 15,000 users; the stress sweeps, up to 39,000 & Table~\ref{tab:stress}, Figure~\ref{fig:stress} \\
+Throughput as clients grow & the users cells, 300 to 15,000 users; the stress sweeps, up to 39,000; the same users in 5 to 40 programs a PC & Table~\ref{tab:stress}, Figure~\ref{fig:stress}, Table~\ref{tab:swprocs} \\
 Election frequency, duration and message overhead & every cell: one bid round per report; the fault election in the elected-faults cell & Table~\ref{tab:election} \\
 Load distribution and whether the policy is fair & the users cells, the imbalance cell, the stress sweeps & Table~\ref{tab:election} \\
 Behaviour before, during and after a server failure & the failure cells at 100, 1,000 and 1,750 users per PC; the elected faults & Table~\ref{tab:faultload} \\
@@ -126,6 +130,7 @@ Discovery latency and presence convergence & the users cells; the failure cell &
 P2P latency, duplicates and forwarding overhead & the users cells & Section~\ref{sec:s6} \\
 Offline reconciliation delay; conflicts by number and type & the offline and conflict cells & Sections~\ref{sec:s7}, \ref{sec:s8} \\
 CPU, memory, network and queues & every cell & Tables~\ref{tab:s9res}, \ref{tab:stress} \\
+Measurements tied to the design's choices & the six parameter sweeps, each setting on either side of its chosen value & Section~\ref{sec:sweeps} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -545,13 +550,225 @@ Client PC~2's slower path from 18:00 on (Section~\ref{sec:stress}) fell on the l
 % D456. Figures from phase2_stream with P2_DROP of the clients' peer-to-peer lines for ph2fault-1750, ph2skew and ph2random
 % (their P2P figures are the users cells'); ph2fault-100 in full. ph2fault-1000 is the final series' cell.
 
+\subsection{The Phase 2 settings tried in the lab: six parameter sweeps}
+\label{sec:sweeps}
+% D457. Cells in experiments/phase2-sweeps.list, run 2026-12-02 18:47 to 2026-12-03 04:54 on the build of main 3fa4013
+% (only doc comments differ on the collecting PC). Figures and table rows from analysis/phase2_sweeps.py over
+% analysis/out/phase2-sweeps/summary.csv (phase2_stream.py, the 90 runs shared out over the six PCs); reports from
+% phase2_requests.py; the per-PC peer round trips from the p2p_sent lines of ph2fanout-3 run 1, ph2lease-40000 run 5,
+% ph2tries-5 run 1 and ph2procs-* run 1, and from ph2users-1000 run 1 of the final series.
+
+Every Phase~2 setting was chosen before any lab run. The gossip's fan-out of 3 and hop limit of 7 came from a simulation of the gossip rules, with one publisher, every program subscribed and no loss. The presence lease is 10~s, renewed at a third of it so that two renewals can be lost before it runs out. The peer link tries a message 3 times, 500~ms apart, so that a peer that has gone costs about 1.5~s at worst. Each client PC runs its users in 10 load programs, as in Phase~1, and the offline cells take a program away for 20~s at a time. The cells above measure the system at those values only. Six sweeps therefore change one setting at a time and keep everything else, so that each choice can be read against what the lab measures on either side of it (Table~\ref{tab:sweeps}). Four sweeps start from the 1,000-users cell: the fan-out, the hop limit, the lease, and the number of programs that share a client PC's 1,000 users. Two start from the offline cell with outages at a 30\% chance a minute: the outage's length, and the tries per peer message. Every point ran 5 times under the full profile, on all six PCs with all three client PCs. Each sweep's baseline, its point at the chosen value, ran again in the same session, so the points of a sweep share the build, the PCs and the network.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The six parameter sweeps: 18 cells and 90 runs at 1,000 users per client PC, each cell one setting changed from a cell of Table~\ref{tab:cells}. The fan-out sweep's point at 3 is also the baseline of the hop-limit, lease and programs sweeps, and the outage sweep's point at 20~s that of the tries sweep.}
+\label{tab:sweeps}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}P{1.9cm}P{1.7cm}P{1.0cm}rL@{}}
+\toprule
+Sweep & Values & From & Chosen & Runs & What it weighs \\
+\midrule
+Gossip fan-out & 1, 2, 3, 5 & 1,000 users & 3 & 20 & how much of a zone an update reaches, against the copies it costs and their delay \\
+Gossip hop limit & 1, 3, 7, 12 & 1,000 users & 7 & 15 & how far a copy needs to travel \\
+Presence lease & 5, 10, 20, 40~s & 1,000 users & 10~s & 15 & the renewal load, against how long a user who has gone stays listed \\
+Programs per client PC & 5, 10, 20, 40 & 1,000 users & 10 & 15 & the same users in fewer or more processes \\
+Outage length & 5, 20, 45~s & 30\% offline & 20~s & 15 & what a longer absence costs on return \\
+Tries per peer message & 1, 3, 5 & 30\% offline & 3 & 10 & delivery, against resends, when peers go away \\
+\midrule
+All & & & & 90 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{What every run showed.} The 90 runs sent 17.4 million reports. None gave up, and every one was answered but 30, all in the cell with 45~s outages. Each of those 30 was sent once, and then its program went offline, or was still sending again what it had queued, when its run ended; each was in that program's outbox on disk at the end, kept there for the program's next start, as the offline design intends. The nodes compared 81,140 state checkpoints, 49,067 copies of the directory and 310 of the claims, with no difference.
+
+\textbf{The lab during the sweeps.} The sweeps ran from 18:47 on 2 December to 04:54 on 3 December 2026, on the node and load programs of the final series, with a pause from 20:36 to 22:17 while the collecting PC's full disk was cleared by compressing the logs it had copied. Client PC~2 reaches the other client PCs over the lab Wi-Fi, and through the sweeps that link was slow: peer messages to or from it had a round trip of 180 to 680~ms at p99, against 43~ms between client PCs 1 and 3, and its programs sent about 18 times as many reports again as the other two PCs' did, 343 a run against 18 and 19. In the final series the same link's p99 was about 58~ms. The sweeps' baseline therefore reached less of its zone than the series' own 1,000-users cell, 34.7\% against 47.7\%, with 84,000 peer messages a second against 118,000 and a report p99 of 292~ms against 210~ms. Each sweep is read against its own baseline, not against the series.
+
+\textbf{A zone's peer list.} One property of the design bounds every gossip figure in the sweeps. A program learns a zone's members from one discovery, which returns at most 16 records, one per program first, in the order of the programs' numbers. Section~\ref{sec:dissem} notes that a larger zone is therefore seen 16 programs at a time, always the same 16. The sweeps show which 16: the lowest-numbered, the same on every program's list. With 10 programs on each of three client PCs, those are client PC~1's ten and six of client PC~2's, and client PC~3's programs are on no list at all. In one run of the baseline, client PC~1's programs sent 3.3 million copies to client PC~2's and 31,521 to client PC~3's. An update can therefore reach at most 16 of a zone's 29 other programs, 55\%. The dashed lines in Figures~\ref{fig:swfanout}, \ref{fig:swhops} and~\ref{fig:swprocs} mark this bound.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_fanout.png}
+\caption{Gossip fan-out: the share of the zone's other programs an update reached, the copies sent per update, the duplicates per new copy, and the median age of a copy when it arrived, which compares two clocks (Section~\ref{sec:method}). Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\label{fig:swfanout}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Gossip fan-out, 5 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
+\label{tab:swfanout}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.6cm}R{1.5cm}R{1.6cm}R{1.7cm}R{1.7cm}R{1.6cm}r@{}}
+\toprule
+Fan-out & Zone reached, \% & Sends per update & Duplicates per new copy & Age at delivery, ms, p50 & Peer round trip, ms, p99 & Reports, ms, p99 & Runs \\
+\midrule
+1 & 18.3 $\pm$ 0.0 & 6.12 $\pm$ 0.01 & 0.16 $\pm$ 0.00 & 67.4 $\pm$ 0.7 & 125 $\pm$ 8 & 238 $\pm$ 8 & 5 \\
+2 & 47.2 $\pm$ 0.2 & 29.1 $\pm$ 0.1 & 1.08 $\pm$ 0.01 & 283 $\pm$ 21 & 163 $\pm$ 6 & 267 $\pm$ 8 & 5 \\
+\textbf{3} & 34.7 $\pm$ 0.8 & 33.2 $\pm$ 0.7 & 1.45 $\pm$ 0.02 & 1,889 $\pm$ 42 & 185 $\pm$ 10 & 292 $\pm$ 9 & 5 \\
+5 & 16.3 $\pm$ 1.0 & 28.7 $\pm$ 1.5 & 1.86 $\pm$ 0.06 & 3,405 $\pm$ 231 & 565 $\pm$ 26 & 396 $\pm$ 80 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_hops.png}
+\caption{Gossip hop limit: the share of the zone's other programs an update reached, the mean hops of the new copies (the publisher's own copies are hop 0), the copies sent per update and the duplicates per new copy. Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\label{fig:swhops}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Gossip hop limit, 5 runs a point, the chosen value in bold. The age at delivery compares two clocks.}
+\label{tab:swhops}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.6cm}R{1.5cm}R{1.5cm}R{1.6cm}R{1.7cm}R{1.6cm}r@{}}
+\toprule
+Hop limit & Zone reached, \% & Hops, mean & Sends per update & Duplicates per new copy & Age at delivery, ms, p50 & Reports, ms, p99 & Runs \\
+\midrule
+1 & 31.5 $\pm$ 0.0 & 0.68 $\pm$ 0.00 & 11.8 $\pm$ 0.0 & 0.29 $\pm$ 0.00 & 33.6 $\pm$ 0.7 & 281 $\pm$ 16 & 5 \\
+3 & 38.9 $\pm$ 4.6 & 1.52 $\pm$ 0.01 & 30.4 $\pm$ 3.4 & 1.18 $\pm$ 0.12 & 1,396 $\pm$ 166 & 306 $\pm$ 68 & 5 \\
+\textbf{7} & 34.7 $\pm$ 0.8 & 2.05 $\pm$ 0.01 & 33.2 $\pm$ 0.7 & 1.45 $\pm$ 0.02 & 1,889 $\pm$ 42 & 292 $\pm$ 9 & 5 \\
+12 & 33.7 $\pm$ 0.6 & 2.10 $\pm$ 0.02 & 32.5 $\pm$ 0.6 & 1.44 $\pm$ 0.02 & 1,932 $\pm$ 21 & 282 $\pm$ 12 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Hop limit: past 3 it changes nothing.} A program forwards a copy only while the copy has been forwarded fewer times than the limit. With a limit of 1, the publisher's 3 copies are each forwarded once more, to 12 programs at most. That alone reached 31.5\% of the zone with 11.8 copies an update, 0.29 duplicates per new copy and a median age of 34~ms. Limits of 3, 7 and 12 reached 38.9\%, 34.7\% and 33.7\%, within the runs' spread of each other. Copies stop on their own well before a limit of 7: 2.05 hops on average at 7 and 2.10 at 12. By then nearly every program on the list holds the update, and each further copy is a duplicate that goes no further. The simulation found the same: above about 3, the limit adds nothing in a small zone, and here every zone's list is 16 programs at most. A limit of 7 therefore costs nothing over 3. It was chosen to keep the coverage of zones of hundreds of programs, and a list of 16 never shows gossip a zone that large. A limit of 1 reached four fifths of what 3 did, for two fifths of the copies and a fortieth of the delay.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_lease.png}
+\caption{Presence lease, on a log scale: renewals and all operations the cloud answered a second, the renewals' p99 at the proposing node, and the reports' p99. Means of 5 runs with 95\% intervals; the ring marks the chosen value.}
+\label{fig:swlease}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Presence lease, 5 runs a point, the chosen value in bold. Node CPU and network are means per node PC.}
+\label{tab:swlease}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.5cm}R{1.6cm}R{1.6cm}R{1.5cm}R{1.4cm}R{1.4cm}r@{}}
+\toprule
+Lease, s & Renewals a second & Operations a second & Renewals, ms, p99 & Reports, ms, p99 & Node CPU, cores & Node network, KB/s & Runs \\
+\midrule
+5 & 1,899 $\pm$ 161 & 4,045 $\pm$ 145 & 147 $\pm$ 4 & 297 $\pm$ 26 & 1.92 $\pm$ 0.01 & 623 $\pm$ 6 & 5 \\
+\textbf{10} & 990 $\pm$ 44 & 3,098 $\pm$ 45 & 163 $\pm$ 3 & 292 $\pm$ 9 & 1.96 $\pm$ 0.03 & 590 $\pm$ 6 & 5 \\
+20 & 441 $\pm$ 39 & 2,605 $\pm$ 28 & 149 $\pm$ 10 & 276 $\pm$ 21 & 1.90 $\pm$ 0.06 & 584 $\pm$ 12 & 5 \\
+40 & 202 $\pm$ 23 & 2,379 $\pm$ 24 & 141 $\pm$ 5 & 268 $\pm$ 10 & 1.89 $\pm$ 0.05 & 577 $\pm$ 14 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Lease: the renewals follow it, the latency does not.} A user renews at a third of its lease, so the renewals a second fall as the lease grows: 1,899 at 5~s, 990 at 10~s, 441 at 20~s and 202 at 40~s, close to the 1,800, 900, 450 and 225 that 3,000 users renewing at a third of their lease would send. The cloud's operations fall with them, from 4,045 to 2,379 a second; at a 5~s lease nearly half of them are renewals. A renewal is one small write in the log and needs no planning, so the extra load cost little. The renewals' p99 stayed between 141 and 163~ms, the reports' between 268 and 297~ms, the nodes' CPU between 1.89 and 1.96 cores and their network within 8\% of each other. What the lease buys is how long a user who has gone without a word stays listed: its lease and 5~s of grace, from 10~s to 45~s along the sweep. At this scale a shorter lease would also do. The chosen 10~s drops a gone user from discovery within 15~s for half the renewals of 5~s, and the sweep gives no reason to move it.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_procs.png}
+\caption{Programs per client PC, on a log scale, with the same 1,000 users per PC: the reports' p99, the peer round trip's median, the client PCs' CPU at the 95th percentile, and the share of the zone's other programs an update reached. Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\label{fig:swprocs}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Programs per client PC, 5 runs a point, the chosen value in bold. Peer sends are all programs' together.}
+\label{tab:swprocs}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.4cm}R{1.5cm}R{1.5cm}R{1.5cm}R{1.8cm}R{1.6cm}r@{}}
+\toprule
+Programs & Reports, ms, p99 & Peer round trip, ms, p50 & Client PC CPU, \% busy, p95 & Zone reached, \% & Peer sends a second & Whole zone reached, \% of updates & Runs \\
+\midrule
+5 & 208 $\pm$ 11 & 39.8 $\pm$ 0.2 & 19.0 $\pm$ 1.2 & 80.5 $\pm$ 0.9 & 98,928 $\pm$ 437 & 19.8 $\pm$ 0.7 & 5 \\
+\textbf{10} & 292 $\pm$ 9 & 41.3 $\pm$ 0.1 & 12.7 $\pm$ 0.4 & 34.7 $\pm$ 0.8 & 84,314 $\pm$ 1,322 & 0.46 $\pm$ 0.18 & 5 \\
+20 & 226 $\pm$ 5 & 40.6 $\pm$ 0.1 & 13.8 $\pm$ 1.3 & 26.6 $\pm$ 1.2 & 129,778 $\pm$ 435 & 0.01 $\pm$ 0.01 & 5 \\
+40 & 276 $\pm$ 7 & 40.6 $\pm$ 0.1 & 15.1 $\pm$ 1.7 & 13.2 $\pm$ 0.1 & 132,739 $\pm$ 648 & 0 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Programs per client PC: the peer list decides, not the processes.} The same 1,000 users per client PC ran in 5, 10, 20 or 40 programs. With 5 programs a PC, 15 in all, every program is on every list, and an update reached 80.5\% of its zone and the whole zone 19.8\% of the time. With more programs the share follows the 16-program bound: 34.7\% with 10, 26.6\% with 20 against a bound of 27.1\%, and 13.2\% with 40 against 13.4\%. With 20 and 40 programs a PC, the 16 programs on every list were all on client PC~1, so almost every peer message went there. In one run with 20, client PC~1's programs sent 19.5 million copies to each other and 29,000 to the other two PCs. The peer messages a second rose with the programs, from 99,000 to 133,000, since each program brings its own 256 copies in flight. The processes themselves cost nothing that was measured. The reports' p99 varied between 208 and 292~ms with no trend in the number of programs, the peer round trip's median stayed at 40 to 41~ms, and the client PCs were at most 19\% busy at the 95th percentile, the most with 5 programs of 200 users each. The choice of 10 programs a PC, from Phase~1, holds, but with more programs than a peer list holds, the gossip reaches a smaller share of them.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_outage.png}
+\caption{Outage length, at a 30\% chance a minute: the reconciliation delay's median, from a program's return to the last answer to the reports it queued; the reports queued offline a run; the updates held for absent peers, in thousands a run; and the offline claims that went to reconciliation a run. Means of 5 runs with 95\% intervals; the ring marks the series' value.}
+\label{fig:swoutage}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Outage length, 5 runs a point, the series' value in bold. Offline claims are sent on return marked speculative; unknown is the answer to a claim on an offer that has ended.}
+\label{tab:swoutage}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}r@{}}
+\toprule
+Outage, s & Reconciliation, s, p50 & Reports queued a run & Updates held, thousands a run & Claims to reconcile a run & Offline claims sent a run & Answered unknown a run & Runs \\
+\midrule
+5 & 3.66 $\pm$ 0.62 & 3,091 $\pm$ 717 & 2,667 $\pm$ 57 & 109 $\pm$ 42 & 261 $\pm$ 66 & 73.8 $\pm$ 16.0 & 5 \\
+\textbf{20} & 14.4 $\pm$ 1.2 & 13,429 $\pm$ 4,706 & 2,466 $\pm$ 176 & 419 $\pm$ 186 & 1,189 $\pm$ 175 & 612 $\pm$ 119 & 5 \\
+45 & 29.1 $\pm$ 4.1 & 25,886 $\pm$ 6,146 & 2,490 $\pm$ 103 & 0 & 1,848 $\pm$ 603 & 1,851 $\pm$ 603 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Outage length: the cost on return grows with the absence, up to the offers' life.} With outages of 5, 20 and 45~s, the programs queued 3,091, 13,429 and 25,886 reports a run on disk, and every report a program sent again after returning was answered; none expired. The reconciliation took 3.7, 14.4 and 29.1~s at the median, between two thirds and three quarters of the outage's length each time. The updates held for absent peers did not grow with the outage: 2.5 to 2.7 million a run at every length, because each program holds at most 100 for each absent peer. The retention limit, not the outage, sets the memory a program spends on others. The claims show how two settings meet. A claim made offline is sent on return marked speculative, and only one whose offer is still on can conflict and go to reconciliation. An offer lasts at most 60~s, and its provider replaces it once less than half of that is left, so an offer a responder heard of before going offline can end during its outage. After 5~s outages, 74 of the 261 offline claims a run found their offer ended and were answered unknown, 28\%. After 20~s it was 612 of 1,189, 51\%, and after 45~s all of the 1,848. So 109 offline claims a run went to reconciliation at 5~s, 419 at 20~s and none at 45~s. An outage longer than the offers' life leaves no conflict to reconcile, because what was claimed has gone. At 45~s, a responder also found no offer still on to claim 249 times a run.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_sweep_tries.png}
+\caption{Tries per peer message, with outages at a 30\% chance a minute: the share of peer messages acknowledged, the tries sent a second by all programs, the messages that failed every try a run, and the updates held for absent peers, in thousands a run. Means of 5 runs with 95\% intervals; the ring marks the chosen value.}
+\label{fig:swtries}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Tries per peer message, 5 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
+\label{tab:swtries}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rR{1.6cm}R{1.6cm}R{1.8cm}R{1.6cm}R{1.6cm}R{1.4cm}r@{}}
+\toprule
+Tries & Acknowledged, \% & Tries a second & Failed a run & Updates held, thousands a run & Peer round trip, ms, p99 & Reports, ms, p99 & Runs \\
+\midrule
+1 & 94.3 $\pm$ 2.0 & 56,185 $\pm$ 9,153 & 402,178 $\pm$ 90,160 & 2,804 $\pm$ 101 & 180 $\pm$ 17 & 311 $\pm$ 47 & 5 \\
+\textbf{3} & 96.6 $\pm$ 1.7 & 47,942 $\pm$ 10,189 & 184,740 $\pm$ 56,242 & 2,466 $\pm$ 176 & 398 $\pm$ 234 & 331 $\pm$ 64 & 5 \\
+5 & 97.1 $\pm$ 1.5 & 45,402 $\pm$ 13,332 & 141,622 $\pm$ 42,479 & 2,316 $\pm$ 240 & 310 $\pm$ 224 & 280 $\pm$ 18 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tries per peer message: 3 halves the failures of 1, and 5 adds little.} While programs go offline, a peer message can fail because its peer is away, or because it or its acknowledgement is lost or late on the slow link to client PC~2. With one try, 94.3\% of peer messages were acknowledged and 402,000 a run failed every try; with 3 tries, 96.6\% and 185,000; with 5, 97.1\% and 142,000. A message that fails every try is held for its peer, within the retention limit, and sent if the peer returns. The second and third tries saved over half of what a single try lost. The fourth and fifth saved about a quarter of the rest, within the runs' spread, and they make a message to a peer that has gone take 2.5~s instead of 1.5~s to give up on. The tries sent a second fell a little as the tries rose, from 56,000 to 45,000, within the spread too: a message waiting for its next try keeps its place among the program's 256 copies in flight. The chosen 3 sits at the bend: it halves the failures for at most 1.5~s a message.
+
+\begin{table}[!htb]
+\centering\small
+\caption{What the sweeps say about each choice.}
+\label{tab:sweepverdicts}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}P{1.0cm}LP{3.6cm}@{}}
+\toprule
+Setting & Chosen & What the lab showed & Reading \\
+\midrule
+Gossip fan-out & 3 & 2 reached 47\% of the zone against 35\%, with fewer duplicates and a seventh of the delay & In this lab 2 is better; the simulation behind 3 had no 16-program list, no limit in flight and no slow link \\
+Gossip hop limit & 7 & 3, 7 and 12 reached the same share; copies stop after about 2 hops & As the simulation found: 7 costs nothing over 3 and bounds the worst case \\
+Presence lease & 10~s & renewals scale with one over the lease; no latency or CPU cost from 5 to 40~s & A balance the sweep leaves as it is \\
+Programs per PC & 10 & no cost in latency or CPU from 5 to 40 programs; gossip held to 16 programs a zone & Holds; the 16-program list bounds the gossip above 5 programs a PC \\
+Outage length & 20~s & the cost on return grows with the outage; past the offers' life no offline claim conflicts & A condition, not a setting: the offline design holds from 5 to 45~s \\
+Peer tries & 3 & 3 halves the failures of 1; 5 adds about a quarter more & At the bend; holds \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{What the sweeps change in the reading of the results.} Table~\ref{tab:sweepverdicts} sums up. Four of the six choices hold in the lab, and the outage's length is a condition rather than a setting. The fan-out does not: in this lab a fan-out of 2 reaches more of a zone than the chosen 3. Two findings about the gossip go with it, neither of which the simulation behind its settings had. The same 16 programs are on every list, so client PC~3's programs are left out of zone gossip. And the copies queue behind each program's 256 in flight at once, so a larger fan-out delays copies rather than spreading them. Neither setting was changed for this report. The series and every other table ran at the chosen values, and changing a value now would leave them measured on a different build. Section~\ref{sec:limits} lists both as limits.
+
 \subsection{Across the experiments}
 \label{sec:across}
 % D458. Figures from analysis/phase2_figures.py over analysis/out/phase2/summary.csv: the ten cells and the four extra
 % cells (68 runs), and for the resources the stress sweeps too. Runs per experiment from run.json; all 30 programs in
 % every run but ph2tuned-hold10500 (20).
 
-The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. Table~\ref{tab:catalogue} lists every experiment in this report: 126 runs on the six lab PCs, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
+The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. Table~\ref{tab:catalogue} lists every experiment in this report: 216 runs on the six lab PCs, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
 
 \begin{table}[!htb]
 \centering\small
@@ -572,9 +789,15 @@ Stress, the cells' pool & 1,500 to 2,500 users, and a 5-minute hold & 16 & where
 Stress, Phase~1's pool & 3,000 to 7,000 users, and two holds & 11 & the planner pool as the limit & \ref{sec:stress} \\
 Stress, Phase~1's settings & 5,000 to 13,000 users, and two holds, one on two client PCs & 10 & the peak, like for like with Phase~1 & \ref{sec:stress} \\
 Stress, no planning & 6,000 to 12,000 users & 6 & Phase~1's condition for its highest rate & \ref{sec:stress} \\
+Gossip fan-out & 1, 2, 3 and 5 peers a copy & 20 & coverage against copies and delay & \ref{sec:sweeps} \\
+Gossip hop limit & 1, 3 and 12 hops & 15 & how far a copy must travel & \ref{sec:sweeps} \\
+Presence lease & 5, 20 and 40 s & 15 & the renewal load against how long a gone user stays listed & \ref{sec:sweeps} \\
+Programs per PC & the same users in 5, 20 and 40 programs & 15 & throughput and gossip as processes grow & \ref{sec:sweeps} \\
+Outage length & 5 and 45 s, and 20 s again & 15 & the cost of a longer absence & \ref{sec:sweeps} \\
+Peer tries & 1 and 5 tries a message & 10 & delivery against resends & \ref{sec:sweeps} \\
 Phase~1 scenarios & Phase~1's cells, lifecycle off & 15 & that Phase~2 broke nothing & \ref{sec:regression} \\
 \midrule
-All & & 126 & & \\
+All & & 216 & & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -597,7 +820,7 @@ All & & 126 & & \\
 \label{fig:oplat}
 \end{figure}
 
-\textbf{How far a zone update travels.} Figure~\ref{fig:gossip} follows the gossip. At 1,000 users per client PC, 68.9\% of the new copies arrived within two hops of the program that published them, and 0.5\% at the hop limit of 7. The mean is 1.95 hops. An update reached 47.7\% of its zone's programs and the whole zone in 2.9\% of cases, with 1.74 duplicates for each new copy and 44.6 sends per update. That coverage matches the design's intent: a zone update is a best-effort summary, and the report itself is in the cloud for anyone to read. Outages lower the coverage, to 37.5\% at a 10\% chance and 27.1\% at a 30\% chance, as programs away miss their copies, and the duplicates fall with it. At 5,000 users per client PC the programs sent about as many peer messages a second as at 1,000 (Table~\ref{tab:s6cloud}), so each of the many more updates was sent 19.5 times instead of 44.6 and reached 19.0\% of its zone. The forwarding stays bounded either way: never more than 7 hops, and at most about 47 sends per update.
+\textbf{How far a zone update travels.} Figure~\ref{fig:gossip} follows the gossip. At 1,000 users per client PC, 68.9\% of the new copies arrived within two hops of the program that published them, and 0.5\% at the hop limit of 7. The mean is 1.95 hops. An update reached 47.7\% of its zone's programs and the whole zone in 2.9\% of cases, with 1.74 duplicates for each new copy and 44.6 sends per update. That coverage matches the design's intent: a zone update is a best-effort summary, and the report itself is in the cloud for anyone to read. Outages lower the coverage, to 37.5\% at a 10\% chance and 27.1\% at a 30\% chance, as programs away miss their copies, and the duplicates fall with it. At 5,000 users per client PC the programs sent about as many peer messages a second as at 1,000 (Table~\ref{tab:s6cloud}), so each of the many more updates was sent 19.5 times instead of 44.6 and reached 19.0\% of its zone. The forwarding stays bounded either way: never more than 7 hops, and at most about 47 sends per update. The parameter sweeps show what bounds the coverage (Section~\ref{sec:sweeps}): every program's list of a zone is the same 16 lowest-numbered programs, 16 of the 29 others at 10 programs a PC, and past a fan-out of 2 the copies queue behind each program's sends in flight.
 
 \begin{figure}[!htb]
 \centering

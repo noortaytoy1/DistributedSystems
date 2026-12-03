@@ -95,7 +95,16 @@ the same session, so every point of a sweep shares the network and the build. Th
 REMOTE_DIR=distributedddd/DIstributedSYstems REPS=5 scripts/run-experiments.sh experiments/hosts-ph2 full $(cat experiments/phase2-sweeps.list)
 ```
 
-The raw logs take about 90 GB on client PC 1, so check its free space first.
+A run's raw logs are 6 to 7 GB on client PC 1, about 600 GB for all 90, and the runner copies them uncompressed: on
+2 December 2026 they filled its disk at the 20th run (D457), so check its free space first. The analysis reads
+`.jsonl.gz` as well, so run one run at a time and compress each before the next, about 0.55 GB a run:
+
+```bash
+for cell in $(cat experiments/phase2-sweeps.list); do for rep in 1 2 3 4 5; do
+  FIRST_REP=$rep REPS=$rep REMOTE_DIR=distributedddd/DIstributedSYstems scripts/run-experiments.sh experiments/hosts-ph2 full "$cell"
+  find "runs/${cell%-*}/${cell##*-}/run-$rep" -name '*.jsonl' -print0 | xargs -0 -r -P 16 -n 2 gzip -6
+done; done
+```
 
 ### Phase 2 stress sweeps (D455)
 

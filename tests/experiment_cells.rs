@@ -292,8 +292,9 @@ fn trimmed(mut lines: Vec<String>) -> Vec<String> {
 }
 
 /// The parameter sweeps (D457): each cell is `ph2users-1000` or `ph2offline-30` with one setting changed, so a sweep
-/// differs from its base cell by that setting alone. Each sweep's baseline, run in the same session on the same six PCs, is the cell
-/// with the series' value: `ph2fanout-3` for the gossip, lease and programs sweeps, `ph2outage-20000` for retries.
+/// differs from its base cell by that setting alone. Each sweep's baseline, run in the same session on the same six
+/// PCs, is the cell with the series' value: `ph2fanout-3` for the gossip, lease and programs sweeps, `ph2outage-20000`
+/// for retries.
 #[test]
 fn each_sweep_cell_is_its_base_cell_with_one_setting_changed() {
     let sweeps = list("experiments/phase2-sweeps.list");

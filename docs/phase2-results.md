@@ -145,21 +145,103 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 
 Client PC 2's slowed path from about 18:00 fell on `ph2fault-1750` runs 4 and 5, `ph2skew-1000` and `ph2random-1000`: its programs answered 8 to 22% fewer reports and resent more; the cloud's figures above did not change with it.
 
+## Parameter sweeps (D457)
+
+From `analysis/phase2_stream.py` over the 90 sweep runs (shared out over the six PCs, then joined on client PC 1),
+`analysis/phase2_sweeps.py` for the figures and these rows. 2026-12-02 18:47 to 2026-12-03 04:54, paused 20:36 to 22:17 while
+client PC 1's full disk was cleared by gzipping the logs; node and load programs of main `3fa4013` on all six PCs. 1,000 users
+per client PC, 5 runs a point, the chosen value in bold. Each sweep's baseline ran in the same session: `ph2fanout-3` for
+fan-out, hops, lease and programs, `ph2outage-20000` for outage and tries. Client PC 2's peer link (its Wi-Fi address,
+10.40.1.240) was slow throughout: p99 180 to 680 ms to and from it, 43 ms between client PCs 1 and 3, about 58 ms in the final
+series; its programs resent 343 reports a run against 18 and 19. Compare a sweep with its own baseline only.
+
+### Gossip fan-out
+
+| Fan-out | Zone reached (% of the zone's other programs) | Sends per update (copies sent) | Duplicates (per new delivery) | Age at delivery (ms, median) | Peer round trip (ms, p99) | Reports (ms, p99) | Runs |
+|---|---|---|---|---|---|---|---|
+| 1 | 18.3 ± 0.0 | 6.12 ± 0.01 | 0.16 ± 0.00 | 67.4 ± 0.7 | 125 ± 8 | 238 ± 8 | 5 |
+| 2 | 47.2 ± 0.2 | 29.1 ± 0.1 | 1.08 ± 0.01 | 283 ± 21 | 163 ± 6 | 267 ± 8 | 5 |
+| **3** | 34.7 ± 0.8 | 33.2 ± 0.7 | 1.45 ± 0.02 | 1,889 ± 42 | 185 ± 10 | 292 ± 9 | 5 |
+| 5 | 16.3 ± 1.0 | 28.7 ± 1.5 | 1.86 ± 0.06 | 3,405 ± 231 | 565 ± 26 | 396 ± 80 | 5 |
+
+### Gossip hop limit
+
+| Hop limit | Zone reached (% of the zone's other programs) | Hops travelled (mean) | Sends per update (copies sent) | Duplicates (per new delivery) | Age at delivery (ms, median) | Reports (ms, p99) | Runs |
+|---|---|---|---|---|---|---|---|
+| 1 | 31.5 ± 0.0 | 0.68 ± 0.00 | 11.8 ± 0.0 | 0.29 ± 0.00 | 33.6 ± 0.7 | 281 ± 16 | 5 |
+| 3 | 38.9 ± 4.6 | 1.52 ± 0.01 | 30.4 ± 3.4 | 1.18 ± 0.12 | 1,396 ± 166 | 306 ± 68 | 5 |
+| **7** | 34.7 ± 0.8 | 2.05 ± 0.01 | 33.2 ± 0.7 | 1.45 ± 0.02 | 1,889 ± 42 | 292 ± 9 | 5 |
+| 12 | 33.7 ± 0.6 | 2.10 ± 0.02 | 32.5 ± 0.6 | 1.44 ± 0.02 | 1,932 ± 21 | 282 ± 12 | 5 |
+
+### Presence lease
+
+| Lease | Renewals (a second, at the cloud) | All operations (a second, at the cloud) | Renewal latency (ms, p99) | Report latency (ms, p99) | Node CPU (cores, mean) | Node network (KB/s) | Runs |
+|---|---|---|---|---|---|---|---|
+| 5 | 1,899 ± 161 | 4,045 ± 145 | 147 ± 4 | 297 ± 26 | 1.92 ± 0.01 | 623 ± 6 | 5 |
+| **10** | 990 ± 44 | 3,098 ± 45 | 163 ± 3 | 292 ± 9 | 1.96 ± 0.03 | 590 ± 6 | 5 |
+| 20 | 441 ± 39 | 2,605 ± 28 | 149 ± 10 | 276 ± 21 | 1.90 ± 0.06 | 584 ± 12 | 5 |
+| 40 | 202 ± 23 | 2,379 ± 24 | 141 ± 5 | 268 ± 10 | 1.89 ± 0.05 | 577 ± 14 | 5 |
+
+### Programs per client PC
+
+| Programs | Report latency (ms, p99) | Peer latency (ms, median) | Client PC CPU (% busy, p95) | Zone reached (% of the zone's other programs) | Peer sends (a second, all programs) | Whole zone reached (% of updates) | Runs |
+|---|---|---|---|---|---|---|---|
+| 5 | 208 ± 11 | 39.8 ± 0.2 | 19.0 ± 1.2 | 80.5 ± 0.9 | 98,928 ± 437 | 19.8 ± 0.7 | 5 |
+| **10** | 292 ± 9 | 41.3 ± 0.1 | 12.7 ± 0.4 | 34.7 ± 0.8 | 84,314 ± 1,322 | 0.46 ± 0.18 | 5 |
+| 20 | 226 ± 5 | 40.6 ± 0.1 | 13.8 ± 1.3 | 26.6 ± 1.2 | 129,778 ± 435 | 0.01 ± 0.01 | 5 |
+| 40 | 276 ± 7 | 40.6 ± 0.1 | 15.1 ± 1.7 | 13.2 ± 0.1 | 132,739 ± 648 | 0 | 5 |
+
+### Outage length
+
+| Outage | Reconciliation (s, median) | Reports queued offline (a run) | Updates held for peers (thousands a run) | Claims to reconcile (a run) | Offline claims resent (a run) | Answered unknown (a run) | Runs |
+|---|---|---|---|---|---|---|---|
+| 5 | 3.66 ± 0.62 | 3,091 ± 717 | 2,667 ± 57 | 109 ± 42 | 261 ± 66 | 73.8 ± 16.0 | 5 |
+| **20** | 14.4 ± 1.2 | 13,429 ± 4,706 | 2,466 ± 176 | 419 ± 186 | 1,189 ± 175 | 612 ± 119 | 5 |
+| 45 | 29.1 ± 4.1 | 25,886 ± 6,146 | 2,490 ± 103 | 0 | 1,848 ± 603 | 1,851 ± 603 | 5 |
+
+### Tries per peer message
+
+| Tries | Acknowledged (% of peer messages) | Sends (a second, all programs) | Failed (peer messages a run) | Updates held for peers (thousands a run) | Peer round trip (ms, p99) | Reports (ms, p99) | Runs |
+|---|---|---|---|---|---|---|---|
+| 1 | 94.3 ± 2.0 | 56,185 ± 9,153 | 402,178 ± 90,160 | 2,804 ± 101 | 180 ± 17 | 311 ± 47 | 5 |
+| **3** | 96.6 ± 1.7 | 47,942 ± 10,189 | 184,740 ± 56,242 | 2,466 ± 176 | 398 ± 234 | 331 ± 64 | 5 |
+| 5 | 97.1 ± 1.5 | 45,402 ± 13,332 | 141,622 ± 42,479 | 2,316 ± 240 | 310 ± 224 | 280 ± 18 | 5 |
+
+Findings:
+
+- **A zone's peer list is the same 16 programs everywhere.** `discover` returns at most 16 records, one per program first,
+  in client-ID order (D321, D288, D357), so every program lists the 16 lowest-numbered programs of a zone: at 10 programs a
+  PC, client PC 1's ten and 20000-20005; client PC 3's programs get almost no copies (one baseline run: PC 1 sent 3.3 million
+  copies to PC 2 and 31,521 to PC 3). Coverage follows 16 / (3 x programs - 1): 26.6% at 20 programs (bound 27.1%), 13.2% at
+  40 (13.4%); at 5 programs (15 in all) 80.5%, and peer sends spread evenly over the three PCs.
+- **Fan-out 2 beats 3 in the lab**: 47.2% of the zone against 34.7%, 1.08 duplicates per new copy against 1.45, median age
+  283 ms against 1,889 ms. Past 2 the sends per update stop growing (29, 33, 29) as copies queue behind each program's 256 in
+  flight (D362). D345's simulation had no 16-program list, no in-flight limit and no slow link.
+- **Hop limit**: 3, 7 and 12 reach the same share (38.9 ± 4.6, 34.7, 33.7%); copies stop at about 2 hops.
+- **Lease**: renewals ~ 3 x 3,000 / lease (1,899, 990, 441, 202 a second); no latency, CPU or network cost from 5 to 40 s.
+- **Outage**: at 45 s every offline claim resent found its offer ended (60 s offers, D441): 1,848 speculative, 1,851 unknown,
+  0 to reconciliation; 28% unknown at 5 s and 51% at 20 s.
+- **30 reports "unaccounted" at 45 s** (runs 2, 3, 4: 12, 16, 2): each was sent once and then its program went offline, or was
+  still resending its outbox, when the run ended; all 30 are in that program's outbox file at the end, where the load program
+  leaves an outage still on when it stops. Not lost.
+- **Tries**: 1 try fails 402k peer messages a run, 3 fail 185k, 5 fail 142k (the last step within the spread).
+
 ## Totals
 
-| | Phase 2 cells | Stress and extra runs | Phase 1 scenarios again |
-|---|---|---|---|
-| Runs | 50 | 61 | 15 |
-| Simulated users, most at once | 15,000 | 39,000 | -- |
-| Requests sent | 10,433,376 | 40,387,304 | 14,742,164 |
-| Answered | 10,431,181 | 40,184,610 | 14,742,164 |
-| Gave up after all retries | 2,195 | 202,694 | 0 |
-| Unaccounted for | 0 | 0 | 0 |
-| Phase 2 actions | 17,130,849 | -- | -- |
-| Digest checkpoints compared | 43,632 | 48,872 | 8,514 |
-| Digest mismatches | 0 | 0 | 0 |
-| Directory digest mismatches | 0 | 2 (one node's copy in `ph2light-12000`, repaired) | -- |
-| Claims digest mismatches | 0 | 2 (the same) | -- |
+| | Phase 2 cells | Stress and extra runs | Parameter sweeps | Phase 1 scenarios again |
+|---|---|---|---|---|
+| Runs | 50 | 61 | 90 | 15 |
+| Simulated users, most at once | 15,000 | 39,000 | 3,000 | -- |
+| Requests sent | 10,433,376 | 40,387,304 | 17,369,170 | 14,742,164 |
+| Answered | 10,431,181 | 40,184,610 | 17,369,140 | 14,742,164 |
+| Gave up after all retries | 2,195 | 202,694 | 0 | 0 |
+| Still in an outbox when the run ended | 0 | 0 | 30 | -- |
+| Unaccounted for | 0 | 0 | 0 | 0 |
+| Phase 2 actions | 17,130,849 | -- | 28,137,561 | -- |
+| Digest checkpoints compared | 43,632 | 48,872 | 81,140 | 8,514 |
+| Digest mismatches | 0 | 0 | 0 | 0 |
+| Directory digest mismatches | 0 | 2 (one node's copy in `ph2light-12000`, repaired) | 0 | -- |
+| Claims digest mismatches | 0 | 2 (the same) | 0 | -- |
 
 ## Phase 1 scenarios on the Phase 2 build
 
