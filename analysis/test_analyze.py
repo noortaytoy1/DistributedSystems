@@ -24,6 +24,8 @@ import phase2_stress_check  # noqa: E402
 import phase2_stress_timeline  # noqa: E402
 import phase2_sweeps  # noqa: E402
 import phase1_changes_figure  # noqa: E402
+import phase2_failover  # noqa: E402
+import phase2_races  # noqa: E402
 
 S = 1_000_000  # one second in microseconds
 T0 = 1_000 * S
@@ -1996,6 +1998,116 @@ class ThePhase1ChangesFigure(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = phase1_changes_figure.draw(Path(folder) / "f.png")
             self.assertGreater(out.stat().st_size, 10_000)
+
+
+class TheElectionRaces(unittest.TestCase):
+    """phase2_races.py (D528): split rounds, bids seen, reports planned twice and takeovers."""
+
+    @staticmethod
+    def closed(node, client, winner, seen, attempt=0):
+        return node, {"ev": "bid_round_closed", "request": {"client": client, "seq": 1}, "attempt": attempt,
+                      "winner": winner, "i_won": winner == node, "bids_seen": seen, "window_us": 20000}
+
+    def test_a_round_two_nodes_won_is_split_and_its_second_commit_a_duplicate(self):
+        events = [
+            # Round A: every node saw every bid and all named node 2.
+            *[self.closed(n, 1, 2, 3) for n in (1, 2, 3)],
+            (2, {"ev": "commit", "kind": "commit_result", "outcome": "committed", "request": {"client": 1, "seq": 1}}),
+            # Round B: node 3 missed node 1's bid and believed itself the winner; node 1 won.
+            self.closed(1, 2, 1, 3), self.closed(2, 2, 1, 3), self.closed(3, 2, 3, 2),
+            (1, {"ev": "commit", "kind": "commit_result", "outcome": "committed", "request": {"client": 2, "seq": 1}}),
+            (3, {"ev": "commit", "kind": "commit_result", "outcome": "duplicate", "request": {"client": 2, "seq": 1}}),
+            (2, {"ev": "takeover_started", "reason": "backstop"}),
+            (3, {"ev": "propose_failed", "kind": "offer_resource"}),
+        ]
+        r = phase2_races.races(events)
+        self.assertEqual(r["rounds"], 2)
+        self.assertEqual(r["closings"], 6)
+        self.assertEqual(r["split_rounds"], 1)
+        self.assertAlmostEqual(r["split_share"], 0.5)
+        self.assertAlmostEqual(r["winners_differ_share"], 0.5)
+        self.assertAlmostEqual(r["bids_seen_2_share"], 1 / 6)
+        self.assertEqual(r["committed"], 2)
+        self.assertEqual(r["duplicates"], 1)
+        self.assertAlmostEqual(r["duplicate_per_committed"], 0.5)
+        self.assertEqual(r["takeovers_backstop"], 1)
+        self.assertAlmostEqual(r["won_share_node_3"], 1 / 3)
+        self.assertAlmostEqual(r["committed_share_node_3"], 0.0)
+        self.assertEqual((r["failed_offer_resource"], r["failed_node_3"]), (1, 1))
+
+    def test_a_retry_is_its_own_round(self):
+        r = phase2_races.races([self.closed(1, 1, 1, 3), self.closed(1, 1, 1, 3, attempt=1)])
+        self.assertEqual(r["rounds"], 2)
+        self.assertEqual(r["split_rounds"], 0)
+
+
+class TheFailoverRows(unittest.TestCase):
+    """phase2_failover.py (D529): each fault, the requests it interrupted, who answered them, and readiness."""
+
+    S = 1_000_000_000
+
+    def fault_events(self):
+        s = self.S
+        return {
+            1: [{"ev": "fault_election", "ts_us": s - 500, "victim": 1, "round": 4, "tickets": {"1": 9, "2": 3, "3": 1}},
+                {"ev": "silenced", "ts_us": s, "ms": 5000},
+                {"ev": "restored", "ts_us": s + 5_000_000},
+                {"ev": "rejoin_started", "ts_us": s + 5_000_001, "applied": 100},
+                {"ev": "rejoined", "ts_us": s + 5_300_000, "applied": 180, "leader_commit": 175, "recovery_us": 299_999}],
+            2: [{"ev": "peer_suspected", "ts_us": s + 900_000, "peer": 1, "silent_ms": 160},
+                {"ev": "peer_suspected", "ts_us": s + 2_000_000, "peer": 1, "silent_ms": 1200}],
+            3: [{"ev": "peer_suspected", "ts_us": s + 800_000, "peer": 1, "silent_ms": 140}],
+        }
+
+    def work_events(self):
+        s = self.S
+
+        def won(client, t):
+            return {"ev": "bid_round_closed", "ts_us": t, "request": {"client": client, "seq": 1}, "i_won": True}
+
+        return {
+            1: [won(10001, s - 100_000), won(10002, s - 50_000), won(10003, s - 3_000_000),
+                {"ev": "commit", "ts_us": s - 40_000, "kind": "commit_result", "outcome": "committed",
+                 "request": {"client": 10002, "seq": 1}},
+                {"ev": "replied", "ts_us": s - 2_000_000, "request": {"client": 10003, "seq": 1}}],
+            2: [{"ev": "replied", "ts_us": s + 1_500_000, "request": {"client": 10001, "seq": 1}}],
+            3: [],
+        }
+
+    def test_an_elected_fault_its_interrupted_requests_and_who_answered_them(self):
+        faults = phase2_failover.faults_of(self.fault_events())
+        self.assertEqual(len(faults), 1)
+        f = faults[0]
+        self.assertTrue(f["elected"])
+        self.assertEqual(f["tickets"], {"1": 9, "2": 3, "3": 1})
+        self.assertEqual(f["suspected_by"], 2)
+        self.assertAlmostEqual(f["detected_ms"], 150)
+        interrupted = phase2_failover.interrupted_of(faults, self.work_events())
+        self.assertEqual(sorted(interrupted), [(10001, 1), (10002, 1)])
+        self.assertEqual(f["interrupted_planned_by_victim"], 1)
+        self.assertEqual(f["replayed"], 80)
+        self.assertTrue(f["caught_up"])
+        self.assertEqual(f["served_before_current"], 0)
+        phase2_failover.outcomes_of(faults, interrupted, [
+            {"ev": "client_done", "request": {"client": 10001, "seq": 1}, "from": 2, "executor": 2, "attempts": 2},
+            {"ev": "client_gave_up", "request": {"client": 10002, "seq": 1}},
+            {"ev": "client_done", "request": {"client": 10003, "seq": 1}, "from": 1, "executor": 1, "attempts": 1},
+        ])
+        self.assertEqual((f["answered"], f["from_others"], f["from_victim"], f["planned_again"]), (1, 1, 0, 1))
+        self.assertEqual((f["resent"], f["gave_up"], f["unseen"]), (1, 1, 0))
+        self.assertEqual(f["gave_up_by_pc"], {"1": 1})
+        totals = phase2_failover.totals_of(faults)
+        self.assertEqual((totals["elected"], totals["faults_under_load"], totals["interrupted"]), (1, 1, 2))
+
+    def test_a_scripted_fault_is_not_elected_and_work_while_catching_up_counts(self):
+        events = self.fault_events()
+        events[1] = events[1][1:]
+        faults = phase2_failover.faults_of(events)
+        self.assertFalse(faults[0]["elected"])
+        work = self.work_events()
+        work[1].append({"ev": "bid_sent", "ts_us": self.S + 5_100_000, "request": {"client": 10009, "seq": 1}})
+        phase2_failover.interrupted_of(faults, work)
+        self.assertEqual(faults[0]["served_before_current"], 1)
 
 
 if __name__ == "__main__":

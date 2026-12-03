@@ -8,8 +8,9 @@
 \subsection{Automated tests}
 \label{sec:tests}
 
-Phase 2 kept Phase 1's way of working: every change went through a pull request, and the CI run checks formatting, runs the linter with warnings as errors, and runs the full test suite on Ubuntu. On the final Phase 2 build the full suite passes 709 tests on Ubuntu, 164 more than at the end of Phase 1. The new parts that have no network or clock of their own are also tested alone, by unit tests: the directory, the claims, the gossip rules, and the outboxes and held updates. Table~\ref{tab:testfiles} lists the multi-node tests that Phase 2 added, by area. Most start real nodes on one machine and talk to them over real sockets; the rest use stand-in nodes, to check the client side alone.
-% 709 = main 8c7b87b's 704, plus 3 for D382 (part-j-auto-grant) and 2 for D453 (part-l-demo-gui), each
+Phase 2 kept Phase 1's way of working: every change went through a pull request, and the CI run checks formatting, runs the linter with warnings as errors, and runs the full test suite on Ubuntu. On the final Phase 2 build the full suite passes 712 tests on Ubuntu, 167 more than at the end of Phase 1, with one more marked to be skipped. The new parts that have no network or clock of their own are also tested alone, by unit tests: the directory, the claims, the gossip rules, and the outboxes and held updates. Table~\ref{tab:testfiles} lists the multi-node tests that Phase 2 added, by area. Most start real nodes on one machine and talk to them over real sockets; the rest use stand-in nodes, to check the client side alone.
+% 712 passed, 1 ignored: cargo test on part-l-report-notes, 2026-12-04, after the merge of 3fa4013 (fmt and clippy clean).
+% Before: 709 = main 8c7b87b's 704, plus 3 for D382 (part-j-auto-grant) and 2 for D453 (part-l-demo-gui), each
 % branch's full suite run on 2026-11-29/30; Phase 1's report gives 545.
 
 \begin{table}[!htb]
@@ -24,6 +25,7 @@ Presence directory & 8 & on three real nodes, with the real presence agent: user
 Presence agent & 8 & against stand-in nodes: every node is asked; leases are renewed at a third; a lost lease is registered again; offline pauses renewals; leaving deregisters; a zone move registers again; one dead node does not stop a join; discovery returns what a node read, with the limit capped \\ % tests/presence.rs (Wahiba)
 P2P link & 5 & two programs exchange an update directly, and a repeat is a duplicate; an update for another program's user is refused; offline, a program sends nothing and hears nothing; programs take the first free port; with a real three-node cloud running, the cloud's client ports carry none of a peer exchange \\ % tests/p2p.rs (Wahiba)
 Zone gossip & 7 & a committed report reaches every program of a five-program zone; a stale directory does not pull in another zone; a repeated answer is not spread again; a dead peer does not stop the rest; a subscriber that was offline gets its copies on return; with no directory, nothing is sent; the whole path on three real nodes with the real directory \\ % tests/gossip.rs (Yahia)
+Planner with Phase~2 rows & 1 & on three real nodes, with no campus responders: a volunteer who joined through the directory and an offer made through the claims are sent, and the offer runs out. Its 19 unit tests check the assignment rules one by one: a volunteer with three skills is one free responder and one hold takes the person; claims leave the planner only the units left, and the planner's holds leave claims only the units left; a plan whose campus responder was taken meanwhile goes to a volunteer at apply, the same on every node; applying twice equals once; and a Phase~1 log plans exactly as before \\ % tests/planner_phase2.rs, src/phase2.rs (Yahia)
 Offers and claims & 3 & on a real cluster: an offer is claimed, then released; an online claim over capacity is refused; a speculative conflict is surfaced as a reconciliation entry and the owner resolves it for the challenger \\ % tests/claims.rs (Ahmed)
 Offline reports & 4 & on three real nodes: reports made offline reach every node with their IDs; a report too old by reconnection is refused, on record; the outbox outlives its program; an answer on its way is lost while offline, and the resend gets the same result \\ % tests/offline.rs (Aabed)
 Store-and-forward & 3 & between two real programs: an update made offline reaches its peer on reconnection; an update for an offline peer waits and arrives when it returns; only the newest version of a held update arrives \\ % tests/store_forward.rs (Aabed)
@@ -65,7 +67,7 @@ Phase 1 still passes & scenarios 1 to 4 and 9 on the Phase 2 build, with the lif
 
 Each required scenario is also a use case, and each was run on the six lab PCs on 3 December 2026, in one session of 10 minutes in the order of Section~\ref{sec:session}. Throughout, 100 simulated users on each client PC lived the whole lifecycle, and the demonstration page on client PC~1 was the user who acted, driven step by step through the same calls its buttons make. Table~\ref{tab:usecases} gives, for each use case, its starting state and steps, what the design expects, and what the session showed. The page's answers and the nodes' logs are the record.
 % Session: runs/ph2session/100/run-1, a copy of ph2users-100 with WARMUP=30 MEASURED=600 REPS=1, build
-% of the series; page driven by curl in the order of tab:session (scratchpad session.sh, session.log).
+% of the series; page driven by curl in the order of tab:session (analysis/phase2_extra/session.sh, session.log).
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -104,7 +106,7 @@ The load beside it (scenarios 1 and 9) & 459,455 & Every report answered, none g
 \bottomrule
 \end{tabularx}
 \end{table}
-% runs/ph2repeat/1000/run-1 (a copy of ph2users-1000, WARMUP=30 MEASURED=330, not kept in experiments/); scratchpad repeat.sh
+% runs/ph2repeat/1000/run-1 (a copy of ph2users-1000, WARMUP=30 MEASURED=330, not kept in experiments/); analysis/phase2_extra/repeat.sh
 % and repeat.log (the page's answers); entries' open time from each node's claim_conflict reconciliation_opened to its
 % reconciliation_resolved (by owner); phase2_requests (459,455 sent and answered); cp_count.py (1,926, 0 mismatches).
 

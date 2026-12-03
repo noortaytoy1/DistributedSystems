@@ -11,24 +11,24 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
+\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the 15 runs of the election's score that evening (Section~\ref{sec:races}); and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
 \label{tab:totals}
-\begin{tabular}{@{}P{3.6cm}R{1.55cm}R{1.55cm}R{1.55cm}R{1.55cm}R{1.55cm}@{}}
+\begin{tabular}{@{}P{3.4cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}@{}}
 \toprule
- & Phase 2 cells & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Phase 1 scenarios again \\
+ & Phase 2 cells & Stress and extra runs & Parameter sweeps & 3 December, afternoon & 3 December, evening & Phase 1 scenarios again \\
 \midrule
-Runs & 50 & 61 & 90 & 9 & 15 \\
-Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & -- \\
-Requests sent & 10,433,376 & 40,387,304 & 17,369,170 & 5,357,083 & 14,742,164 \\
-Answered & 10,431,181 & 40,184,610 & 17,369,140 & 5,320,910 & 14,742,164 \\
-Gave up after all retries & 2,195 & 202,694 & 0 & 36,173 & 0 \\
-Still in an outbox when the run ended & 0 & 0 & 30 & 0 & -- \\
-Unaccounted for & 0 & 0 & 0 & 0 & 0 \\
-Phase 2 actions & 17,130,849 & -- & 28,137,561 & -- & -- \\
-Digest checkpoints compared & 43,632 & 48,872 & 81,140 & 8,812 & 8,514 \\
-Digest mismatches & 0 & 0 & 0 & 0 & 0 \\
-Directory digest mismatches & 0 & 2 & 0 & 0 & -- \\
-Claims digest mismatches & 0 & 2 & 0 & 0 & -- \\
+Runs & 50 & 61 & 90 & 9 & 15 & 15 \\
+Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 3,000 & -- \\
+Requests sent & 10,433,376 & 40,387,304 & 17,369,170 & 5,357,083 & 2,837,454 & 14,742,164 \\
+Answered & 10,431,181 & 40,184,610 & 17,369,140 & 5,320,910 & 2,837,454 & 14,742,164 \\
+Gave up after all retries & 2,195 & 202,694 & 0 & 36,173 & 0 & 0 \\
+Still in an outbox when the run ended & 0 & 0 & 30 & 0 & 0 & -- \\
+Unaccounted for & 0 & 0 & 0 & 0 & 0 & 0 \\
+Phase 2 actions & 17,130,849 & -- & 28,137,561 & -- & -- & -- \\
+Digest checkpoints compared & 43,632 & 48,872 & 81,140 & 8,812 & 13,256 & 8,514 \\
+Digest mismatches & 0 & 0 & 0 & 0 & 0 & 0 \\
+Directory digest mismatches & 0 & 2 & 0 & 0 & -- & -- \\
+Claims digest mismatches & 0 & 2 & 0 & 0 & -- & -- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -101,9 +101,9 @@ Failure & a node silenced for 20 s & 1,000 & 3,000 & 0\% & 0 \\
 \end{table}
 
 \textbf{The stress sweeps.} Scenario 9 is also run as a stress test, as in Phase~1: the 1,000-users cell with only the users per client PC raised, step by step, until the system falls. Four sweeps do so. The first keeps the cells' planner pool, 4 threads a node with 64 jobs waiting, and runs each step 3 times. The second takes Phase~1's stress pool, 20 threads a node with 4,096 jobs waiting, and nothing else from Phase~1's stress cells. The third takes all of Phase~1's stress settings: that pool, 60,000 responders, and its timers, under which the rounds go on without a silent node after 1 s rather than 150 ms. The fourth is the third with no planning work, as Phase~1's runs at 20,000 to 30,000 reports a second were. To fit the lab's time, the last three ran each step once, and the second then topped the last step that held and the first that fell up to 3 runs. The first three sweeps also held a step for 5 minutes: the first its last step that held, the second its last and one below, and the third a step at 7,000 users per PC.
-A step can be judged by two rules. Both ask that all 30 programs report, that none of their reports gives up, and that every program's p99 stays under 1 s. The stricter also asks that the answers keep pace with the users: at least 95\% of the 1,000-users cell's 0.444 reports a second per user. In a closed loop the answers fall behind only when latency grows, so this catches a slowdown spread over every report that the p99 alone could miss. Phase~1's stress test had no such rule and raised the load until the answers stopped rising; the third sweep above 9,000 users per PC and the fourth were walked by that rule. The walk goes up until two steps in a row fall, then halves the gap between the last step that held and the first that fell twice.
+A step can be judged by two rules. Both ask that all 30 programs report, that none of their reports gives up, and that every program's p99 stays under 1 s. The stricter also asks that the answers keep pace with the users: at least 95\% of the 1,000-users cell's 0.444 reports a second per user. In a closed loop the answers fall behind only when latency grows, so this catches a slowdown spread over every report that the p99 alone could miss. Phase~1's stress test had a rule of the stricter kind: in its open loop a rate held if at least 99\% of the offered rate was answered, nobody gave up and the p99 stayed under 3~s, in 5 runs of 5. The stricter rule is therefore the one to set beside Phase~1's. The looser rule, the \emph{peak rule}, leaves out the pace and shows how far the answers still rise with every report answered and every p99 under 1~s. The third sweep above 9,000 users per PC and the fourth were walked by the peak rule. The walk goes up until two steps in a row fall, then halves the gap between the last step that held and the first that fell twice.
 All four sweeps ran on 1 December 2026 under the full profile, on the merged main branch, whose node and load programs are those of the final series; only the page had changed.
-% D455. Steps judged by analysis/phase2_stress_check.py (STRESS_RULE=peak for Phase 1's rule) from the programs'
+% D455, D530. Steps judged by analysis/phase2_stress_check.py (STRESS_RULE=peak for the peak rule) from the programs'
 % users-*.out; cells in experiments/phase2-stress.list; driver scripts/phase2-stress.sh; build 3fa4013 on all six PCs.
 
 \textbf{Four more cells.} Read against the spec's list of measurements, the ten cells left three things measured only with the lifecycle off: failover and recovery under different loads, the spec's own fault model, where the nodes keep electing one of themselves to go silent, and load imbalance. Four more cells measure them with Phase~2 on, each one change from a cell above: the server-failure cell at 100 and at 1,750 users per PC, the 1,000-users cell with the fault election on (a node elected every 20 to 30 s and silent for 1 to 20 s, 3 runs of 5 minutes), and the 1,000-users cell with node 1's planning work made five times the others'. They ran on the same build and day as the stress sweeps, under the full profile: 5 runs of each failure and imbalance cell, and the 3 runs of 5 minutes of the fault election.
@@ -124,10 +124,10 @@ Measurement & Cells & Where \\
 \midrule
 Request latency, mean, median and tail & every cell; the users cells and the four stress sweeps & Tables~\ref{tab:s9}, \ref{tab:stress} \\
 Throughput as clients grow & the users cells, 300 to 15,000 users; the stress sweeps, up to 39,000; the same users in 5 to 40 programs a PC & Table~\ref{tab:stress}, Figure~\ref{fig:stress}, Table~\ref{tab:swprocs} \\
-Election frequency, duration and message overhead & every cell: one bid round per report; the fault election in the elected-faults cell & Table~\ref{tab:election} \\
-Load distribution and whether the policy is fair & the users cells, the imbalance cell, the stress sweeps & Table~\ref{tab:election} \\
-Behaviour before, during and after a server failure & the failure cells at 100, 1,000 and 1,750 users per PC, and at 6,000 with Phase~1's settings; the elected faults & Table~\ref{tab:faultload} \\
-Recovery and convergence after a rejoin & the same & Table~\ref{tab:faultload} \\
+Election frequency, duration and message overhead & every cell: one bid round per report; the fault election in the elected-faults cell & Tables~\ref{tab:election}, \ref{tab:races}, \ref{tab:faultfaults} \\
+Load distribution and whether the policy is fair & the users cells, the imbalance cell, the stress sweeps; three scores compared under imbalance & Tables~\ref{tab:election}, \ref{tab:wonshare}, \ref{tab:policy} \\
+Behaviour before, during and after a server failure & the failure cells at 100, 1,000 and 1,750 users per PC, and at 6,000 with Phase~1's settings; the elected faults & Tables~\ref{tab:faultload}, \ref{tab:interrupted}, \ref{tab:faultfaults} \\
+Recovery and convergence after a rejoin & the same & Tables~\ref{tab:faultload}, \ref{tab:interrupted} \\
 Discovery latency and presence convergence & the users cells; the failure cell & Tables~\ref{tab:s5}, \ref{tab:s5fault} \\
 P2P latency, duplicates and forwarding overhead & the users cells & Section~\ref{sec:s6} \\
 Offline reconciliation delay; conflicts by number and type & the offline and conflict cells & Sections~\ref{sec:s7}, \ref{sec:s8} \\
@@ -145,16 +145,59 @@ Measurements tied to the design's choices & the six parameter sweeps, each setti
   \item \textbf{Design.} The ten cells ran one after another on 29 November 2026, cell by cell with each cell's five runs back to back, from 13:16 to 17:49 (4 hours 33 minutes), under the full profile. The Phase~1 scenarios then ran on the same build, from 17:49 to 18:36.
   \item \textbf{Load.} Closed loop: each user waits a think time between its actions, drawn at random between 0 and 2 s, so the load grows with the number of users, not with a set rate. The cloud's capacity at a set rate was measured in Phase 1. Every client PC runs 10 load programs, and its users are split evenly over them. Each program has its own seed in each run (Section~\ref{sec:workload}).
   \item \textbf{Settings.} One commit built on all six PCs, with the nodes' stored state wiped before each run. Leases of 10 s, with 5 s of grace and a tick every second; gossip with a fan-out of 3 and at most 7 forwards; peer ports 20000 to 20999 on the client PCs. As in the Phase 1 final runs: planning work 1000 per plan, 3,000 responders, 4 planning threads per node, rounds of 5 ms, and the expected-wait score. The timers are the code's defaults, a 20 ms bid window and heartbeats every 50 ms, with a silent node dropped after three missed, about 150 ms; Phase~1's lab runs had raised these to 60 ms and 1 s (Section~\ref{sec:p1changes}).
-  \item \textbf{Measured.} The warm-up of each run is left out. Every duration comes from one machine's monotonic timer. That covers discovery on the client and on the node; write and claim latency at the proposing node; convergence, each node's own wait; the peer-to-peer round trip on the sender, retries included; and the reconciliation delay on the returning client, from the start of its resend to the last answer. Report latency is measured on the client's clock, from when a report was due to go, as in Phase 1.
+  \item \textbf{Measured.} The warm-up of each run is left out. Every duration comes from one machine's monotonic timer. That covers discovery on the client and on the node; write and claim latency at the proposing node; convergence, each node's own wait; the peer-to-peer round trip on the sender, retries included; and the reconciliation delay on the returning client, from its return to the end of its last flush, reports and claims. Report latency is measured on the client's clock, from when a report was due to go, as in Phase 1.
   \item \textbf{Two clocks.} A few figures compare two machines' clocks. They are flagged where they appear: the age of a zone update when it arrives, the time a reconciliation entry waited before its owner resolved it, and the age of a held update when another program delivers it. They are given beside the clock skew measured from the traffic, and no target is judged from them.
   \item \textbf{Statistics.} Means across runs with 95\% confidence intervals by Student's $t$; percentiles over all events of a run, then averaged over the runs. A maximum, a small count, or a count that stays at 0 gets no interval: the total over runs, or the worst run, is given instead.
   \item \textbf{Runs left out.} The analysis names and leaves out a run with missing programs or logs, or a damaged log. None of the 50 runs was left out.
-  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. Client PC~2 is cabled, but its route to the nodes went through the Wi-Fi (Section~\ref{sec:limits}). Client PCs 1 and 3 kept the operating system's default receive buffers for this series; client PC~2's and the nodes' were raised.
+  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. Client PC~2 is cabled, but its route to the nodes went through the Wi-Fi (Section~\ref{sec:limits}). Client PCs 1 and 3 kept the operating system's default receive buffers for this series; client PC~2's and the nodes' were raised. No client PC dropped a datagram at its sockets in any of the 106 runs analysed in full, so the default buffers cost nothing measurable.
   \item \textbf{Analysis.} At 1,000 users per client PC a program logs about 1.4 million lines in a run, almost all of them one line per peer-to-peer copy, far more than one PC's memory holds at once. Each log was therefore read once, as a stream, with every figure defined as in the analysis of Phase~1; on a small run both ways gave the same figures. The runs were shared out over the six PCs, one run at a time on each. A run at 5,000 users per client PC holds about 11 million node lines, more than one PC holds, so for those runs the lines of bids, commits and received requests were left out, and with them the bid, commit, failover and clock-skew figures of that cell; every other figure in the scenario tables is complete, and a figure left out is marked --. A separate pass checked every report: sent, answered or given up, or unaccounted for.
 \end{itemize}
 
 \textbf{Raw data.} Every node and every program writes its own event log in JSON Lines: one event a line, each with a microsecond timestamp on its own machine's clock, its source, its kind, one of about 90, and its fields. A run keeps each node's log and printed output; each load program's log and the files of its two outboxes; each client PC's printed summaries, one line per program; and the run's config, the commit of its build, its run line and the nodes' status at its end. A run at 1,000 users per client PC writes 6 to 7~GB of logs, about 0.55~GB compressed, almost all of it one line per peer-to-peer copy. The raw logs of every run are kept on the lab PCs. The figures behind every table, cell by cell, are in the project's results record, published with the project \cite{repo} beside the scripts that compute them from the logs.
 % Results record: docs/phase2-results.md; per-run JSON (analysis/out) is not in git (.gitignore).
+
+\textbf{How each measure is defined.} Table~\ref{tab:metrics} gives every measure in the tables of this section, the raw events and fields it is computed from, and whose clock it reads. Over the 63 runs whose node logs were analysed in full, the node PCs' clocks were 1.6 to 7.1~ms apart, and a client PC's clock at most 2.8 to 10.4~ms from the nodes', as measured from the traffic in each run; the figures that read two clocks are to be read against that.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}P{0.21\linewidth}P{0.57\linewidth}P{0.16\linewidth}@{}}
+\caption{Every measure, from the raw events. Event and field names are those of the logs; percentiles are taken per run, then averaged over the runs.}\label{tab:metrics}\\
+\toprule
+Measure & From the raw events & Clock \\
+\midrule
+\endfirsthead
+\toprule
+Measure & From the raw events & Clock \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Report latency: mean, p50, p95, p99 & \texttt{client\_done.latency\_us}: from when the report was due to go to its first answer, every resend included; percentiles over the run's measured reports, then averaged over the runs & the client PC's \\
+Reports and operations a second & \texttt{client\_done} in the measured window over its seconds, summed over the 30 programs; operations add each program's answered registrations, zone moves, renewals, discoveries, offers, claims and releases (\texttt{workload\_done}); the stress steps use the programs' printed summaries & the client PC's \\
+Pace & reports answered a second over the users times 0.4442, the 1,000-users cell's reports a second per user & the client PC's \\
+Gave up, unaccounted & \texttt{client\_gave\_up}: no answer after the last resend; unaccounted: a \texttt{client\_sent} with neither a \texttt{client\_done} nor a \texttt{client\_gave\_up}, over the whole run & none \\
+Resent & the share of answered reports with \texttt{client\_done.attempts} above 1 & none \\
+Client calls timed out & a program's offer, release or claim that got no answer within the call's budget, from its \texttt{workload\_done} counts; a timed-out claim goes to the claims outbox & none \\
+Bid rounds, window & \texttt{bid\_round\_closed}, one per node per round: rounds a second, and the mean of \texttt{window\_us} & each node's \\
+Split rounds, bids seen, planned twice & a split round: two or more nodes logged \texttt{i\_won} for the same request and attempt; bids seen: \texttt{bids\_seen} at each close; planned twice: \texttt{commit} results answered \texttt{duplicate} over those \texttt{committed} & each node's \\
+Node shares, fairness & each node's \texttt{commit} results \texttt{committed} over all three nodes'; Jain's index $(\sum x)^2 / (n \sum x^2)$ over the three shares & none \\
+Plans refused, planner queue & \texttt{overloaded}: a plan refused because the planner's waiting places were full; the queue from each node's \texttt{resource\_usage} samples, its highest value in the run & each node's \\
+Detected & in the failure cells, the mean of \texttt{peer\_suspected.silent\_ms}: how long a node had heard nothing from a peer when it went on without it; in Table~\ref{tab:faultfaults}, only the first suspicion of the silenced node by each other node & each node's \\
+Recovery, entries replayed & \texttt{rejoined.recovery\_us}: from a node's return to its applied index reaching the highest any member reported; replayed: \texttt{rejoined.applied} less \texttt{rejoin\_started.applied} & the returning node's \\
+Interrupted requests & a request the silenced node had won a bid round for in the 5~s before it went silent, with no reply from any node by then; followed to the client's \texttt{client\_done.from} and \texttt{.executor}, or \texttt{client\_gave\_up} & the silenced node's, and the nodes' within a few ms \\
+Mismatches, rejoins confirmed & \texttt{state\_checkpoint} digests, and the directory's and claims' digests, compared between nodes at the same log index; a rejoin is confirmed when its node's digest matches at the next checkpoint & none: log positions \\
+Discovery latency & \texttt{discovered.latency\_us} on the client, first answer of three; \texttt{directory\_query} on the node that answered & the client's; the node's \\
+Presence convergence & per registration or deregistration, the slowest node's wait from the call arriving to the record showing in its own directory & each node's \\
+Write and claim latency & \texttt{claim\_write.latency\_us}, \texttt{resource\_offered.latency\_us} and the presence writes': from the call reaching the proposing node to its commit & the proposing node's \\
+Peer-to-peer latency, acknowledged & \texttt{p2p\_sent.latency\_us}, from the first try to the acknowledgement, retries included, over sends whose peer holds the update afterwards; acknowledged: any acknowledgement over all sends & the sender's \\
+Gossip coverage, duplicates & per zone update, the programs that took it as new over every other program of the zone with a peer endpoint, the publisher left out; duplicates per delivery: copies answered \texttt{duplicate} over copies taken as new & none \\
+Hops, age at delivery & the copy's hop count when taken as new; its age, the receiver's clock less the publisher's stamp & two clocks: the client skew below \\
+Reconciliation delay & per reconnect with something queued, from \texttt{client\_online} to the end of the last flush, reports and claims; a reconnect with nothing queued is left out & the returning client's \\
+Outages, held updates & \texttt{client\_offline} and \texttt{client\_online}; \texttt{peer\_update\_held}, \texttt{\_forwarded} and \texttt{\_dropped} with its reason & the client's \\
+Node cores, memory, network & \texttt{resource\_usage} every second: CPU in cores, resident memory, and the node PC's network cards, every process's traffic & each node's \\
+Clock skew & \texttt{node\_clock\_skew\_ms}: how far apart the node PCs' clocks were, from the traffic; \texttt{client\_clock\_skew\_ms}: the largest difference between a client PC's clock and the nodes' & two clocks \\
+\end{longtable}}
+% D530. Definitions from analysis/analyze.py and analysis/README.md (the Phase 2 table), phase2_races.py,
+% phase2_failover.py; skew from node_clock_skew_ms and client_clock_skew_ms of the series' cached runs.
 
 \subsection{Peer discovery: scenario 5}
 \label{sec:s5}
@@ -183,7 +226,7 @@ Users per PC & Discovery, client p50, ms & Discovery, client p99, ms & Discovery
 % directory_expired, presence_renew_p50_ms. Discovery on the client also includes the gossip
 % agent's own zone lookups (discovered events); say so if the two are not split.
 % directory_states_compared counts every index any node logged (analyze.py), so it is not quoted; the sweeps' recount
-% of positions two nodes logged (scratchpad dir_recount.py, 2026-12-03): 310 of 49,067, 0 mismatches.
+% of positions two nodes logged (analysis/phase2_extra/dir_recount.py, 2026-12-03): 310 of 49,067, 0 mismatches.
 
 \textbf{Under a server failure.} The same 1,000 users per client PC were run again with one node silenced for 20 s a third of the way into the measured time, then left to return and catch up. Table~\ref{tab:s5fault} sets the two side by side.
 
@@ -232,7 +275,7 @@ Lease of 40 s & 15,738 $\pm$ 154 & 19,498 $\pm$ 89 & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
-% scratchpad dir_window.py (2026-12-03): each run's measured window; expired, superseded and revived from the difference of
+% analysis/phase2_extra/dir_window.py (2026-12-03): each run's measured window; expired, superseded and revived from the difference of
 % directory_state counters at its two ends on the node with the most lines; registrations and renewals from every node's
 % directory_write lines in the window by kind and outcome. Superseded was 0 in every run. The cached
 % directory_expired is the count at the log's end, which adds the records that ran out after the load stopped.
@@ -306,7 +349,7 @@ Client PC 3 & 354,839; 42.0 / 43.7 & 193,803; 49.6 / 60.6 & 13,058; 40.9 / 43.3 
 \end{tabular}
 \par\smallskip\raggedright\footnotesize $^{a}$ The median of the three runs' p99s; one run's was 147.7~ms over 5,396 messages.
 \end{table}
-% scratchpad p2p_by_pc.py over runs/ph2users/1000/run-1..3 (p2p_sent lines by to_addr's PC, 2026-12-03). Resent share at most 0.15%.
+% analysis/phase2_extra/p2p_by_pc.py over runs/ph2users/1000/run-1..3 (p2p_sent lines by to_addr's PC, 2026-12-03). Resent share at most 0.15%.
 
 \subsection{Offline peer: scenario 7}
 \label{sec:s7}
@@ -315,7 +358,7 @@ Programs go offline at random for 20 s, keep working, and reconcile when they re
 
 \begin{table}[!htb]
 \centering\small
-\caption{Scenario 7: reports made offline, by the chance of an outage a minute, 1,000 users per client PC, 5 runs per row. The reconciliation delay is timed by the returning program, from the start of its resend to the last answer.}
+\caption{Scenario 7: reports made offline, by the chance of an outage a minute, 1,000 users per client PC, 5 runs per row. The offline share is the time the programs spent offline in the measured 120~s over all 30 programs' time, and outages are those that began in it, over all 30 programs. The reconciliation delay is timed by the returning program, from its return to the last answer of its flushes, reports and claims.}
 \label{tab:s7}
 \footnotesize\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}R{1.5cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.6cm}R{1.6cm}@{}}
@@ -323,8 +366,8 @@ Programs go offline at random for 20 s, keep working, and reconcile when they re
 Outage chance a minute & Offline share, measured & Outages & Reports queued & Answered on return & Expired & Reconciliation p50, ms & Reconciliation p99, ms \\
 \midrule
 0\% & 0\% & 0.0 & 0 & 0 & 0 & -- & -- \\
-10\% & 2.9\% & 5.2 $\pm$ 3.3 & 4,709 $\pm$ 3,171 & 4,975 $\pm$ 3,166 & 0 & 11,778 $\pm$ 988 & 35,175 $\pm$ 25,099 \\
-30\% & 8.9\% & 16.0 $\pm$ 5.8 & 14,010 $\pm$ 5,093 & 15,640 $\pm$ 5,125 & 0 & 25,971 $\pm$ 22,769 & 84,732 $\pm$ 31,779 \\
+10\% & 2.9 $\pm$ 1.9\% & 5.2 $\pm$ 3.3 & 4,709 $\pm$ 3,171 & 4,975 $\pm$ 3,166 & 0 & 11,778 $\pm$ 988 & 35,175 $\pm$ 25,099 \\
+30\% & 8.9 $\pm$ 3.2\% & 16.0 $\pm$ 5.8 & 14,010 $\pm$ 5,093 & 15,640 $\pm$ 5,125 & 0 & 25,971 $\pm$ 22,769 & 84,732 $\pm$ 31,779 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -376,9 +419,9 @@ Responders claim the resources they have heard of, and claim on older news as th
 \toprule
 Claim delay, ms & Claims a second & Granted & Refused online, per 1,000 claims & Reconciling, per 1,000 claims & Claim p50, ms & Claim p99, ms & Claims mismatches \\
 \midrule
-0 & 77.7 & 5,646 $\pm$ 528 & 394.0 & 0.0 & 32.8 $\pm$ 0.7 & 142.5 $\pm$ 10.3 & 0 \\
-500 & 73.2 & 5,642 $\pm$ 653 & 348.6 & 0.0 & 32.8 $\pm$ 0.5 & 139.0 $\pm$ 12.0 & 0 \\
-2,000 & 61.0 & 4,902 $\pm$ 305 & 299.1 & 0.0 & 32.6 $\pm$ 0.9 & 139.8 $\pm$ 10.2 & 0 \\
+0 & 77.7 $\pm$ 6.5 & 5,646 $\pm$ 528 & 394.1 $\pm$ 17.8 & 0.0 & 32.8 $\pm$ 0.7 & 142.5 $\pm$ 10.3 & 0 \\
+500 & 73.2 $\pm$ 5.9 & 5,642 $\pm$ 653 & 349.5 $\pm$ 29.8 & 0.0 & 32.8 $\pm$ 0.5 & 139.0 $\pm$ 12.0 & 0 \\
+2,000 & 61.0 $\pm$ 3.8 & 4,902 $\pm$ 305 & 299.0 $\pm$ 14.7 & 0.0 & 32.6 $\pm$ 0.9 & 139.8 $\pm$ 10.2 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -419,7 +462,7 @@ Delay 2,000 ms & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
 % FILL (Noor, checked by Ahmed): reconciliation_by_release, reconciliation_by_owner (D382),
 % claim_conflicts_reconciliation_opened, claims_reconciling_at_end. Whole-run replay of every node's
 % claim_conflict reconciliation_opened and reconciliation_resolved, deduplicated by log index, in log order
-% (scratchpad recon_episodes.py, 2026-12-03); open at the end from the last claims_state.
+% (analysis/phase2_extra/recon_episodes.py, 2026-12-03); open at the end from the last claims_state.
 
 \textbf{The deliberate conflict.} The page stages it with three of its own users: one offers a single unit, one claims it online, and one claims it while the page is offline. Rehearsed on three nodes on one PC with load running: the online claim was granted, the offline claim was queued, and on return it opened a reconciliation entry instead of a silent refusal. The owner resolved it once for the challenger, which took the unit from the incumbent, and once, in a second staging, for the incumbents, which changed nothing. Each answer named the log index the resolve committed at. On the six lab PCs, with 100 users per client PC running, the page staged it twice on 3 December 2026 (Table~\ref{tab:usecases}). The first time, the offer committed at log index 44,499 and the incumbent's claim was granted with token 44,532; on return the challenger's queued claim, resent marked speculative, opened reconciliation entry 44,547, and the owner resolved it for the challenger at log index 45,429, 4.1~s after it opened, on one node's clock. The second time the owner kept the incumbents, at log index 46,845, and the unit stayed where it was.
 % Done 2026-12-03 (runs/ph2session/100/run-1, node-1 and node-3 logs). Was: FILL (Noor, checked by Ahmed): the page's staged conflict on the lab PCs (Section 8): the
@@ -513,7 +556,7 @@ The users cells stop at 5,000 users per client PC, far past what the cells' plan
 
 \begin{table}[!htb]
 \centering\small
-\caption{The stress sweeps, every step. Operations are every request the cloud answered a second; reports, their pace (the share of what the users send at the 1,000-users cell's rate per user), resends and latency come from the programs' own summaries, the p50 the median program's and the p99 the slowest program's. Node cores are the mean per node, where the run's analysis fitted one PC. A step holds when all 30 programs report, none of their reports gives up, every program's p99 stays under 1 s and the pace is at least 95\%; by Phase~1's rule, without the pace.}
+\caption{The stress sweeps, every step. Operations are every request the cloud answered a second; reports, their pace (the share of what the users send at the 1,000-users cell's rate per user), resends and latency come from the programs' own summaries, the p50 the median program's and the p99 the slowest program's. Node cores are the mean per node, where the run's analysis fitted one PC. A step holds when all 30 programs report, none of their reports gives up, every program's p99 stays under 1 s and the pace is at least 95\%, a rule of Phase~1's kind; ``peak only'' holds by the peak rule, without the pace. The pace is given to one decimal where a step is near the 95\% line; with no planning work, 8,000 users per PC answered 94.96\%. For a step of 3 runs the p50 and p99 are over all its runs' programs; the slowest program's p99 per run, as a mean with its 95\% interval, was 250 $\pm$ 85~ms at 1,500 users per PC, 308 $\pm$ 124 at 1,750, 761 $\pm$ 2,020 at 1,850, 1,724 $\pm$ 33 at 2,000 and 2,855 $\pm$ 1,736 at 2,500 with the cells' pool, and 298 $\pm$ 22 at 4,500 and 796 $\pm$ 927 at 5,000 with Phase~1's pool.}
 \label{tab:stress}
 \scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrR{1.45cm}R{1.3cm}R{0.95cm}R{1.15cm}rrrR{1.0cm}l@{}}
@@ -529,29 +572,29 @@ Users per PC & Runs & Operations a second & Reports a second & Pace & Resent & p
 2,500 & 3 & 7,187 $\pm$ 903 & 2,873 $\pm$ 155 & 86 $\pm$ 5\% & 5.20 $\pm$ 2.55\% & 136 & 3,662 & 0 & 4.1 $\pm$ 1.4 & Falls \\
 \midrule
 \multicolumn{11}{@{}l}{\textit{Phase~1's pool, 20 threads}} \\
-3,000 & 1 & 8,925 & 3,803 & 95\% & 0.01\% & 115 & 331 & 0 & 8.4 & Holds \\
+3,000 & 1 & 8,925 & 3,803 & 95.1\% & 0.01\% & 115 & 331 & 0 & 8.4 & Holds \\
 4,000 & 1 & 12,566 & 5,230 & 98\% & 0.03\% & 120 & 276 & 0 & 10.5 & Holds \\
-4,000, 5 min & 1 & 10,651 & 4,956 & 93\% & 0.01\% & 139 & 706 & 0 & 12.6 & Holds by Phase~1's rule \\
+4,000, 5 min & 1 & 10,651 & 4,956 & 93.0\% & 0.01\% & 139 & 706 & 0 & 12.6 & Peak only \\
 4,500 & 3 & 13,961 $\pm$ 500 & 5,851 $\pm$ 16 & 98 $\pm$ 0\% & 0.09 $\pm$ 0.06\% & 125 & 306 & 0 & 12.0 $\pm$ 0.9 & Holds \\
-4,500, 5 min & 1 & 12,708 & 5,680 & 95\% & 0.05\% & 143 & 616 & 0 & -- & Holds by Phase~1's rule \\
+4,500, 5 min & 1 & 12,708 & 5,680 & 94.7\% & 0.05\% & 143 & 616 & 0 & -- & Peak only \\
 5,000 & 3 & 14,932 $\pm$ 723 & 6,220 $\pm$ 214 & 93 $\pm$ 3\% & 0.08 $\pm$ 0.02\% & 166 & 1,221 & 0 & 13.6 $\pm$ 0.4 & Falls \\
 7,000 & 1 & 14,681 & 5,149 & 55\% & 8.14\% & 1,264 & 3,741 & 0 & 11.1 & Falls \\
 \midrule
 \multicolumn{11}{@{}l}{\textit{Phase~1's stress settings}} \\
-5,000 & 1 & 15,171 & 6,386 & 96\% & 0.01\% & 168 & 384 & 0 & 11.6 & Holds \\
-6,000 & 1 & 18,058 & 7,581 & 95\% & 0.01\% & 185 & 423 & 0 & 13.6 & Holds by Phase~1's rule \\
-6,500 & 1 & 19,554 & 8,204 & 95\% & 0.00\% & 189 & 397 & 0 & 14.6 & Holds by Phase~1's rule \\
-7,000 & 1 & 21,581 & 8,810 & 94\% & 0.02\% & 194 & 408 & 0 & 12.2 & Holds by Phase~1's rule \\
+5,000 & 1 & 15,171 & 6,386 & 95.8\% & 0.01\% & 168 & 384 & 0 & 11.6 & Holds \\
+6,000 & 1 & 18,058 & 7,581 & 94.8\% & 0.01\% & 185 & 423 & 0 & 13.6 & Peak only \\
+6,500 & 1 & 19,554 & 8,204 & 94.7\% & 0.00\% & 189 & 397 & 0 & 14.6 & Peak only \\
+7,000 & 1 & 21,581 & 8,810 & 94.5\% & 0.02\% & 194 & 408 & 0 & 12.2 & Peak only \\
 7,000, 5 min & 1 & 15,538 & 6,591 & 71\% & 5.17\% & 181 & 24,285 & 3,579 & -- & Falls \\
-8,500 & 1 & 25,825 & 10,278 & 91\% & 0.07\% & 246 & 755 & 0 & 15.0 & Holds by Phase~1's rule \\
-9,000 & 1 & 26,165 & 10,619 & 89\% & 0.04\% & 298 & 867 & 0 & 18.2 & Holds by Phase~1's rule \\
-10,500 on 2 PCs, 5 min & 1 & 21,294 & 8,919 & 96\% & 0.01\% & 181 & 362 & 0 & -- & Holds \\
+8,500 & 1 & 25,825 & 10,278 & 90.7\% & 0.07\% & 246 & 755 & 0 & 15.0 & Peak only \\
+9,000 & 1 & 26,165 & 10,619 & 88.5\% & 0.04\% & 298 & 867 & 0 & 18.2 & Peak only \\
+10,500 on 2 PCs, 5 min & 1 & 21,294 & 8,919 & 95.6\% & 0.01\% & 181 & 362 & 0 & -- & Holds \\
 11,000 & 1 & 26,879 & 9,415 & 64\% & 0.21\% & 1,109 & 1,445 & 0 & 15.3 & Falls \\
 13,000 & 1 & 29,600 & 9,135 & 53\% & 11.25\% & 1,471 & 7,277 & 4 & -- & Falls \\
 \midrule
 \multicolumn{11}{@{}l}{\textit{The same, no planning work}} \\
-6,000 & 1 & 18,317 & 7,729 & 97\% & 0.01\% & 152 & 359 & 0 & -- & Holds \\
-8,000 & 1 & 25,165 & 10,124 & 95\% & 0.08\% & 178 & 457 & 0 & 4.0 & Holds by Phase~1's rule \\
+6,000 & 1 & 18,317 & 7,729 & 96.7\% & 0.01\% & 152 & 359 & 0 & -- & Holds \\
+8,000 & 1 & 25,165 & 10,124 & 95.0\% & 0.08\% & 178 & 457 & 0 & 4.0 & Peak only \\
 8,500 & 1 & 1,053 & 584 & 5\% & 78.97\% & 12,097 & 31,020 & 32,475 & 8.1 & Falls \\
 9,000 & 1 & 3,062 & 2,017 & 17\% & 23.62\% & 45 & 29,467 & 22,349 & 8.4 & Falls \\
 10,000 & 1 & 1,312 & 600 & 5\% & 57.48\% & 7,294 & 30,316 & 61,784 & 7.8 & Falls \\
@@ -567,11 +610,13 @@ Users per PC & Runs & Operations a second & Reports a second & Pace & Resent & p
 \label{fig:stress}
 \end{figure}
 
-\textbf{With Phase~1's stress settings, Phase 2 answers about 26,000 operations a second.} At 9,000 users per client PC, 27,000 users in all, the cloud answered 26,165 operations a second, 10,619 of them reports, with the slowest program's p99 at 867 ms and no report given up. At 7,000 users per PC it answered 21,581 operations a second with a p99 of 408 ms. Past 9,000 the reports answered fall: at 11,000 users per PC the median report took 1.1 s, and at 13,000 users some gave up. With no planning work at all, Phase~2 holds 8,000 users per PC, 25,165 operations a second, and from 8,500 it collapses: the nodes' links to each other break under the load, every node falls back to answering alone, and most reports give up after their last resend. That is the collapse Phase~1 also met on the lab network above 20,000 reports a second. Counted in operations, Phase~2 with the planning work on answers about twice what Phase~1 held with it, 12,000 reports a second, and without it about five sixths of Phase~1's 30,000; a report was Phase~1's only operation, so its reports a second are its operations a second. Counted in reports alone, Phase~2 answers 10,619 a second at the peak against Phase~1's 12,000, while also carrying the directory's and the claims' work. About two in five of Phase~2's operations are reports; the rest are the directory's and the claims' work, which Phase~1 did not have.
+\textbf{With Phase~1's stress settings, Phase~2 keeps pace up to 15,171 operations a second and peaks at 26,165.} By the stricter rule, the one of Phase~1's kind, Phase~1's stress settings hold 5,000 users per client PC: 15,171 operations a second, 6,386 of them reports, with the slowest program's p99 at 384~ms and no report given up. From 6,000 the answers fall just behind the users' pace, to 94.8\%, while every report is still answered: in a closed loop each user waits for its answer, so slower answers mean fewer reports sent. The answers went on rising up to 9,000 users per PC, 27,000 in all, where the cloud answered 26,165 operations a second, 10,619 of them reports, with the slowest program's p99 at 867~ms and no report given up, but at 88.5\% of the users' pace, which Phase~1's rule would not count as held. Past 9,000 the reports answered fall: at 11,000 users per PC the median report took 1.1~s, and at 13,000 some gave up. With no planning work, Phase~2 keeps pace at 6,000 users per PC, 18,317 operations a second, peaks at 8,000 with 25,165 operations a second at 94.96\% of the pace, and from 8,500 it collapses: the nodes' links to each other break under the load, every node falls back to answering alone, and most reports give up after their last resend. That is the collapse Phase~1 also met on the lab network above 20,000 reports a second. Each of these steps is a single run.
 
-\textbf{Two rules for when a step holds.} The stricter rule asks that the answers keep pace with the users, within 5\% of the 1,000-users cell's rate per user. In a closed loop every user waits for its answer, so any rise in latency slows every user and lowers the rate. By that rule, Phase~1's stress settings hold 6,000 users per PC, 18,058 operations a second, and the steps above fall short by a few percent. Phase~1's own stress test raised the load until the answers stopped rising, with no report given up; by that rule they hold up to 9,000, the peak. Table~\ref{tab:stress} gives both verdicts for every step.
+\textbf{Set beside Phase~1, like for like.} Phase~1 held 12,000 reports a second with the planning work on and 30,000 without, by its rule and in 5 runs of 5, and a report was its only operation, so its reports a second are its operations a second. By the rule of the same kind, Phase~2 holds 6,386 reports a second with the planning work on, about half of Phase~1's 12,000, and 15,171 operations in all, about a quarter more; with no planning work, 7,729 reports and 18,317 operations, about three fifths of Phase~1's 30,000. Phase~2 answers fewer reports because about three operations in five are now the directory's and the claims' work, which share the same nodes, and because a closed loop sends less as answers slow, where Phase~1's open loop kept sending. The comparison has three limits. Phase~2's operations include reads, the discoveries and renewals, that need no planning; its loop is closed where Phase~1's was open; and its edges are single runs where Phase~1's held 5 of 5. The peak, 26,165 operations a second, is the most Phase~2 answered with every report answered, not a rate it kept pace with.
 
-\textbf{With the cells' own settings, the planners fall first.} Each node plans with 4 threads and a plan takes about 3.9 ms, so three nodes plan at most about 3,100 reports a second; the users cell at 5,000 per PC answers 3,149. A queue forms well before that. At 1,750 users per PC, about 2,300 reports and 5,500 operations a second, Phase~2 holds in all three runs and for 5 minutes. From 1,850 the planners' 64 waiting places begin to fill: the nodes refused plans, each one answered only when the client sent the report again, and a program's p99 crossed 1 s in one run of three. The nodes were using about 3 of their 24 cores: the cloud had room to spare, its planners did not. With Phase~1's 20 planner threads but the cells' timers, Phase~2 holds 4,500 users per PC, about 14,000 operations a second, and falls from 5,000.
+\textbf{Two rules for when a step holds.} The stricter rule asks that the answers keep pace with the users, within 5\% of the 1,000-users cell's rate per user, as Phase~1 asked that 99\% of its offered rate be answered. In a closed loop every user waits for its answer, so any rise in latency slows every user and lowers the rate. By that rule, Phase~1's stress settings hold 5,000 users per PC, 15,171 operations a second, and the steps from 6,000 fall short of the pace by 5 to 12\%. The peak rule leaves out the pace and asks only that every report be answered with every program's p99 under 1~s; by it they hold up to 9,000, the peak. Table~\ref{tab:stress} gives both verdicts for every step.
+
+\textbf{With the cells' own settings, the planners fall first.} Each node plans with 4 threads and a plan takes about 3.9 ms, so three nodes plan at most about 3,100 reports a second; the users cell at 5,000 per PC answers 3,149. A queue forms well before that. At 1,750 users per PC, about 2,300 reports and 5,500 operations a second, Phase~2 holds in all three runs and for 5 minutes. The planners' 64 waiting places already filled now and then: a node refused a plan when they were full, 47 to 1,313 times a run at 1,500 users per PC and 1,134 to 4,635 at 1,750, out of about 300,000 reports, and each such report was answered by another node's plan or when the client sent it again, with no report given up. From 1,850 the refusals grow, 3,297 to 7,544 a run, then 10,225 to 14,227 at 2,000 and over 100,000 at 2,500, and a program's p99 crossed 1 s in one run of three at 1,850. The nodes were using about 3 of their 24 cores: the cloud had room to spare, its planners did not. With Phase~1's 20 planner threads but the cells' timers, Phase~2 holds 4,500 users per PC, about 14,000 operations a second, and falls from 5,000. At 3,000 one node's queue, node 2's, filled once to its 4,096 places and it refused 61,933 plans, every one answered by another node's plan or on a resend, and the step still kept pace.
 
 \textbf{The 150 ms timer, the lab Wi-Fi and a node that falls behind.} The cells drop a silent member from the rounds after 3 missed heartbeats, 150 ms. On the lab, nodes 1 and 3, both on Wi-Fi, were dropped and came back about every 10 s at every load, and every 10-second spell with a p99 near 1.7 s in Figure~\ref{fig:holds} falls where a node was dropped or came back, though not every drop made one. Below the limit this costs only the tail. At the limit a node that falls further behind starts again from the log, and the other two carry the load meanwhile: that is how both 5-minute holds with the cells' timers fell, at 4,500 users per PC after 4 minutes and at 4,000 within the first 10 seconds, though no report gave up in either. With Phase~1's 1 s timer and the planning work on, no node was dropped at all, up to 13,000 users per PC.
 
@@ -588,7 +633,7 @@ Users per PC & Runs & Operations a second & Reports a second & Pace & Resent & p
 
 \begin{table}[!htb]
 \centering\small
-\caption{What ran out at each sweep's edge: the last step that held and the first that fell. Node cores and network are means per node PC, the queue is the highest number of plans waiting on any node, drops are datagrams the nodes' sockets dropped in the run, and the loss is the share of requests whose first copy no node read. Means of the runs of each step, with 95\% intervals where a step has 3 runs.}
+\caption{What ran out at each sweep's edge: the last step that held and the first that fell. Node cores and network are means per node PC, the queue is the highest number of plans waiting on any node, drops are datagrams the nodes' sockets dropped in the run, and the loss is the share of requests whose first copy no node read. Means of the runs of each step, with 95\% intervals where a step has 3 runs. For Phase~1's settings and with no planning work the edges are the peak rule's; by the pace rule they are 5,000 and 6,000 users per PC with Phase~1's settings, and 6,000 and 8,000 with no planning work.}
 \label{tab:edges}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrR{1.5cm}R{1.4cm}R{1.3cm}R{1.3cm}R{1.4cm}@{}}
@@ -662,11 +707,12 @@ Users per PC & Runs & Bid rounds a second & Window, ms & Node 1, \% & Node 2, \%
 \end{table}
 % bid_rounds over measured_s, bid_window_mean_ms, share_node_1..3, fairness_jain, msgs_bid_per_req, msgs_all_per_req.
 
-\textbf{Which node is elected changes with the load.} Every report starts one bid round, so the election runs as often as reports arrive, 1,335 times a second at 1,000 users per PC, and each lasts its 20 ms window. At light load every node's expected wait is near zero, and node 1, one of the two on the lab Wi-Fi, wins little: 4\% of the reports at 100 users per PC and 12\% at 1,000. As the other two fill up, their expected wait grows and node 1's bids win more, and from 5,000 users per PC the three nodes share the work evenly, a fairness of 1.00. That is the spec's first scenario with Phase~2 running: different peers are elected as the load changes. Bids travel together, so the bid messages per report fall as the load grows, from 2.4 at 100 users per PC to 0.04 at 9,000.
+\textbf{Which node is elected changes with the load.} Every report starts one bid round, so the election runs as often as reports arrive, 1,335 times a second at 1,000 users per PC, and each lasts its 20 ms window. A node's bid is its expected wait, which it works out from its own queue and its own measured time per plan. Node~1 plans more slowly than the other two, though all three have the same processor: its own measure was 6.5~ms a plan at 1,000 users per PC against 2.7~ms on nodes 2 and 3, and 8.6~ms at 100 users per PC. So at light load, with no queues, node~1's bids are the highest and it wins little: 4\% of the reports at 100 users per PC and 12\% at 1,000. As the other two fill up, their expected wait grows and node~1's bids win more. That is the spec's first scenario with Phase~2 running: different peers are elected as the load changes, by what each node measures of itself. From 5,000 users per PC the three shares are even, a fairness of 1.00, but that is the planners all being full rather than the bid choosing: every node's 64 waiting places were taken, about 800,000 plans a run were refused, and 37\% of reports were sent more than once. Bids travel together, so the bid messages per report fall as the load grows, from 2.4 at 100 users per PC to 0.04 at 9,000.
+
 
 \begin{table}[!htb]
 \centering\small
-\caption{Server failure with Phase~2 on: one node silenced for 20 s a third of the way in, 5 runs per load, and the spec's elected faults, 3 runs of 5 minutes. Detection is how long the other two waited before going on without the silent node; recovery runs from its return to its being a full member again, each on one node's clock. Mismatches are of the state, the directory and the claims at the same log index.}
+\caption{Server failure with Phase~2 on: one node silenced for 20 s a third of the way in, 5 runs per load, and the spec's elected faults, 3 runs of 5 minutes. Detected is the mean of every suspicion the nodes logged in the run, each the time a node had heard nothing from a peer when it went on without it, Wi-Fi drops included; counting only each other node's first suspicion of the silenced node gives about the same, 176 to 187~ms at the cells' timers (Table~\ref{tab:interrupted}). Recovery runs from the node's return to its being a full member again, each on one node's clock. Mismatches compare the nodes' state checkpoints at the same log index, 326 to 948 a run in the scripted cells and 1,739 to 1,769 in the elected-fault runs, none differing; their digest covers the incidents, the directory and the claims together. The claims' own digest, logged less often, met at the same index only 3 to 5 times a run, also never differing.}
 \label{tab:faultload}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrR{1.3cm}R{1.1cm}R{1.05cm}R{1.05cm}R{1.05cm}R{1.2cm}R{1.05cm}rr@{}}
@@ -686,20 +732,181 @@ Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 
 % recovery_mean_ms, rejoins_digest_confirmed of rejoins, gave_up, digest_mismatches + directory_ + claims_; operations from
 % analyze.operations_metrics. Elected faults: 11, 11 and 12 silenced_events; 33 rejoins in the runs, 32 confirmed.
 
-\textbf{A failure at three loads.} One node is silenced for 20 s a third of the way into each run. At every load the other two went on without it in about 175 ms, and no report gave up. At 100 and 1,000 users per PC the reports kept their latency through the failure, and their p99 was lower while the node was away than before. The node silenced was node 1, on the Wi-Fi. In the 40~s before the silence, the 150~ms timer dropped and readmitted the Wi-Fi nodes 4 to 7 times in each of the 1,000-users runs checked; while node 1 was away, no other node was dropped at all, so the rounds ran without those stalls. At 1,750, the top of what the cells' planners carry, two of the first three runs saw a p99 of about 1.7 s while the node was away, and the answers a second held at their level before it. Recovery, from the node's return until it was a full member again with its digest confirmed, grows with the load it has to catch up on: 80 ms at 100 users per PC, 658 ms at 1,000 and about 1,250 ms at 1,750. The nodes' state, directory and claims never differed at the same point of the log.
+\textbf{A failure at three loads.} One node is silenced for 20 s a third of the way into each run. At every load the other two went on without it in about 175 ms, and no report gave up. At 100 and 1,000 users per PC the reports kept their latency through the failure: their p99 while the node was away was no higher than before, and at 1,000 users per PC it was lower, 153 against 232~ms, beyond the two intervals. The node silenced was node 1, on the Wi-Fi. In the 40~s before the silence, the 150~ms timer dropped and readmitted the Wi-Fi nodes 4 to 7 times in each of the 1,000-users runs checked; while node 1 was away, no other node was dropped at all, so the rounds ran without those stalls. At 1,750, the top of what the cells' planners carry, two of the first three runs saw a p99 of about 1.7 s while the node was away, and the answers a second held at their level before it. Recovery, from the node's return until it was a full member again with its digest confirmed, grows with the load it has to catch up on: 80 ms at 100 users per PC, 658 ms at 1,000 and about 1,250 ms at 1,750. The nodes' state, directory and claims never differed at the same point of the log.
 
 \textbf{A failure at stress load.} The same 20~s silence of node 1 was run 3 times at 6,000 users per client PC with Phase~1's stress settings, about 14,000 operations a second, on 3 December. The other two went on without node 1 in 1.03~s, Phase~1's 1~s timer, rather than the cells' 150~ms. On client PCs 1 and 3 the reports answered a second did not fall while it was away, about 5,050 before and 5,100 during, and their p99 rose from 0.40~s to 0.95~s, then came back to 0.46~s. Node 1 was a full member again 4.0~s after it returned, catching up on the log it had missed at that rate; its digest then matched the others' at every one of the 450 checkpoints after it in the first run, and no digest differed in any run. Client PC~2's programs, over its Wi-Fi route, which was slow again that afternoon, gave up 291 to 542 reports a run, and client PCs 1 and 3 none.
 % runs/ph2tfault/6000/run-1..3 (a copy of ph2tuned-6000 with victim=leader silence_ms=20000, not kept in experiments/):
-% scratchpad tfault_read.py (analyze.fault_metrics' definitions; p99 over client PCs 1 and 3), phase2_ops.py (13,802,
+% analysis/phase2_extra/tfault_read.py (analyze.fault_metrics' definitions; p99 over client PCs 1 and 3), phase2_ops.py (13,802,
 % 14,062, 14,139 ops/s), client_gave_up over whole runs (client PC 2: 542, 291, 405; PCs 1 and 3: 0), phase2_requests (0 unaccounted).
 
-\textbf{The spec's fault model.} With the fault election on, the nodes elected one of themselves to go silent for 1 to 20 s every 20 to 30 s, 11 or 12 times in each 5-minute run, 34 in all, while 3,000 users ran the whole lifecycle. Each silent node was left behind in about 174 ms and was a full member again about 330 ms after it returned. 32 of the 33 returns within the runs were confirmed by digest; the other came a second before its run ended, and the last fault of the third run outlasted it. No report gave up, the reports answered a second stayed at 1,278 against 1,333 with no faults, and the state, directory and claims never differed.
+\textbf{The spec's fault model.} With the fault election on, the nodes elected one of themselves to go silent for 1 to 20 s, 20 to 30 s after the last silence ended, so 23 to 44 s apart, 11 or 12 times in each 5-minute run, 34 in all, while 3,000 users ran the whole lifecycle; 31 of them fell while the users ran, and the last of each run after they had stopped. Each silent node was left behind in about 174 ms and was a full member again about 330 ms after it returned. 32 of the 33 returns within the runs were confirmed by digest; the other came a second before its run ended, and the last fault of the third run outlasted it. No report gave up, and the state, directory and claims never differed. The reports answered a second fell 4\%, to 1,278 from 1,333 with no faults, beyond the two intervals; these runs fell in the evening, when client PC~2's path was slow, so the drop cannot be put on the faults alone.
 
-\textbf{Load imbalance.} With node 1's planning work made five times the others', the bid moved its share of the reports from 12.4\% to 4.7\%, and nodes 2 and 3 took the rest, 50.7\% and 44.6\%. As in Phase~1, no setting told the nodes which was slow: the expected-wait score saw it in node 1's own service time. Node 1 already won the least without the skew, as in every Phase~2 cell, since it bids over the lab Wi-Fi. No report gave up, and the p99 rose from 210 to 360 ms.
+\textbf{Who finished the requests a failure interrupted.} A request is interrupted when the node that goes silent had won its bid round in the 5~s before, and no node had answered it by then. Table~\ref{tab:interrupted} follows each such request by its ID to its client. In every cell, not one was answered by the silent node: every answer came from one of the other two. About half the time the silent node's plan was already in the log, and a survivor answered with it; the rest a survivor planned again, after taking the report over from the silent winner. Clients sent about a third of them again before the answer came, and none gave up, except at the stress load, where 4 of 403 gave up, all on client PC~2's Wi-Fi route. The scripted cells silence node~1, which wins the fewest reports at up to 1,750 users per PC, so they interrupt few requests; the elected faults silence any node, and interrupted 1,329 requests over the 31 faults that fell while the users ran.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The requests each failure interrupted, and who answered them, from every fault run. Answered by the others: the client's answer came from a node that was not silent. Its plan carried: the answer carried the silent node's own plan, already in the log. Planned again: a survivor planned the report after taking it over. Replayed: the log entries the node applied on return, the fewest and the most. Work before current: bids, plans, replies and takeovers by the returning node before it was current.}
+\label{tab:interrupted}
+\footnotesize\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}P{2.6cm}rrrR{1.15cm}R{1.15cm}R{0.85cm}R{0.85cm}R{0.85cm}R{0.85cm}rR{1.35cm}R{0.9cm}@{}}
+\toprule
+Users per PC, fault & Runs & Faults & Elected & Interrupted & Answered by the others & By the silent node & Its plan carried & Planned again & Resent & Gave up & Replayed & Work before current \\
+\midrule
+100, node 1 silenced 20 s & 5 & 5 & 0 & 2 & 2 & 0 & 0 & 2 & 0 & 0 & 3,924 to 4,028 & 0 \\
+1,000, node 1 silenced 20 s & 5 & 5 & 0 & 65 & 65 & 0 & 36 & 29 & 24 & 0 & 7,853 to 8,128 & 0 \\
+1,750, node 1 silenced 20 s & 5 & 5 & 0 & 337 & 337 & 0 & 164 & 173 & 99 & 0 & 6,691 to 8,185 & 0 \\
+1,000, elected faults & 3 & 34 & 34 & 1,329 & 1,329 & 0 & 651 & 678 & 363 & 0 & 649 to 7,591 & 0 \\
+6,000, Phase~1's settings, node 1 silenced 20 s & 3 & 3 & 0 & 403 & 399 & 0 & 373 & 26 & 378 & 4 & 6,561 to 6,889 & 0 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\raggedright\footnotesize Each other node's first suspicion of the silenced node came after 187, 179, 177 and 176~ms in the first four rows, and 1,031~ms with Phase~1's 1~s timer. Every returning node was current again, but the last elected fault of the third run, which outlasted its run.
+\end{table}
+% D529. analysis/phase2_failover.py over runs/ph2fault/{100,1000,1750}/run-1..5, ph2random/1000/run-1..3,
+% ph2tfault/6000/run-1..3 -> analysis/out/phase2-failover/*.json (analysis/phase2_extra/failover_tables.py for the rows).
+
+\textbf{The 34 elected faults, one by one.} Table~\ref{tab:faultfaults} gives every fault the nodes elected. In every round all three nodes logged the same three tickets, and the node with the highest went silent, for a length drawn between 1 and 20~s: 1.6 to 19.8~s in these runs. Each was suspected by both others, after 160 to 195~ms. No returning node bid, planned, replied or took over before it was current, in any of the 33 returns.
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}R{0.6cm}R{0.8cm}R{0.7cm}R{0.9cm}R{1.1cm}R{1.3cm}R{1.4cm}R{0.9cm}R{0.9cm}R{1.1cm}R{1.2cm}R{1.3cm}@{}}
+\caption{Every elected fault of the three 5-minute runs at 1,000 users per client PC, in order. Silent: how long the node was out. Detected: the mean of the two other nodes' first suspicion of it. Recovery: from its return to its being current, on its own clock.}\label{tab:faultfaults}\\
+\toprule
+Run & Round & Node & Silent, s & Detected, ms & Interrupted & Answered by the others & Resent & Gave up & Replayed & Recovery, ms & Work before current \\
+\midrule
+\endfirsthead
+\toprule
+Run & Round & Node & Silent, s & Detected, ms & Interrupted & Answered by the others & Resent & Gave up & Replayed & Recovery, ms & Work before current \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 & 1 & 2 & 18.3 & 166 & 36 & 36 & 12 & 0 & 7,337 & 323 & 0 \\
+1 & 2 & 3 & 4.6 & 166 & 49 & 49 & 14 & 0 & 2,029 & 638 & 0 \\
+1 & 3 & 3 & 5.4 & 195 & 94 & 94 & 12 & 0 & 2,170 & 479 & 0 \\
+1 & 4 & 1 & 19.1 & 172 & 19 & 19 & 8 & 0 & 7,591 & 598 & 0 \\
+1 & 5 & 2 & 18.7 & 164 & 34 & 34 & 20 & 0 & 7,493 & 337 & 0 \\
+1 & 6 & 2 & 8.5 & 171 & 20 & 20 & 7 & 0 & 3,371 & 184 & 0 \\
+1 & 7 & 3 & 5.9 & 160 & 21 & 21 & 4 & 0 & 2,376 & 291 & 0 \\
+1 & 8 & 2 & 6.3 & 173 & 129 & 129 & 49 & 0 & 2,644 & 243 & 0 \\
+1 & 9 & 1 & 10.0 & 172 & 34 & 34 & 7 & 0 & 4,063 & 319 & 0 \\
+1 & 10 & 2 & 7.0 & 178 & 18 & 18 & 7 & 0 & 2,766 & 155 & 0 \\
+1 & 11 & 3 & 5.5 & 182 & 0 & 0 & 0 & 0 & 1,427 & 52 & 0 \\
+2 & 1 & 1 & 13.0 & 190 & 11 & 11 & 4 & 0 & 5,103 & 475 & 0 \\
+2 & 2 & 1 & 17.0 & 176 & 28 & 28 & 2 & 0 & 6,464 & 546 & 0 \\
+2 & 3 & 1 & 8.7 & 183 & 24 & 24 & 16 & 0 & 3,352 & 276 & 0 \\
+2 & 4 & 3 & 16.0 & 180 & 48 & 48 & 11 & 0 & 6,462 & 627 & 0 \\
+2 & 5 & 1 & 5.9 & 185 & 28 & 28 & 10 & 0 & 2,418 & 206 & 0 \\
+2 & 6 & 3 & 5.7 & 162 & 113 & 113 & 7 & 0 & 2,401 & 352 & 0 \\
+2 & 7 & 1 & 12.4 & 184 & 53 & 53 & 10 & 0 & 4,964 & 435 & 0 \\
+2 & 8 & 2 & 5.6 & 176 & 91 & 91 & 19 & 0 & 2,278 & 148 & 0 \\
+2 & 9 & 3 & 7.9 & 168 & 26 & 26 & 3 & 0 & 3,345 & 868 & 0 \\
+2 & 10 & 2 & 4.8 & 170 & 23 & 23 & 10 & 0 & 1,678 & 77 & 0 \\
+2 & 11 & 1 & 5.9 & 178 & 0 & 0 & 0 & 0 & 1,062 & 35 & 0 \\
+3 & 1 & 3 & 6.0 & 186 & 17 & 17 & 1 & 0 & 2,394 & 228 & 0 \\
+3 & 2 & 1 & 6.5 & 188 & 48 & 48 & 24 & 0 & 2,649 & 195 & 0 \\
+3 & 3 & 2 & 5.2 & 189 & 10 & 10 & 0 & 0 & 2,091 & 151 & 0 \\
+3 & 4 & 3 & 1.6 & 190 & 11 & 11 & 5 & 0 & 649 & 186 & 0 \\
+3 & 5 & 1 & 9.7 & 163 & 21 & 21 & 9 & 0 & 3,880 & 275 & 0 \\
+3 & 6 & 2 & 17.0 & 163 & 56 & 56 & 19 & 0 & 6,620 & 302 & 0 \\
+3 & 7 & 2 & 10.5 & 164 & 22 & 22 & 4 & 0 & 4,059 & 200 & 0 \\
+3 & 8 & 2 & 5.4 & 161 & 71 & 71 & 30 & 0 & 2,145 & 134 & 0 \\
+3 & 9 & 3 & 2.5 & 188 & 36 & 36 & 17 & 0 & 1,050 & 301 & 0 \\
+3 & 10 & 3 & 8.9 & 176 & 43 & 43 & 10 & 0 & 3,714 & 655 & 0 \\
+3 & 11 & 3 & 6.5 & 173 & 95 & 95 & 12 & 0 & 2,761 & 554 & 0 \\
+3 & 12 & 2 & 19.8 & 193 & 0 & 0 & 0 & 0 & -- & -- & 0 \\
+\end{longtable}}
+% fault_election (round, tickets, victim, ms) checked equal on all three nodes for all 34 rounds, and victim = highest ticket.
+% Round 12 of run 3 outlasted the run: no return. The last round of each run fell after the load stopped: 0 interrupted.
+
+\textbf{What a returning node replays, and when it serves again.} A returning node is sent no snapshot: in all 106 runs analysed in full, the nodes sent none. It reads its own saved log, then asks the others for the entries it missed and applies them in order. How many depends on how long it was out and how busy the log was: 649 to 7,591 entries for the elected faults, about 4,000 for a 20~s silence at 100 users per PC and about 8,000 at 1,000 and 1,750, and 6,561 to 6,889 at 6,000 users per PC with Phase~1's settings. Recovery does not follow the count alone. Node~3 on the Wi-Fi took 638~ms for 2,029 entries, and node~2 on cable 323~ms for 7,337, so the link sets the pace as much as the work. A node serves only once it is current, and the logs show it: across the 51 returns of the fault runs, no returning node sent a bid, planned, replied to a client or took a report over between its return and the moment it was current, and at that moment its applied index was at or past the highest index any other member had reported, every time.
+% messages.raft_snapshot = 0 (msgs_raft_snapshot_per_req 0.0 in all 106 cached runs); rejoined.applied - rejoin_started.applied;
+% served_before_current and caught_up from phase2_failover.py.
+
+\textbf{Load imbalance.} With node 1's planning work made five times the others', the bid moved its share of the reports from 12.4\% to 4.7\%, and nodes 2 and 3 took the rest, 50.7\% and 44.6\%. As in Phase~1, no setting told the nodes which was slow: the expected-wait score saw it in node 1's own service time. Node~1 already won the least without the skew, as in every Phase~2 cell, since its own planning was already the slowest; with the skew its own measure rose to about 14~ms a plan, against 2.7~ms on the other two, and its bids carried that. No report gave up, and the p99 rose from 210 to 360 ms; these runs too fell in the evening of client PC~2's slow path, which raised the p99 of every cell run then, so not all of the rise is the slowed node's.
 
 Client PC~2's slower path from 18:00 on (Section~\ref{sec:stress}) fell on the last two runs of the 1,750-users failure, the elected faults and the imbalance: its programs answered 8 to 22\% fewer reports than the other two PCs' and sent more again. The cloud's figures above, its detection, recovery, shares and digests, are its own and did not change with it.
 % D456. Figures from phase2_stream with P2_DROP of the clients' peer-to-peer lines for ph2fault-1750, ph2skew and ph2random
 % (their P2P figures are the users cells'); ph2fault-100 in full. ph2fault-1000 is the final series' cell.
+
+\subsection{Races in the election, and its score compared}
+\label{sec:races}
+
+A bid round is not an agreement protocol. Each node closes its own round when its window ends, 20~ms in the cells, with the bids it has heard by then, and names the lowest as the winner. A bid waits up to 10~ms to go out together with others, so a bid from a node on the lab Wi-Fi can arrive after a round has closed. Three things can then go wrong, and the design answers each:
+\begin{itemize}
+  \item \textbf{A missing bid.} The node decides without it. If the missing bid was not the lowest, nothing changes: the trace in Section~\ref{sec:trace} is such a round.
+  \item \textbf{A split round.} A node that missed a lower bid names itself, while the node that made that bid names itself too. Both plan, both propose, and the shared log orders the two results: the first commit wins on every node, and the second is answered \emph{duplicate} with the first one's result. Any answer the client gets carries the first result, and only one responder is held. The cost is the second plan's planner time.
+  \item \textbf{A winner nobody hears from.} The nodes that lost stand by. If the winner is suspected, or nothing is committed within three times its bid, at least 1.5~s, the next in the round's order takes the report over.
+\end{itemize}
+Table~\ref{tab:races} counts each from the nodes' logs, over whole runs. A split round is one where two or more nodes logged that they won; a report planned twice is one whose second commit was answered \emph{duplicate}.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Races in the bid rounds, from every node's log, means of the runs with 95\% intervals. Bids seen: the share of the nodes' round closings that had heard all three bids, two or only their own. Split: rounds in which two or more nodes believed they won. Differ: rounds in which the nodes named different winners. Planned twice: second commits answered as duplicates, per report committed. Takeovers a run, by suspicion of the winner and by the backstop.}
+\label{tab:races}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}P{2.3cm}rR{1.0cm}R{1.1cm}R{1.1cm}R{0.95cm}R{1.1cm}R{1.1cm}R{1.1cm}R{0.95cm}R{1.25cm}@{}}
+\toprule
+Users per PC & Runs & Window, ms & All 3 bids, \% & 2 bids, \% & Own only, \% & Split, \% & Differ, \% & Planned twice, \% & Takeover, suspected & Takeover, backstop \\
+\midrule
+100 & 5 & 20.9 $\pm$ 0.0 & 76.3 $\pm$ 1.4 & 21.1 $\pm$ 1.1 & 2.6 $\pm$ 0.4 & 12.8 $\pm$ 0.8 & 15.4 $\pm$ 1.0 & 12.7 $\pm$ 1.0 & 0 $\pm$ 1 & 2 $\pm$ 4 \\
+1,000 & 5 & 20.9 $\pm$ 0.0 & 58.3 $\pm$ 0.8 & 34.1 $\pm$ 0.5 & 7.6 $\pm$ 0.4 & 28.5 $\pm$ 0.7 & 32.2 $\pm$ 0.8 & 27.9 $\pm$ 0.7 & 44 $\pm$ 20 & 178 $\pm$ 74 \\
+5,000 & 5 & 21.0 $\pm$ 0.0 & 44.6 $\pm$ 1.4 & 42.9 $\pm$ 0.8 & 12.6 $\pm$ 0.8 & 49.8 $\pm$ 1.8 & 53.5 $\pm$ 1.7 & 18.3 $\pm$ 0.6 & 6,572 $\pm$ 2,408 & 427,840 $\pm$ 8,182 \\
+1,000, node 1 slowed & 5 & 20.9 $\pm$ 0.0 & 47.8 $\pm$ 0.8 & 44.2 $\pm$ 0.5 & 8.0 $\pm$ 0.4 & 49.2 $\pm$ 0.9 & 51.9 $\pm$ 0.9 & 46.5 $\pm$ 0.8 & 66 $\pm$ 29 & 127 $\pm$ 67 \\
+1,000, elected faults & 3 & 20.9 $\pm$ 0.0 & 36.9 $\pm$ 5.0 & 50.9 $\pm$ 2.8 & 12.1 $\pm$ 3.5 & 39.7 $\pm$ 3.6 & 41.3 $\pm$ 3.3 & 38.3 $\pm$ 3.3 & 233 $\pm$ 236 & 346 $\pm$ 699 \\
+4,500, Phase~1's pool & 3 & 21.9 $\pm$ 0.1 & 35.0 $\pm$ 1.5 & 47.1 $\pm$ 0.9 & 17.9 $\pm$ 1.1 & 52.8 $\pm$ 2.8 & 56.2 $\pm$ 2.6 & 54.8 $\pm$ 1.1 & 736 $\pm$ 693 & 924 $\pm$ 377 \\
+5,000, Phase~1's settings & 1 & 61.4 & 92.8 & 7.2 & 0.1 & 3.9 & 4.4 & 3.9 & 0 & 0 \\
+9,000, Phase~1's settings & 1 & 62.6 & 85.0 & 14.7 & 0.3 & 9.8 & 11.3 & 9.9 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% D528. analysis/phase2_races.py -> analysis/out/phase2-races/*.json; rows from analysis/phase2_extra/races_table.py.
+
+\textbf{What the races cost, and what removes them.} With the cells' 20~ms window, a round heard all three bids 76\% of the time at 100 users per client PC and 58\% at 1,000, and two nodes believed they won 13\% and 28\% of the rounds. About as many reports were planned twice: the second plan was thrown away at commit, so no report was answered twice and no responder held twice, but about a quarter of the planner time at 1,000 users per PC went to plans that could not win. The races grow with the load and with the state of the lab Wi-Fi on the day: the evening runs of 1 and 2 December, the imbalance cell, the elected faults, Phase~1's pool and the six sweeps, split 35 to 54\% of their rounds, and the imbalance cell run again late on 3 December 13\%, against 49\% on 1 December. With Phase~1's lab timers, a 60~ms window and a silent node dropped after 1~s, 93\% of the rounds heard every bid at 5,000 users per PC and only 3.9\% split; at 9,000, 9.8\%. The two timers changed together, so these runs do not say which mattered more, and they are single runs. Phase~1's plan had fixed, before measuring, that the window should be the smallest with split decisions under 1\%, and Phase~1's lab runs used 60~ms; the Phase~2 cells ran with the code's default of 20~ms, and at the lab's loads their split rate is far above that rule. The races never broke a rule the design depends on: in every run no report went unaccounted for, and the nodes' state was the same at every checkpoint compared.
+
+\textbf{Who believed it won, and who planned first.} The shares in Table~\ref{tab:election} are of the plans committed first. Table~\ref{tab:wonshare} sets beside them the share of rounds each node believed it won. At 1,000 users per PC node~1 believed it won 15.6\% of the rounds and planned 12.3\% of the reports first, and node~3 43.0\% and 38.3\%, while node~2, the only node on cable, believed it won 41.4\% and planned 49.3\%. In a split round the plan that reaches the log first wins, and node~2's does more often. So the bid decides most of the shares, and the commit race between two winners moves the rest towards the wired node.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Each node's share of the rounds it believed it won, against its share of the plans committed first, in percent. Means of the runs with 95\% intervals.}
+\label{tab:wonshare}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}P{3.0cm}rR{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}@{}}
+\toprule
+Users per PC & Runs & Node 1 won & Node 1 first & Node 2 won & Node 2 first & Node 3 won & Node 3 first \\
+\midrule
+100 & 5 & 5.8 $\pm$ 0.3 & 4.4 $\pm$ 0.4 & 46.4 $\pm$ 0.9 & 50.6 $\pm$ 0.6 & 47.8 $\pm$ 0.7 & 45.0 $\pm$ 0.4 \\
+1,000 & 5 & 15.6 $\pm$ 0.5 & 12.3 $\pm$ 0.6 & 41.4 $\pm$ 0.4 & 49.3 $\pm$ 0.5 & 43.0 $\pm$ 0.3 & 38.3 $\pm$ 0.8 \\
+5,000 & 5 & 34.1 $\pm$ 0.7 & 31.9 $\pm$ 0.9 & 30.2 $\pm$ 0.3 & 36.3 $\pm$ 1.0 & 35.7 $\pm$ 0.5 & 31.8 $\pm$ 0.6 \\
+1,000, node 1 slowed & 5 & 6.7 $\pm$ 0.3 & 4.9 $\pm$ 0.5 & 47.6 $\pm$ 0.2 & 50.6 $\pm$ 7.4 & 45.7 $\pm$ 0.3 & 44.5 $\pm$ 7.4 \\
+1,000, elected faults & 3 & 23.4 $\pm$ 6.7 & 22.5 $\pm$ 6.7 & 37.1 $\pm$ 8.3 & 41.4 $\pm$ 4.6 & 39.5 $\pm$ 3.2 & 36.1 $\pm$ 2.4 \\
+4,500, Phase~1's pool & 3 & 25.7 $\pm$ 1.3 & 24.2 $\pm$ 1.8 & 36.5 $\pm$ 1.5 & 49.2 $\pm$ 1.8 & 37.8 $\pm$ 0.5 & 26.7 $\pm$ 3.6 \\
+5,000, Phase~1's settings & 1 & 19.6 & 19.1 & 36.1 & 37.0 & 44.3 & 43.9 \\
+9,000, Phase~1's settings & 1 & 33.8 & 33.7 & 30.8 & 32.7 & 35.4 & 33.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The score, compared under imbalance.} A node bids its expected wait: its jobs waiting and running, plus the round it just won, times its own measured time per plan, over its planner threads. Two other scores are built in: queue only, the count of jobs alone, and CPU only, the node's CPU use. On 3 December, from 22:37 to midnight, the imbalance cell ran once more with each of the three, 5 runs each, the scores taking turns run by run so that each met the same hour of the lab, and each run with the same seeds for its number. Node~1's planning was made five times the others' work, so its own measure was about 18~ms a plan against 2.7~ms. Table~\ref{tab:policy} gives the result.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The election's score under imbalance: node~1's planning five times the others', 1,000 users per client PC, every Phase~2 operation on, 3 December 2026, 5 runs per score, interleaved. Node~1 won: its share of the rounds it believed it won; first: of the plans committed first, as for the other two. Refused: plans a run turned away by a full planner. The p99 is the slowest program's on client PCs 1 and 3; client PC~2's route was slow that evening, about 2.2~s at p99 under every score. Means with 95\% intervals.}
+\label{tab:policy}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}P{1.55cm}rR{1.05cm}R{1.0cm}R{1.05cm}R{1.05cm}R{1.05cm}R{1.05cm}R{1.2cm}R{1.05cm}R{0.85cm}R{1.05cm}@{}}
+\toprule
+Score & Runs & Node 1 won, \% & Node 1 first, \% & Node 2 first, \% & Node 3 first, \% & Split, \% & Planned twice, \% & Refused & Reports a second & p50, ms & p99, ms \\
+\midrule
+expected wait & 5 & 4.8 $\pm$ 0.2 & 2.8 $\pm$ 0.2 & 47.4 $\pm$ 0.7 & 49.7 $\pm$ 0.6 & 13.4 $\pm$ 1.1 & 12.0 $\pm$ 0.4 & 123 $\pm$ 340 & 1,289 $\pm$ 3 & 100 $\pm$ 2 & 235 $\pm$ 8 \\
+queue only & 5 & 18.4 $\pm$ 0.2 & 6.9 $\pm$ 0.5 & 46.5 $\pm$ 0.5 & 46.6 $\pm$ 0.8 & 22.9 $\pm$ 0.6 & 22.4 $\pm$ 0.3 & 0 $\pm$ 0 & 1,286 $\pm$ 4 & 101 $\pm$ 2 & 249 $\pm$ 6 \\
+CPU only & 5 & 15.7 $\pm$ 0.6 & 5.6 $\pm$ 0.2 & 47.9 $\pm$ 1.3 & 46.5 $\pm$ 1.2 & 19.9 $\pm$ 0.7 & 17.5 $\pm$ 0.4 & 5,539 $\pm$ 1,065 & 1,275 $\pm$ 5 & 103 $\pm$ 2 & 1,688 $\pm$ 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% D527. runs/ph2polwait|ph2polqueue|ph2polcpu/1000/run-1..5 (copies of ph2skew-1000 with score changed, not kept in
+% experiments/); analysis/phase2_races.py, analysis/phase2_extra/policy_summary.py --latex; phase2_requests: 2,837,454
+% sent, all answered, 0 unaccounted; cp_count: 13,256 checkpoints compared, 0 differing.
+
+\textbf{The expected wait is the score that adapts.} It is the only one of the three that sees how long a node takes, and it gave the slowed node 4.8\% of the rounds, against 18.4\% under queue only and 15.7\% under CPU only. Queue only sees node~1's queue, which empties more slowly, but not that each job takes six times as long; CPU only sees the node's processor, which its four planner threads leave mostly idle on a 24-core PC, so it barely notices. Under CPU only, node~1's planner queue overflowed: about 5,500 plans a run were refused, almost all on node~1, each answered only by another node's plan or a resend, and the p99 on client PCs 1 and 3 rose to 1.7~s, against 0.24~s under the expected wait. Queue only kept the p99 near the expected wait's, 249 against 235~ms, but sent node~1 nearly four times the rounds, and nearly twice as many reports were planned twice. The first commit narrows the gap in the committed shares, 2.8\% against 6.9 and 5.6\%: in a split round a fast node's plan reaches the log before the slowed node's. Across the three scores the reports answered a second stayed within 1\%, as a closed loop with a slow tail would. In Phase~1, on its own build and network, queue only had given the slowed node 25.2\% of the work and the expected wait 4.9\% \cite{phase1}; here the expected wait gives it 4.8\% of the rounds, and the comparison holds with every Phase~2 operation on. No report gave up or went unaccounted in any of the 15 runs, 2,837,454 reports in all, and the nodes' state matched at all 13,256 checkpoints compared.
 
 \subsection{The Phase 2 settings tried in the lab: six parameter sweeps}
 \label{sec:sweeps}
@@ -762,7 +969,7 @@ Fan-out & Zone reached, \% & Sends per update & Duplicates per new copy & Age at
 \end{tabular}
 \end{table}
 
-\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} Figure~\ref{fig:swfanout} and Table~\ref{tab:swfanout} give the sweep. With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3.
+\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} Figure~\ref{fig:swfanout} and Table~\ref{tab:swfanout} give the sweep. With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3. The ranking holds for the sweep's evening, with client PC~2's link slow: the series' own cell at a fan-out of 3, run on 29 November with that link healthy, reached 47.7\% of the zone, the same as the sweep's 2. With the link healthy, 2 and 3 reach about the same share, and 2 sends fewer copies; the sweep ran each fan-out once a cell, 5 runs, and the two were not run back to back.
 
 \begin{figure}[!htb]
 \centering
@@ -845,7 +1052,7 @@ Programs & Reports, ms, p99 & Peer round trip, ms, p50 & Client PC CPU, \% busy,
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_outage.png}
-\caption{Outage length, at a 30\% chance a minute: the reconciliation delay's median, from a program's return to the last answer to the reports it queued; the reports queued offline a run; the updates held for absent peers, in thousands a run; and the offline claims that went to reconciliation a run. Means of 5 runs with 95\% intervals; the ring marks the series' value.}
+\caption{Outage length, at a 30\% chance a minute: the reconciliation delay's median, from a program's return to the end of its last flush, of the reports and the claims it queued; the reports queued offline a run; the updates held for absent peers, in thousands a run; and the offline claims that went to reconciliation a run. Means of 5 runs with 95\% intervals; the ring marks the series' value.}
 \label{fig:swoutage}
 \end{figure}
 
@@ -911,7 +1118,7 @@ Peer tries & 3 & 3 halves the failures of 1; 5 adds about a quarter more & At th
 \end{tabularx}
 \end{table}
 
-\textbf{What the sweeps change in the reading of the results.} Table~\ref{tab:sweepverdicts} sums up. Four of the six choices hold in the lab, and the outage's length is a condition rather than a setting. The fan-out does not: in this lab a fan-out of 2 reaches more of a zone than the chosen 3. Two findings about the gossip go with it, neither of which the simulation behind its settings had. The same 16 programs are on every list, so client PC~3's programs are left out of zone gossip. And the copies queue behind each program's 256 in flight at once, so a larger fan-out delays copies rather than spreading them. Neither setting was changed for this report. The series and every other table ran at the chosen values, and changing a value now would leave them measured on a different build. Section~\ref{sec:limits} lists both as limits.
+\textbf{What the sweeps change in the reading of the results.} Table~\ref{tab:sweepverdicts} sums up. Four of the six choices hold in the lab, and the outage's length is a condition rather than a setting. The fan-out does not: in this lab a fan-out of 2 reached more of a zone than the chosen 3 while client PC~2's link was slow, and as much with fewer copies when it was healthy. Two findings about the gossip go with it, neither of which the simulation behind its settings had. The same 16 programs are on every list, so client PC~3's programs are left out of zone gossip. And the copies queue behind each program's 256 in flight at once, so a larger fan-out delays copies rather than spreading them. Neither setting was changed for this report. The series and every other table ran at the chosen values, and changing a value now would leave them measured on a different build. Section~\ref{sec:limits} lists both as limits.
 
 \subsection{Across the experiments}
 \label{sec:across}
@@ -938,7 +1145,7 @@ Slowed node & node 1 plans with five times the work & 5 & load imbalance: scenar
 Elected faults & a node elected to go silent for 1 to 20 s every 20 to 30 s & 3 & the spec's fault model with every Phase~2 operation on & \ref{sec:p2more} \\
 Stress, the cells' pool & 1,500 to 2,500 users, and a 5-minute hold & 16 & where the cells' own settings break & \ref{sec:stress} \\
 Stress, Phase~1's pool & 3,000 to 7,000 users, and two holds & 11 & the planner pool as the limit & \ref{sec:stress} \\
-Stress, Phase~1's settings & 5,000 to 13,000 users, and two holds, one on two client PCs & 10 & the peak, like for like with Phase~1 & \ref{sec:stress} \\
+Stress, Phase~1's settings & 5,000 to 13,000 users, and two holds, one on two client PCs & 10 & the edge by a rule of Phase~1's kind, like for like with Phase~1, and the peak & \ref{sec:stress} \\
 Stress, no planning & 6,000 to 12,000 users & 6 & Phase~1's condition for its highest rate & \ref{sec:stress} \\
 Gossip fan-out & 1, 2, 3 and 5 peers a copy & 20 & coverage against copies and delay & \ref{sec:sweeps} \\
 Gossip hop limit & 1, 3 and 12 hops & 15 & how far a copy must travel & \ref{sec:sweeps} \\
@@ -950,9 +1157,10 @@ Failure at stress load & Phase~1's settings at 6,000 users, one node silenced fo
 Network & the 1,000- and 5,000-users cells, the peak and the collapse again, each PC's interfaces read every second & 4 & each PC's bandwidth & \ref{sec:stress} \\
 End-to-end session & 100 users, 10 minutes, the page through every scenario & 1 & the use cases on the lab & \ref{sec:usecases} \\
 Repeated use cases & 1,000 users, 5.5 minutes: 20 staged conflicts, 10 offline reports, 13 directory asks; each process sampled & 1 & how often each use case works; each process's memory and CPU & \ref{sec:usecases}, \ref{sec:s9} \\
+Election score & node 1 slowed, bidding by expected wait, queue only and CPU only, interleaved & 15 & whether the choice adapts to what each node measures: scenarios 1 and 2 & \ref{sec:races} \\
 Phase~1 scenarios & Phase~1's cells, lifecycle off & 15 & that Phase~2 broke nothing & \ref{sec:regression} \\
 \midrule
-All & & 225 & & \\
+All & & 240 & & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -966,7 +1174,29 @@ All & & 225 & & \\
 \label{fig:opsmix}
 \end{figure}
 
-\textbf{Every operation's latency.} Figure~\ref{fig:oplat} sets every operation's p50, p95 and p99 side by side on one log scale. Registration, renewal, offer and claim each had a median of 31 to 33~ms and a p99 of 132 to 139~ms at 1,000 users per client PC, the same as a commit in the shared log: 31.5~ms and 135.5~ms. Each is one write through the log, and the figure shows it costs the same whatever it writes. A discovery is a read that the node answers from its own copy, in 0.04~ms at the median and 0.24~ms at p99. The client sees 32.5~ms and 53.7~ms, the network's round trip and the first of three answers. The peer link's round trip, 37.5~ms and 56.2~ms, is the same order: one hop over the lab network in each direction. A report costs more, 94.6~ms and 210~ms, because it is planned and first goes through a bid round. The strongest result is at 5,000 users per client PC. Reports wait for the full planners, 1.7~s at the median and 14.9~s at p99, but every Phase~2 operation stays under 170~ms at p99. Phase~2's writes never queue behind planning, because only a report needs a planner.
+\textbf{Every operation's latency.} Figure~\ref{fig:oplat} sets every operation's p50, p95 and p99 side by side on one log scale. Registration, renewal, offer and claim each had a median of 31 to 33~ms and a p99 of 132 to 139~ms at 1,000 users per client PC, the same as a commit in the shared log: 31.5~ms and 135.5~ms. Each is one write through the log, and the figure shows it costs the same whatever it writes. A discovery is a read that the node answers from its own copy, in 0.04~ms at the median and 0.24~ms at p99. The client sees 32.5~ms and 53.7~ms, the network's round trip and the first of three answers. The peer link's round trip, 37.5~ms and 56.2~ms, is the same order: one hop over the lab network in each direction. A report costs more, 94.6~ms and 210~ms, because it is planned and first goes through a bid round. The strongest result is at 5,000 users per client PC. Reports wait for the full planners, 1.7~s at the median and 14.9~s at p99, but at the proposing node every Phase~2 write stays under 170~ms at p99: the writes never queue behind planning, because only a report needs a planner. At the client, a few of them got no answer at all, as the next paragraph shows.
+
+\textbf{What the client sees of the writes.} A user's offers, claims and releases go to the one node the hash picks, as its presence calls do. When that node's proposal does not commit within its 3~s deadline, which happens when the rounds have just left it out, the client gets no answer within the call's budget. Table~\ref{tab:clientcalls} counts these calls at the client. At 100 users per PC about 1 in 1,000 got no answer; at 1,000 and 5,000, 2 to 3\%. Their count follows the proposals that failed at the nodes, most of them on node~3 and node~1, the two on the Wi-Fi, whose 150~ms timer drops them from the rounds now and then: at 1,000 users per PC, 143 offers, 294 claims and 163 releases a run failed at the nodes, against 113 to 131 offers and releases timed out and 244 claims queued at the clients. Nothing is lost: an offer is renewed at its next turn, and a claim with no answer waits in the claims outbox and is sent again. But the client-side p99 of these calls is the call's budget, not the 170~ms above, and the client logs no latency of its own for them.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Offers, releases and claims that got no answer within the call's budget, at the client, per 1,000 calls, means of 5 runs with 95\% intervals; and the proposals of every kind that failed their 3~s deadline a run, at each node. With outages, the claims queued include those made offline.}
+\label{tab:clientcalls}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}P{2.6cm}rR{1.5cm}R{1.5cm}R{1.6cm}R{1.2cm}R{1.2cm}R{1.2cm}@{}}
+\toprule
+Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no answer & Failed, node 1 & Failed, node 2 & Failed, node 3 \\
+\midrule
+100 & 5 & 0.9 $\pm$ 1.2 & 1.6 $\pm$ 2.0 & 0.6 $\pm$ 1.0 & 13 & 0 & 44 \\
+1,000 & 5 & 22.5 $\pm$ 4.2 & 23.3 $\pm$ 4.7 & 24.3 $\pm$ 5.2 & 3,318 & 899 & 10,747 \\
+5,000 & 5 & 29.4 $\pm$ 6.6 & 29.5 $\pm$ 8.1 & 31.7 $\pm$ 8.2 & 28,538 & 4,282 & 38,136 \\
+1,000, outages 30\% & 5 & 25.3 $\pm$ 3.7 & 25.8 $\pm$ 4.8 & 126.6 $\pm$ 36.5 & 4,543 & 851 & 11,633 \\
+1,000, claim delay 2~s & 5 & 18.6 $\pm$ 6.6 & 16.6 $\pm$ 5.2 & 20.9 $\pm$ 8.0 & 2,609 & 918 & 7,939 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% workload_offer_timeout, workload_release_timeout, workload_claim_queued over each action's outcomes (cached JSON);
+% propose_failed by node from analysis/phase2_races.py (failed_node_<n>).
 
 \begin{figure}[!htb]
 \centering
@@ -1057,17 +1287,17 @@ They are a shorter pass of the Phase 1 series, run with the same runner, the sam
 
 \begin{table}[!htb]
 \centering\small
-\caption{The Phase 1 scenarios on the Phase 2 build, 2 runs per cell (the random-fault run once). The Phase 1 column is quoted from the Phase 1 report. In all 15 runs no report gave up or went unaccounted, no node went degraded, and the nodes' digests never differed.}
+\caption{The Phase 1 scenarios on the Phase 2 build, 2 runs per cell (the random-fault run once), too few for an interval: ``consistent'' means both runs fell where Phase~1's 5 did, not that a test found no difference. The Phase 1 column is quoted from the Phase 1 report. In all 15 runs no report gave up or went unaccounted, no node went degraded, and the nodes' digests never differed.}
 \label{tab:regression}
 \begin{tabularx}{\linewidth}{@{}P{2.4cm}LLp{1.1cm}@{}}
 \toprule
-Scenario & Phase 1 build \cite{phase1} & Phase 2 build & Same \\
+Scenario & Phase 1 build \cite{phase1} & Phase 2 build & Consistent \\
 \midrule
 1. Normal cloud operation & Each node won 31.4\% to 34.5\% of the work at every load from 1,000 to 9,000 reports a second & Each node won 20\% to 42\% over load steps up to 4,200 reports a second, and 25\% to 40\% at 10,000; node 1 the least in every run & Partly: work is shared by all three, less evenly \\
-2. Load imbalance & The slowed node's share fell from 33.4\% to 4.9\% and came back to 33.3\% & The slowed node's share fell from 24\% to 12\% and came back to 30\% & Yes, by less: it started lower \\
-3. Server failure & The others went on without the silent node in about 1.04 s; nobody gave up up to 20,000 a second & The others went on without the silent node in about 1.03 s; nobody gave up at 5,000 and 10,000 a second, silenced or killed & Yes \\
-4. Server recovery & A full member again 0.8 s to 10.5 s after the fault, up to 20,000 a second; one digest at the end in all 45 runs & A full member again 1.6 s to 5.5 s after the fault, means per cell; one digest at the end in all 15 runs; 9 random faults in 315 s, each recovered within 0.7 s & Yes \\
-9. Scale and stress & Held 12,000 reports a second with the planning load, and 30,000 with almost none & Held 12,000 reports a second with the planning load (p99 279 ms) and 10,000 with none (p99 164 ms), the rates rerun & Yes, at the rates rerun \\
+2. Load imbalance & The slowed node's share fell from 33.4\% to 4.9\% and came back to 33.3\% & The slowed node's share fell from 24\% to 12\% and came back to 30\% & Consistent, by less: it started lower \\
+3. Server failure & The others went on without the silent node in about 1.04 s; nobody gave up up to 20,000 a second & The others went on without the silent node in about 1.03 s; nobody gave up at 5,000 and 10,000 a second, silenced or killed & Consistent \\
+4. Server recovery & A full member again 0.8 s to 10.5 s after the fault, up to 20,000 a second; one digest at the end in all 45 runs & A full member again 1.6 s to 5.5 s after the fault, means per cell; one digest at the end in all 15 runs; 9 random faults in 315 s, each recovered within 0.7 s & Consistent \\
+9. Scale and stress & Held 12,000 reports a second with the planning load, and 30,000 with almost none & Held 12,000 reports a second with the planning load (p99 279 ms) and 10,000 with none (p99 164 ms), the rates rerun & Consistent, at the rates rerun \\
 \bottomrule
 \end{tabularx}
 \end{table}

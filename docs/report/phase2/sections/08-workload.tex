@@ -103,3 +103,35 @@ Step & What is done & Scenarios \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{One report, traced through the system}
+\label{sec:trace}
+
+Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it. Table~\ref{tab:trace} follows one report of the session: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
+
+\begin{table}[!htb]
+\centering\small
+\caption{One report from the end-to-end session, 3 December 2026, followed by its ID through every log that names it. Times are milliseconds after the page sent it.}
+\label{tab:trace}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}R{1.3cm}P{3.0cm}L@{}}
+\toprule
+Time, ms & Where & What happened \\
+\midrule
+0 & the page's program, client PC~1 & sends the report to all three nodes in one group send \\
+26.5 to 31.0 & nodes 3, 2 and 1 & each receives it and bids its expected wait: 3,245, 1,367 and 3,906 \\
+46.7 to 52.0 & every node & each closes its 20~ms round and names node~2, the lowest bid, the winner; nodes 2 and 3 had heard two of the three bids, node~1 all three \\
+70.1 & node 2 & its plan, responder 891 with priority 408, is committed at log index 7,686, 17.3~ms after node~2 proposed it, and node~2 replies at once \\
+83.3 & the page's program & takes the first answer: from node~2, assigned, at the first attempt \\
+124.1 & the page's program & publishes the incident's summary and its assignment, version 7,686, to zone~2, three peers a copy \\
+142.5 to 145.7 & every node & logs its state checkpoint at log index 7,700; the three digests are equal \\
+145 to 195 & 17 programs on the client PCs & take the assignment as new, 0 to 3 hops from the page \\
+966.9 to 991.4 & node 2 & the responder's time on the incident is up: node~2 proposes its release, committed 24.5~ms later \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% runs/ph2session/100/run-1: request {client 11, seq 1796298483086800} in frontend-11 and node-1..3 logs (client_sent,
+% request_received, bid_sent, bid_round_closed, commit, replied, client_done, release_proposed); the update
+% {origin 11, seq 1796298483086792} (gossip_published, gossip_received in client-*.jsonl.gz); state_checkpoint at 7700.
+
+The trace shows the whole of the incident service at small scale: the group send, a bid round per report, a commit before the answer, one answer to the user with the node that planned it, the result carried to the zone by the peers rather than by the cloud, and the three copies equal at the next checkpoint. It also shows the race that Section~\ref{sec:p1elect} counts: two of the three nodes closed the round having heard only two bids. Here they still named the same winner, as the missing bid was not the lowest.

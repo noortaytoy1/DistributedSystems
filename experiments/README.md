@@ -138,8 +138,9 @@ MEASURED=300 REPS=1 scripts/run-experiments.sh experiments/hosts-ph2-two full ph
 ```
 
 The `ph2tuned` and `ph2light` checks run 1 run a step with `FINISH=0` (no top-up, no hold). `ph2light` and the `ph2tuned` steps
-past 9,000 are judged by Phase 1's rule, `STRESS_RULE=peak`: a step falls on a report given up, a p99 of 1 s or a missing
-program, not on falling behind the users' pace, since in a closed loop a slower answer slows every user.
+past 9,000 are judged by the peak rule, `STRESS_RULE=peak`: a step falls on a report given up, a p99 of 1 s or a missing
+program, not on falling behind the users' pace, since in a closed loop a slower answer slows every user. It is not
+Phase 1's rule, which asked for 99% of the offered rate; the pace rule is the one of that kind (D530).
 
 `FIRST_REP=n` makes the runner start at run n, so runs can be added to a cell without moving its first ones aside. Analyse
 the runs as the other Phase 2 runs; above 4,000 users per PC a run needs up to 12 GB with `P2_DROP` (D452), so give each its

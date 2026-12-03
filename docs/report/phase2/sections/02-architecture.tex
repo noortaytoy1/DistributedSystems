@@ -63,6 +63,33 @@ Claims & resource offers, each with a capacity and an end time; the claims on th
 \end{tabularx}
 \end{table}
 
+\textbf{Who owns which state.} Table~\ref{tab:ownership} lists every piece of state Phase~2 runs on, where it lives, who may change it, and how the copies agree. Only the three state machines are shared, and only through the log. Everything else belongs to one node or one program, and the design never needs two of them to agree on it.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Every piece of state, its owner, who changes it, and how copies agree.}
+\label{tab:ownership}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{2.9cm}P{2.6cm}LP{2.6cm}@{}}
+\toprule
+State & Held by & Changed by & How copies agree \\
+\midrule
+Incident records and responder holds & every node & a committed plan, from the node that won the report's bid round; a release from the responder's program & the log: equal at the same index \\
+Presence directory & every node & a user's register, renew and deregister, proposed by the one node the user's hashed ID picks; the tick, by a node that holds records & the log \\
+Offers, claims and reconciliation entries & every node & an offer by its provider, a claim or release by its claimant, each proposed by the node the hash picks; a resolve only by the offer's owner & the log \\
+Phase~2 rows in the planner's free list & every node, worked out from the directory and the claims & never changed on their own & as the two state machines they come from \\
+The log's order: rounds, membership & every node & the rounds, each node's proposals in turn & by the rounds, by design \\
+Bid rounds, the view, suspicions & each node alone & the node's own timers and what it hears & not shared: two nodes may judge differently, and Section~\ref{sec:p1elect} counts how often \\
+Planner queue and worker pool & each node alone & the node's bid wins & not shared \\
+Report outbox and claims outbox & one program, on its own disk & its users' calls while it is offline; emptied on return, in order & not shared: resent under their own IDs \\
+Held peer updates & the sending program & updates it could not deliver: up to 300~s, 100 per peer & not shared \\
+Seen update IDs and newest versions & each receiving program & every copy it takes: 300~s, at most 10,000 & not shared \\
+A zone's program list & each program & each discovery answer, refreshed & not shared: may differ between programs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% D267-D519: tab:statemachines plus each part's client-side state (D326, D336, D344, D359, D403, D407-D411, D414).
+
 An incident keeps Phase~1's record, unchanged \cite{phase1}: its ID, the request ID its reporter's client gave it; its reporter; its category and the capability it needs; its zone and location; its severity; the time it was made; and its time to live. Its status, unassigned, assigned, resolved or expired, is worked out on read from the record and the responder's hold, never stored. Phase~2 adds no field to it: what Phase~2 adds lives in the two new state machines.
 % proto.rs Incident {owner, category, zone, location, severity, needs, reported_at_ms, ttl_ms}; status D142.
 

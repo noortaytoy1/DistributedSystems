@@ -44,8 +44,9 @@ def fell(s, expect, programs=30):
         return f"{s['gave_up']} gave up"
     if s["p99_max"] >= 1000:
         return f"a program's p99 was {s['p99_max']:.0f} ms"
-    # STRESS_RULE=peak: Phase 1's stress rule, raise until it breaks, so a step that only falls behind the users'
-    # pace (in a closed loop, latency slows every user) holds; its pace is still printed (D455).
+    # STRESS_RULE=peak: the peak rule, raise until the answers stop rising, so a step that only falls behind the users'
+    # pace (in a closed loop, latency slows every user) holds; its pace is still printed (D455). It is not Phase 1's
+    # rule, which asked for 99% of the offered rate: the pace rule below is the one of that kind (D530).
     if s["rps"] < 0.95 * expect and os.environ.get("STRESS_RULE") != "peak":
         return f"answered {s['rps'] / expect:.1%} of what the users send"
     return ""

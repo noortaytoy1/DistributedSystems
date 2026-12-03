@@ -113,7 +113,7 @@ the proposer did not log. In the measured time only, the analysis counts 171.6 a
 
 ## Scenario 9: the stress sweeps (D455)
 
-Four sweeps on main `3fa4013` (the final series' node and load programs; only the page differs), 2026-12-01, full profile: `ph2stress` (the cells' 4 planner threads, 3 runs a step), `ph2pool` (Phase 1's 20 threads), `ph2tuned` (all of Phase 1's stress settings: 20 threads, 60,000 responders, a silent node dropped after 1 s) and `ph2light` (the same, no planning work); the last three 1 run a step. **Operations** are every request the cloud answered a second (`analysis/phase2_ops.py`, within 0.3% of `analyze.operations_metrics` on a run both read). Reports, pace, resends and latency come from the programs' summaries (`analysis/phase2_stress_check.py`): the p50 is the median program's, the p99 the slowest program's. Node cores from `phase2_stream.py` where the run fitted one PC. "Holds" is the strict rule (no give-up, every program's p99 under 1 s, at least 95% of the users' pace); "holds by Phase 1's rule" drops the pace condition.
+Four sweeps on main `3fa4013` (the final series' node and load programs; only the page differs), 2026-12-01, full profile: `ph2stress` (the cells' 4 planner threads, 3 runs a step), `ph2pool` (Phase 1's 20 threads), `ph2tuned` (all of Phase 1's stress settings: 20 threads, 60,000 responders, a silent node dropped after 1 s) and `ph2light` (the same, no planning work); the last three 1 run a step. **Operations** are every request the cloud answered a second (`analysis/phase2_ops.py`, within 0.3% of `analyze.operations_metrics` on a run both read). Reports, pace, resends and latency come from the programs' summaries (`analysis/phase2_stress_check.py`): the p50 is the median program's, the p99 the slowest program's. Node cores from `phase2_stream.py` where the run fitted one PC. "Holds" is the strict rule (no give-up, every program's p99 under 1 s, at least 95% of the users' pace); "peak only" drops the pace condition.
 
 | Sweep | Users per PC | Runs | Operations/s | Reports/s | Pace | Resent | p50 ms | p99 ms | Gave up | Node cores | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -125,23 +125,23 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 | Cells' pool, 4 threads | 2,500 | 3 | 7,187 ± 903 | 2,873 ± 155 | 86 ± 5% | 5.20 ± 2.55% | 136 | 3,662 | 0 | 4.1 ± 1.4 | falls |
 | Phase 1's pool, 20 threads | 3,000 | 1 | 8,925 | 3,803 | 95% | 0.01% | 115 | 331 | 0 | 8.4 | Holds |
 | Phase 1's pool, 20 threads | 4,000 | 1 | 12,566 | 5,230 | 98% | 0.03% | 120 | 276 | 0 | 10.5 | Holds |
-| Phase 1's pool, 20 threads | 4,000, 5 min | 1 | 10,651 | 4,956 | 93% | 0.01% | 139 | 706 | 0 | 12.6 | holds by Phase 1's rule |
+| Phase 1's pool, 20 threads | 4,000, 5 min | 1 | 10,651 | 4,956 | 93% | 0.01% | 139 | 706 | 0 | 12.6 | peak only |
 | Phase 1's pool, 20 threads | 4,500 | 3 | 13,961 ± 500 | 5,851 ± 16 | 98 ± 0% | 0.09 ± 0.06% | 125 | 306 | 0 | 12.0 ± 0.9 | Holds |
-| Phase 1's pool, 20 threads | 4,500, 5 min | 1 | 12,708 | 5,680 | 95% | 0.05% | 143 | 616 | 0 | -- | holds by Phase 1's rule |
+| Phase 1's pool, 20 threads | 4,500, 5 min | 1 | 12,708 | 5,680 | 95% | 0.05% | 143 | 616 | 0 | -- | peak only |
 | Phase 1's pool, 20 threads | 5,000 | 3 | 14,932 ± 723 | 6,220 ± 214 | 93 ± 3% | 0.08 ± 0.02% | 166 | 1,221 | 0 | 13.6 ± 0.4 | falls |
 | Phase 1's pool, 20 threads | 7,000 | 1 | 14,681 | 5,149 | 55% | 8.14% | 1,264 | 3,741 | 0 | 11.1 | falls |
 | Phase 1's stress settings | 5,000 | 1 | 15,171 | 6,386 | 96% | 0.01% | 168 | 384 | 0 | 11.6 | Holds |
-| Phase 1's stress settings | 6,000 | 1 | 18,058 | 7,581 | 95% | 0.01% | 185 | 423 | 0 | 13.6 | holds by Phase 1's rule |
-| Phase 1's stress settings | 6,500 | 1 | 19,554 | 8,204 | 95% | 0.00% | 189 | 397 | 0 | 14.6 | holds by Phase 1's rule |
-| Phase 1's stress settings | 7,000 | 1 | 21,581 | 8,810 | 94% | 0.02% | 194 | 408 | 0 | 12.2 | holds by Phase 1's rule |
+| Phase 1's stress settings | 6,000 | 1 | 18,058 | 7,581 | 95% | 0.01% | 185 | 423 | 0 | 13.6 | peak only |
+| Phase 1's stress settings | 6,500 | 1 | 19,554 | 8,204 | 95% | 0.00% | 189 | 397 | 0 | 14.6 | peak only |
+| Phase 1's stress settings | 7,000 | 1 | 21,581 | 8,810 | 94% | 0.02% | 194 | 408 | 0 | 12.2 | peak only |
 | Phase 1's stress settings | 7,000, 5 min | 1 | 15,538 | 6,591 | 71% | 5.17% | 181 | 24,285 | 3,579 | -- | falls |
-| Phase 1's stress settings | 8,500 | 1 | 25,825 | 10,278 | 91% | 0.07% | 246 | 755 | 0 | 15.0 | holds by Phase 1's rule |
-| Phase 1's stress settings | 9,000 | 1 | 26,165 | 10,619 | 89% | 0.04% | 298 | 867 | 0 | 18.2 | holds by Phase 1's rule |
+| Phase 1's stress settings | 8,500 | 1 | 25,825 | 10,278 | 91% | 0.07% | 246 | 755 | 0 | 15.0 | peak only |
+| Phase 1's stress settings | 9,000 | 1 | 26,165 | 10,619 | 89% | 0.04% | 298 | 867 | 0 | 18.2 | peak only |
 | Phase 1's stress settings | 10,500 on 2 PCs, 5 min | 1 | 21,294 | 8,919 | 96% | 0.01% | 181 | 362 | 0 | -- | Holds |
 | Phase 1's stress settings | 11,000 | 1 | 26,879 | 9,415 | 64% | 0.21% | 1,109 | 1,445 | 0 | 15.3 | falls |
 | Phase 1's stress settings | 13,000 | 1 | 29,600 | 9,135 | 53% | 11.25% | 1,471 | 7,277 | 4 | -- | falls |
 | The same, no planning work | 6,000 | 1 | 18,317 | 7,729 | 97% | 0.01% | 152 | 359 | 0 | -- | Holds |
-| The same, no planning work | 8,000 | 1 | 25,165 | 10,124 | 95% | 0.08% | 178 | 457 | 0 | 4.0 | holds by Phase 1's rule |
+| The same, no planning work | 8,000 | 1 | 25,165 | 10,124 | 95% | 0.08% | 178 | 457 | 0 | 4.0 | peak only |
 | The same, no planning work | 8,500 | 1 | 1,053 | 584 | 5% | 78.97% | 12,097 | 31,020 | 32,475 | 8.1 | falls |
 | The same, no planning work | 9,000 | 1 | 3,062 | 2,017 | 17% | 23.62% | 45 | 29,467 | 22,349 | 8.4 | falls |
 | The same, no planning work | 10,000 | 1 | 1,312 | 600 | 5% | 57.48% | 7,294 | 30,316 | 61,784 | 7.8 | falls |
@@ -151,6 +151,23 @@ Four sweeps on main `3fa4013` (the final series' node and load programs; only th
 - **Five minutes above 20,000:** 21,000 users on client PCs 1 and 3 (10,500 each, `experiments/hosts-ph2-two`): 21,294 operations a second (8,919 reports), 95.6% of the users' pace, p99 362 ms, none given up, no node dropped, one digest at the end. The same users on three client PCs (`ph2tuned-hold7000`) lost client PC 2 to its slowed Wi-Fi path: 3,579 gave up there, client PCs 1 and 3 ran at full rate.
 - **No planning work:** holds 8,000 users per PC, 25,165 operations a second; collapses from 8,500 (node links break, every node degraded).
 - **Every report accounted for:** 61 stress and extra runs, 40,387,304 reports, 0 unaccounted, 202,694 gave up (past an edge or on client PC 2's path). The state's checkpoints never differed (48,872 compared); the directory and claims differed twice each, in `ph2light-12000` only, within node 2's own copy before it started again from the log.
+
+### The rule and Phase 1, corrected (2026-12-03, D530)
+
+"Peak only" above was first labelled "holds by Phase 1's rule". Phase 1's rule was not that: a rate held there if at
+least 99% of the offered rate was answered, nobody gave up and the p99 stayed under 3 s, in 5 runs of 5 (open loop).
+The strict rule here (pace at least 95%) is the one of Phase 1's kind; the looser one is now called the peak rule.
+Exact paces from `analysis/phase2_stress_check.py`: Phase 1's settings 5,000: 95.8%, 6,000: 94.8%, 6,500: 94.7%,
+7,000: 94.5%, 8,500: 90.7%, 9,000: 88.5%, 10,500 on 2 PCs: 95.6%; no planning 6,000: 96.7%, 8,000: 94.96%; Phase 1's
+pool 3,000: 95.1%, 4,000 5 min: 93.0%, 4,500 5 min: 94.7%.
+
+- **Like for like with Phase 1:** Phase 1's settings hold 5,000 users per PC by the strict rule: 15,171 operations a
+  second, 6,386 reports (Phase 1: 12,000 reports with planning). No planning: 6,000 users per PC, 18,317 operations,
+  7,729 reports (Phase 1: 30,000). About half Phase 1's reports, a quarter more than its operations with planning.
+- **Peak:** 26,165 operations a second at 9,000 users per PC, 88.5% of the pace: the most answered with every report
+  answered, not a rate held.
+- **Refusals in the cells' pool sweep:** plans refused a run, 1,500: 47 to 1,313; 1,750: 1,134 to 4,635; 1,850: 3,297
+  to 7,544; 2,000: 10,225 to 14,227; 2,500: 105,609 to 148,690. Phase 1's pool at 3,000: 61,933, all on node 2.
 
 ### What ran out at each edge (2026-12-03, from the stress runs' cached figures)
 
@@ -217,6 +234,25 @@ Client PC 2's slowed path from about 18:00 fell on `ph2fault-1750` runs 4 and 5,
 Mean 14,001 ± 437 operations/s, detection 1,031 ± 34 ms, recovery 4,037 ± 143 ms. Client PCs 1 and 3 gave up 0. Node 1's
 digest matched at all 450 shared checkpoints after its rejoin in run 1. Directory and claims digests: 0 mismatches.
 
+### Interrupted requests and every fault (2026-12-03, D529, `analysis/phase2_failover.py`)
+
+Interrupted: the silenced node won the bid round in the 5 s before `silenced`, and no node had replied by then. Followed
+to `client_done` / `client_gave_up` by request ID.
+
+| Users per PC, fault | Runs | Faults | Elected | Interrupted | Answered by the others | By the silent node | Its plan carried | Planned again | Resent | Gave up | Replayed | Work before current |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 100, node 1 silenced 20 s | 5 | 5 | 0 | 2 | 2 | 0 | 0 | 2 | 0 | 0 | 3,924 to 4,028 | 0 |
+| 1,000, node 1 silenced 20 s | 5 | 5 | 0 | 65 | 65 | 0 | 36 | 29 | 24 | 0 | 7,853 to 8,128 | 0 |
+| 1,750, node 1 silenced 20 s | 5 | 5 | 0 | 337 | 337 | 0 | 164 | 173 | 99 | 0 | 6,691 to 8,185 | 0 |
+| 1,000, elected faults | 3 | 34 | 34 | 1,329 | 1,329 | 0 | 651 | 678 | 363 | 0 | 649 to 7,591 | 0 |
+| 6,000, Phase 1's settings, node 1 silenced 20 s | 3 | 3 | 0 | 403 | 399 | 0 | 373 | 26 | 378 | 4 | 6,561 to 6,889 | 0 |
+
+- First suspicion of the silenced node by each other node: 187, 179, 177, 176 ms (150 ms timers), 1,031 ms (1 s).
+- All 34 elected faults: the same tickets logged by all three nodes, the highest ticket silenced, 1.6 to 19.8 s,
+  elections 23 to 44 s apart; 31 under load. The 4 that gave up at 6,000 users per PC were all on client PC 2.
+- 51 returns: no bid, plan, reply or takeover before current; applied at or past the highest index reported. No
+  snapshot in any of the 106 cached runs.
+
 ### 3 December afternoon, in total
 
 The session, the repeated use cases, the four network runs and the three failure runs: 9 runs, 5,357,083 reports sent,
@@ -271,6 +307,57 @@ Messages a run; round trip p50 / p99. The ~40 ms is the datagram transport's 20 
 `analyze.directory_states_compared` counts every log index any node logged. Recounted over the 90 sweep runs, only
 310 of 49,067 logged positions were logged by two or more nodes, the same as the claims' 310, with 0 mismatches. The
 state checkpoints (81,140 compared) chain every command, directory and claims commands included.
+
+## Races in the election (2026-12-03, D528, `analysis/phase2_races.py`, whole runs)
+
+| Users per PC | Runs | Window ms | All 3 bids % | 2 bids % | Own only % | Split % | Differ % | Planned twice % | Takeovers, suspected | Takeovers, backstop |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 100 | 5 | 20.9 ± 0.0 | 76.3 ± 1.4 | 21.1 ± 1.1 | 2.6 ± 0.4 | 12.8 ± 0.8 | 15.4 ± 1.0 | 12.7 ± 1.0 | 0 ± 1 | 2 ± 4 |
+| 1,000 | 5 | 20.9 ± 0.0 | 58.3 ± 0.8 | 34.1 ± 0.5 | 7.6 ± 0.4 | 28.5 ± 0.7 | 32.2 ± 0.8 | 27.9 ± 0.7 | 44 ± 20 | 178 ± 74 |
+| 5,000 | 5 | 21.0 ± 0.0 | 44.6 ± 1.4 | 42.9 ± 0.8 | 12.6 ± 0.8 | 49.8 ± 1.8 | 53.5 ± 1.7 | 18.3 ± 0.6 | 6,572 ± 2,408 | 427,840 ± 8,182 |
+| 1,000, node 1 slowed | 5 | 20.9 ± 0.0 | 47.8 ± 0.8 | 44.2 ± 0.5 | 8.0 ± 0.4 | 49.2 ± 0.9 | 51.9 ± 0.9 | 46.5 ± 0.8 | 66 ± 29 | 127 ± 67 |
+| 1,000, elected faults | 3 | 20.9 ± 0.0 | 36.9 ± 5.0 | 50.9 ± 2.8 | 12.1 ± 3.5 | 39.7 ± 3.6 | 41.3 ± 3.3 | 38.3 ± 3.3 | 233 ± 236 | 346 ± 699 |
+| 4,500, Phase 1's pool | 3 | 21.9 ± 0.1 | 35.0 ± 1.5 | 47.1 ± 0.9 | 17.9 ± 1.1 | 52.8 ± 2.8 | 56.2 ± 2.6 | 54.8 ± 1.1 | 736 ± 693 | 924 ± 377 |
+| 5,000, Phase 1's settings | 1 | 61.4 | 92.8 | 7.2 | 0.1 | 3.9 | 4.4 | 3.9 | 0 | 0 |
+| 9,000, Phase 1's settings | 1 | 62.6 | 85.0 | 14.7 | 0.3 | 9.8 | 11.3 | 9.9 | 0 | 0 |
+| 1,000, node 1 slowed, again | 5 | 20.9 ± 0.0 | 48.4 ± 0.7 | 45.0 ± 0.7 | 6.7 ± 0.4 | 13.4 ± 1.1 | 14.9 ± 1.4 | 12.0 ± 0.4 | 8 ± 5 | 292 ± 664 |
+| the same, queue only | 5 | 20.9 ± 0.0 | 48.8 ± 1.5 | 44.3 ± 1.3 | 7.0 ± 0.2 | 22.9 ± 0.6 | 24.2 ± 0.6 | 22.4 ± 0.3 | 44 ± 38 | 93 ± 80 |
+| the same, CPU only | 5 | 20.9 ± 0.0 | 49.8 ± 0.5 | 43.5 ± 0.5 | 6.7 ± 0.6 | 19.9 ± 0.7 | 21.2 ± 0.9 | 17.5 ± 0.4 | 91 ± 93 | 2,028 ± 440 |
+
+Rows "again", "queue only", "CPU only" are the score comparison below. Shares believed won against committed first:
+
+| Users per PC | Runs | Node 1 won | Node 1 first | Node 2 won | Node 2 first | Node 3 won | Node 3 first |
+|---|---|---|---|---|---|---|---|
+| 100 | 5 | 5.8 ± 0.3 | 4.4 ± 0.4 | 46.4 ± 0.9 | 50.6 ± 0.6 | 47.8 ± 0.7 | 45.0 ± 0.4 |
+| 1,000 | 5 | 15.6 ± 0.5 | 12.3 ± 0.6 | 41.4 ± 0.4 | 49.3 ± 0.5 | 43.0 ± 0.3 | 38.3 ± 0.8 |
+| 5,000 | 5 | 34.1 ± 0.7 | 31.9 ± 0.9 | 30.2 ± 0.3 | 36.3 ± 1.0 | 35.7 ± 0.5 | 31.8 ± 0.6 |
+| 1,000, node 1 slowed | 5 | 6.7 ± 0.3 | 4.9 ± 0.5 | 47.6 ± 0.2 | 50.6 ± 7.4 | 45.7 ± 0.3 | 44.5 ± 7.4 |
+| 1,000, elected faults | 3 | 23.4 ± 6.7 | 22.5 ± 6.7 | 37.1 ± 8.3 | 41.4 ± 4.6 | 39.5 ± 3.2 | 36.1 ± 2.4 |
+| 4,500, Phase 1's pool | 3 | 25.7 ± 1.3 | 24.2 ± 1.8 | 36.5 ± 1.5 | 49.2 ± 1.8 | 37.8 ± 0.5 | 26.7 ± 3.6 |
+| 5,000, Phase 1's settings | 1 | 19.6 | 19.1 | 36.1 | 37.0 | 44.3 | 43.9 |
+| 9,000, Phase 1's settings | 1 | 33.8 | 33.7 | 30.8 | 32.7 | 35.4 | 33.6 |
+| 1,000, node 1 slowed, again | 5 | 4.8 ± 0.2 | 2.8 ± 0.2 | 45.4 ± 0.3 | 47.4 ± 0.7 | 49.8 ± 0.4 | 49.7 ± 0.6 |
+| the same, queue only | 5 | 18.4 ± 0.2 | 6.9 ± 0.5 | 39.7 ± 0.3 | 46.5 ± 0.5 | 41.8 ± 0.4 | 46.6 ± 0.8 |
+| the same, CPU only | 5 | 15.7 ± 0.6 | 5.6 ± 0.2 | 41.9 ± 0.9 | 47.9 ± 1.3 | 42.3 ± 0.9 | 46.5 ± 1.2 |
+
+- Node 1 plans more slowly on the same processor model (`bid_sent.service_us` median 6.5 ms at 1,000 users per PC
+  against 2.7 ms, 8.6 ms at 100); this, not the Wi-Fi, is why it bids high and wins little.
+- Failed proposals a run at 1,000 users per PC: node 1 3,318, node 2 899, node 3 10,747 (143 offers, 294 claims, 163
+  releases), matching the clients' offer and release timeouts (22.5 and 23.3 per 1,000) and claims queued (24.3).
+
+## The election's score under imbalance (2026-12-03 evening, D527)
+
+`ph2skew-1000` with only `score` changed, 5 runs each, interleaved, 22:37 to 00:00. Latency on client PCs 1 and 3
+(client PC 2's p99 about 2.2 s under every score).
+
+| Score | Runs | Node 1 won % | Node 1 first % | Node 2 first % | Node 3 first % | Split % | Planned twice % | Refused a run | Reports/s | p50 ms | p99 ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| expected wait | 5 | 4.8 ± 0.2 | 2.8 ± 0.2 | 47.4 ± 0.7 | 49.7 ± 0.6 | 13.4 ± 1.1 | 12.0 ± 0.4 | 123 ± 340 | 1,289 ± 3 | 100 ± 2 | 235 ± 8 |
+| queue only | 5 | 18.4 ± 0.2 | 6.9 ± 0.5 | 46.5 ± 0.5 | 46.6 ± 0.8 | 22.9 ± 0.6 | 22.4 ± 0.3 | 0 ± 0 | 1,286 ± 4 | 101 ± 2 | 249 ± 6 |
+| CPU only | 5 | 15.7 ± 0.6 | 5.6 ± 0.2 | 47.9 ± 1.3 | 46.5 ± 1.2 | 19.9 ± 0.7 | 17.5 ± 0.4 | 5,539 ± 1,065 | 1,275 ± 5 | 103 ± 2 | 1,688 ± 10 |
+
+- 2,837,454 reports, all answered, 0 unaccounted; 13,256 checkpoints compared, 0 differing.
+- CPU only: the refusals are node 1's (6,129 of 6,344 in run 1).
 
 ## Parameter sweeps (D457)
 
@@ -386,6 +473,11 @@ the page on client PC 1 (client ID 11) driven through its API in the order of `d
 | Digest mismatches | 0 | 0 | 0 | 0 |
 | Directory digest mismatches | 0 | 2 (one node's copy in `ph2light-12000`, repaired) | 0 | -- |
 | Claims digest mismatches | 0 | 2 (the same) | 0 | -- |
+
+The 3 December runs come on top: the afternoon's 9 (5,357,083 sent, 36,173 gave up, all on client PC 2, 0 unaccounted,
+8,812 checkpoints, 0 mismatches) and the evening's 15 of the score comparison (2,837,454 sent, all answered, 0
+unaccounted, 13,256 checkpoints, 0 mismatches). 240 runs in all; without the Phase 1 scenarios, 225 runs and 76,384,387
+reports.
 
 ## Phase 1 scenarios on the Phase 2 build
 

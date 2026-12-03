@@ -184,7 +184,7 @@ Table~\ref{tab:opnames} lists every operation that changes replicated state, or 
 \toprule
 Operation & Named by & A repeat \\
 \midrule
-Report & its request ID: the client ID and the client's counter & gets the first committed result back, and is never planned twice \\
+Report & its request ID: the client ID and the client's counter & gets the first committed result back; only the first commit counts, even when a split bid round planned the report twice (Section~\ref{sec:races}) \\
 Register, or move zone & the user, its program's client ID and a number within it, and the program's incarnation & with the same incarnation, replaces the record and keeps the later lease end; with a lower one, refused \\
 Renew, deregister & the user and its incarnation & the same lease end, or unknown once the record is gone \\
 Offer & its resource ID: the provider's client ID and its counter & replaces the offer's own terms; one record \\

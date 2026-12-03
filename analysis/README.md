@@ -11,6 +11,31 @@ python3 analysis/test_analyze.py       # checks the arithmetic on a synthetic lo
 python3 analysis/analyze.py runs       # writes analysis/out/ (ignored by git)
 ```
 
+## Passes over the raw logs for the Phase 2 report
+
+Two streaming passes read only the lines they need from each run's gzipped node and client logs, so they are quick
+even on the largest runs. Each writes one JSON per run and prints one line per run; both have tests in
+`test_analyze.py`.
+
+```bash
+python3 analysis/phase2_races.py analysis/out/phase2-races runs/ph2users/*/run-*        # D528
+python3 analysis/phase2_failover.py analysis/out/phase2-failover runs/ph2random/1000/run-*   # D529
+```
+
+- `phase2_races.py`: per run, the bids each node had heard when its round closed (`bid_round_closed.bids_seen`), split
+  rounds (two or more nodes logged `i_won` for one request and attempt), rounds whose nodes named different winners,
+  reports planned twice (`commit` results answered `duplicate` over those `committed`), takeovers by reason, each
+  node's share of rounds believed won and of plans committed first, and the proposals that failed their deadline
+  (`propose_failed`) by kind and by node.
+- `phase2_failover.py`: per fault, whether the nodes elected it (`fault_election` round, tickets, victim, length),
+  each other node's first suspicion of it, the requests it interrupted (the silenced node won their round in the 5 s
+  before `silenced`, and no node had replied by then) followed to the client's `client_done` (`from`, `executor`,
+  `attempts`) or `client_gave_up`, the entries replayed on return, and any `bid_sent`, `replied`, `commit` or
+  `takeover_started` by the returning node before `rejoined`.
+
+`phase2_extra/` holds the one-off readers and lab drivers behind the report's later tables, with a README naming the
+table each one makes.
+
 ## Input
 
 `runs/<experiment>/<cell>/<run>/`, as `scripts/run-experiments.sh` writes it: `run.json` and every

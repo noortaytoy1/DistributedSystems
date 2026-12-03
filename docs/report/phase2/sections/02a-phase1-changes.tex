@@ -75,7 +75,7 @@ The alternative was a second state machine beside the first, applied separately.
 \subsection{Who handles a request: the election and the new writes}
 \label{sec:p1elect}
 
-In Phase~1 every report is assigned by its own bidding round: each serving node bids its expected wait, the lowest bid plans, and the others stay quiet. That has not changed. Every report in Phase~2 is still bid for. But the cloud now answers many more requests than reports. At 1,000 users per client PC, reports are about two in five of its operations (Section~\ref{sec:across}). A lease renewal or a claim is a short write with no planning. A bidding round for each would cost more messages than the write itself. And if all three nodes proposed each write, the log would carry three copies of every renewal. So each presence write is proposed by one node, chosen by hashing the user over the nodes the proposing node can currently see. Each claims write is chosen the same way by hashing the resource. The other nodes stay quiet, as in Phase~1, and the client keeps the one answer. The clock tick is proposed by the lowest-numbered node in view. Two nodes whose views differ for a moment can both propose a write, and that is harmless, since every command is safe to apply twice. When a node leaves the view, its users and resources move to the others by the same hash. A discovery is a read, which every serving node answers from its own copy, labelled with its log position.
+In Phase~1 every report is assigned by its own bidding round: each serving node bids its expected wait, the lowest bid plans, and the others stand by to take over if it falls silent. That has not changed. A node closes its round when its 20~ms window ends, with the bids it has heard by then, so a node that missed a lower bid can believe it won while the node that made that bid does too. Both then plan, the first commit wins, and the second is answered with the first one's result. Section~\ref{sec:races} counts how often this happened in the lab, and what it cost. Every report in Phase~2 is still bid for. But the cloud now answers many more requests than reports. At 1,000 users per client PC, reports are about two in five of its operations (Section~\ref{sec:across}). A lease renewal or a claim is a short write with no planning. A bidding round for each would cost more messages than the write itself. And if all three nodes proposed each write, the log would carry three copies of every renewal. So each presence write is proposed by one node, chosen by hashing the user over the nodes the proposing node can currently see. Each claims write is chosen the same way by hashing the resource. The other nodes stay quiet, as in Phase~1, and the client keeps the one answer. The clock tick is proposed by the lowest-numbered node in view. Two nodes whose views differ for a moment can both propose a write, and that is harmless, since every command is safe to apply twice. When a node leaves the view, its users and resources move to the others by the same hash. A discovery is a read, which every serving node answers from its own copy, labelled with its log position.
 % B1, B2: D287, D376, D281/D454 (tick proposer). Tests: users spread over the members, 800-1,200 of 3,000 per node.
 
 One consequence was not discussed when the design was made. The bid and the worker pool's refusal at the door see only planning work. A presence or claims write goes straight to the log and never enters the pool, so a node's bid does not count the renewals and claims it proposes. Placing these writes by hash keeps the three nodes' shares of them about equal, whatever each node's planning load is. So the election balances the reports, and the hash balances the rest. The election was measured again with Phase~2 on. At 1,000 users per client PC the nodes won 12\%, 49\% and 38\% of the reports. At 5,000 users per client PC they won 33\%, 36\% and 32\%. With one node slowed fivefold, its share fell from 12\% to 5\% (Table~\ref{tab:election}).
@@ -88,8 +88,67 @@ One consequence was not discussed when the design was made. The bid and the work
 The planner's rules are unchanged: the nearest free responder with the needed skill, 200\,m more for another zone, a fallback for severe or old reports, and the priority points. Two of its inputs changed. First, the free list a plan sees now adds Phase~2 rows. In Phase~1, a plan looked at a run of 512 rows that starts where the report's salt lands in the table, so that different plans look at different rows. A single range from the campus to $2^{31}$ would land nearly every start in the empty gap between them, so the Phase~2 rows get their own sample, with the same salt. With no Phase~2 rows the list is exactly Phase~1's. Second, the availability count in the priority counts distinct rows, not list entries. A volunteer with three skills is three entries, so that each skill can be matched, but one person, with one hold. Campus IDs never repeat, so for Phase~1 the count is the same as before. A lone node in degraded mode plans with the Phase~2 rows too, and its answer is checked against the units left when it is replayed through the log.
 % C1-C3, C6: D352, D491-D493, D496. C4 events: D497 (phase2_assigned, phase2_rows).
 
+\textbf{What the planner computes.} The planner is deterministic and has no clock: the node passes in the report's age. Among the free responders with the needed skill it picks the lowest score, the Manhattan distance in metres plus 200~m for another zone, with ties going to the report's zone and then to the lowest ID. If none is free and the report is severe, severity 4 or 5, or at least 5~s old, it sends the nearest free responder of any skill; otherwise the plan sends nobody. Each plan also carries a priority in points, the sum of the five factors the spec names (Table~\ref{tab:priority}). Priority never changes who is sent; it is an answer the plan carries. The planning work of the cells, 1000 units, is a cost knob that runs extra integer work, about 3.9~ms a plan in the lab, so that the nodes carry a real computing load; it never changes a plan.
+
+\begin{table}[!htb]
+\centering\small
+\caption{A plan's priority, in points: the sum of five factors. Higher is more urgent; one step of severity is worth 100 points.}
+\label{tab:priority}
+\begin{tabularx}{\linewidth}{@{}P{2.2cm}LR{2.0cm}@{}}
+\toprule
+Factor & Points & Range \\
+\midrule
+Severity & 100 per point of severity & 100 to 500 \\
+Age & 1 per 50~ms waited, so 5~s, when a report counts as old, is one severity step & 0 to 400 \\
+Distance & 1 per 10~m to the responder sent; nobody sent counts as the top & 0 to 100 \\
+Availability & 100 over the free responders plus one, of any skill & 0 to 100 \\
+Skill & 100 if no free responder has the skill needed & 0 or 100 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{The Phase~2 rows in the lab.} With every Phase~2 operation on, about one plan in ten sent a Phase~2 row at 1,000 users per client PC: 10.7\% and 10.4\% in the two runs counted, about half online volunteers and half offer units. At 100 users per PC it was 6.2\%, and at 5,000, where the campus responders were more often held, 21.1\%, two thirds of them volunteers. No plan in any users cell sent nobody, and the mean priority was 306 to 309 points at 100 and 1,000 users per PC and 350 at 5,000, where reports waited longer and their age added points.
+% planner.rs header (D49, D93, D94, D101, D148); phase2_assigned per request over commit_result committed,
+% ph2users-100/1000/5000 run-1 and 1000 run-2 (analysis/phase2_extra/p2_rows.py); priority_mean, no_responder_share (cached JSON).
+
 The worker pool is byte for byte Phase~1's. It is the first limit Phase~2 reaches. With the pool settings of the Phase~2 cells, 4 threads a node, the cloud holds 1,750 users per client PC. With Phase~1's stress pool of 20 threads it holds 4,500 (Section~\ref{sec:stress}).
 % C5: D455.
+
+\textbf{Concurrency in a node and in a program.} Phase~1's report gives the concurrency model in full \cite{phase1}; Table~\ref{tab:concurrency} gives it as Phase~2 runs, with every bound that turns load away. Each bound answers at once rather than letting work pile up, and Section~\ref{sec:stress} shows which one each stress sweep reached first: with the cells' pool, the planners' 64 waiting places; with Phase~1's pool, the planners' queue as it grows towards its 4,096; with no planning work, the nodes' client sockets.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Concurrency and its bounds, in a node and in a client program, as the lab ran them. Every bound refuses at once when it is full, and the caller's retry or resend is the backpressure.}
+\label{tab:concurrency}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{2.9cm}LP{4.2cm}@{}}
+\toprule
+Part & How it runs at once & Its bound, and what happens past it \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{A node}} \\
+Client port & one UDP socket read by one task; each call then runs as its own async task & 16,000 reports worked on at once; past it a report is refused and the client resends \\
+Bid rounds & a round per report, as async tasks; a node's bids to a peer go out together, each waiting up to 10~ms & none of their own; each lasts its 20~ms window \\
+Planner pool & 4 threads a node in the cells, 20 in Phase~1's stress settings, off the async runtime & 64 waiting places in the cells, 4,096 with Phase~1's; a full queue refuses the plan, and another node's plan or the client's resend answers the report \\
+Shared log & a round every 5~ms per node, each carrying its waiting commands & 60,000 commands waiting; past it a write is refused at once \\
+Heartbeats and saves & their own tasks, ahead of requests & never crowded out by requests, Phase~1's rule \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{A client program}} \\
+Users & each simulated user an async task: 10 to 500 a program in the cells & the program's 20,000 open reports \\
+Calls to the cloud & one stub per node, each on its own UDP socket; every call sent to all three & 130,000 calls open per stub \\
+Peer endpoint & one UDP port per program; arriving updates wait in an inbox for the application & 1,024 updates; past it the endpoint answers \emph{busy}, and the sender holds the update for later \\
+Zone gossip & each copy sent as its own task & 256 sends in flight; past it a copy is not sent \\
+Presence agent & one task per program, renewing each user at a third of its lease & none \\
+Outboxes & one file each on disk, for reports and for claims; emptied on return, reports 16 at a time, claims one at a time & 10,000 reports; past it a new report is refused \\
+Held updates & kept by the sender for absent peers & 100 per peer and 10,000 in all; past them the oldest is dropped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% node/bids.rs MAX_IN_PROGRESS (D250); datagram.rs COMBINE_WAIT (D236); workers.rs (D73); rounds.rs MAX_WAITING; D133;
+% loadgen.rs OPEN_LOOP_MAX_IN_FLIGHT; transport.rs MAX_IN_FLIGHT_CALLS (D263); p2p.rs INBOX_CAPACITY (D460);
+% gossip.rs DEFAULT_MAX_IN_FLIGHT (D363); offline.rs OUTBOX_CAP (D405), HOLD_PER_PEER, HOLD_TOTAL (D408).
+
+\textbf{Backpressure as the load grew.} The bounds above turned load away in the lab, in proportion to it. At 1,000 users per client PC no node refused a plan in four of five runs, and 7 in the fifth; at 5,000 about 800,000 plans a run were refused and 37\% of reports were sent more than once, and the reports answered a second stayed at what the planners carry. In the stress sweep with the cells' pool, the refusals grew from 47 to 1,313 a run at 1,500 users per PC to over 100,000 at 2,500 (Section~\ref{sec:stress}). Between the peers, the inboxes answered busy to about 2.2 million copies a run at 1,000 users per PC and 6.4 million at 5,000, and those copies were held and sent again or dropped as Section~\ref{sec:s7} counts.
+% plans_refused, retried_share, p2p_refused in analysis/out/phase2/runs/ph2users-*.json.
 
 \subsection{Faults and recovery}
 \label{sec:p1faults}
