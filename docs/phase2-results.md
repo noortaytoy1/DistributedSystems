@@ -41,6 +41,10 @@ From `analysis/phase2_stream.py` over the final series on client PC 1, 2026-11-2
 | 10% | 2.9% | 5.2 ± 3.3 | 4,709 ± 3,171 | 4,975 ± 3,166 | 0 | 11,778 ± 988 | 35,175 ± 25,099 |
 | 30% | 8.9% | 16.0 ± 5.8 | 14,010 ± 5,093 | 15,640 ± 5,125 | 0 | 25,971 ± 22,769 | 84,732 ± 31,779 |
 
+Queued and answered are counted in the measured time, so a report queued in the warm-up and answered after it is in the
+answered column only. Over whole runs (every client log, 2026-12-03) the two are equal in each of the 10 runs with outages:
+29,557 queued and answered at 10%, 86,803 at 30%.
+
 ## Scenario 7: held updates and offline claims
 
 | Outage chance/min | Updates held | Delivered later | Dropped too old | limit | obsolete | refused | Claims queued | Reconciling on return |
@@ -48,6 +52,11 @@ From `analysis/phase2_stream.py` over the final series on client PC 1, 2026-11-2
 | 0% | 2,172,585 ± 11,587 | 95,978 ± 4,978 | 0 | 2,115,081 ± 11,172 | 51 ± 10 | 0 | 304.0 ± 84.4 | 0.0 |
 | 10% | 2,337,786 ± 99,592 | 75,059 ± 16,379 | 0 | 2,294,484 ± 102,122 | 113 ± 37 | 0 | 585.4 ± 209.5 | 182.0 ± 145.8 |
 | 30% | 2,382,454 ± 80,932 | 65,748 ± 9,391 | 0 | 2,342,495 ± 86,992 | 201 ± 31 | 0 | 1,288.8 ± 334.3 | 477.6 ± 182.0 |
+
+Updates are held for a peer that answers busy or whose tries all fail, not only for one that is offline, so there are holds
+with no outages: the zone's copies over each program's 256 in flight. The outcomes can exceed the holds: an update held in the
+warm-up is counted only when let go, and one pushed out over the limit while a redelivery round was already sending it is
+counted as dropped and as delivered (2,436 such updates in one program's log of the 0% cell, run 1).
 
 ## Scenario 8: claims and conflicts
 
@@ -57,23 +66,33 @@ From `analysis/phase2_stream.py` over the final series on client PC 1, 2026-11-2
 | 500 | 73.2 | 5,642 ± 653 | 348.6 | 0.0 | 32.8 ± 0.5 | 139.0 ± 12.0 | 0 |
 | 2,000 | 61.0 | 4,902 ± 305 | 299.1 | 0.0 | 32.6 ± 0.9 | 139.8 ± 10.2 | 0 |
 
+The refusals fall as the delay grows because the delay lowers the pressure on the units, not because the news is newer: a
+responder's news has no fill level, so its age shows only as claims on offers already ended, answered unknown, 2.8, 79.0 and
+229.2 a run. Claims a run fell from 9,321.6 to 8,782.8 and 7,321.0, refusals from 3,672.8 to 3,061.4 and 2,189.8, while
+providers made about 520 offers a run in each cell.
+
 ## Scenario 8: who settled each conflict
 
-| Cell | Entries opened | Settled by a release | Resolved by the owner | Open at the end |
-|---|---|---|---|---|
-| Outages 10% | 171.6 ± 122.0 | 27.6 ± 12.5 | 0.0 | 89.2 ± 51.5 |
-| Outages 30% | 457.6 ± 157.0 | 75.6 ± 29.8 | 0.0 | 241.6 ± 72.4 |
-| Delay 0 ms | 0.0 | 0.0 | 0.0 | 0.0 |
-| Delay 500 ms | 0.0 | 0.0 | 0.0 | 0.0 |
-| Delay 2,000 ms | 0.0 | 0.0 | 0.0 | 0.0 |
+Whole runs, replayed in log order from every node's `claim_conflict` (reconciliation_opened) and `reconciliation_resolved`,
+deduplicated by log index; open at the end from the last `claims_state`. A claimant holds one entry per offer, so its later
+claim on the same offer replaces the entry. Settled and open add up to the entries, but for 0.2 and 2.2 a run whose opening
+the proposer did not log. In the measured time only, the analysis counts 171.6 and 457.6 claims sent to reconciliation.
+
+| Cell | Claims sent to reconciliation | Replacing the claimant's own entry | Entries | Settled by a release | Resolved by the owner | Open at the end |
+|---|---|---|---|---|---|---|
+| Outages 10% | 180.4 ± 142.4 | 63.8 ± 97.6 | 116.6 ± 54.1 | 27.6 ± 12.5 | 0.0 | 89.2 ± 51.5 |
+| Outages 30% | 475.2 ± 173.7 | 160.2 ± 128.5 | 315.0 ± 94.1 | 75.6 ± 29.8 | 0.0 | 241.6 ± 72.4 |
+| Delay 0 ms | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Delay 500 ms | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Delay 2,000 ms | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 
 ## Scenario 9: throughput and latency
 
-| Users per PC | Users in all | Reports answered/s | Gave up | p50 ms | p95 ms | p99 ms | Phase 2 actions/s |
-|---|---|---|---|---|---|---|---|
-| 100 | 300 | 134 ± 1 | 0.0 | 91 ± 1 | 124 ± 3 | 166 ± 9 | 279 ± 1 |
-| 1,000 | 3,000 | 1,333 ± 2 | 0.0 | 95 ± 1 | 152 ± 4 | 210 ± 5 | 2,651 ± 28 |
-| 5,000 | 15,000 | 3,149 ± 31 | 379.4 ± 40.1 | 1,739 ± 1 | 7,395 ± 97 | 14,928 ± 440 | 7,193 ± 272 |
+| Users per PC | Users in all | Reports answered/s | Gave up | Mean ms | p50 ms | p95 ms | p99 ms | Phase 2 actions/s |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 300 | 134 ± 1 | 0.0 | 94 ± 1 | 91 ± 1 | 124 ± 3 | 166 ± 9 | 279 ± 1 |
+| 1,000 | 3,000 | 1,333 ± 2 | 0.0 | 102 ± 0 | 95 ± 1 | 152 ± 4 | 210 ± 5 | 2,651 ± 28 |
+| 5,000 | 15,000 | 3,149 ± 31 | 379.4 ± 40.1 | 2,050 ± 23 | 1,739 ± 1 | 7,395 ± 97 | 14,928 ± 440 | 7,193 ± 272 |
 
 ## Scenario 9: resources
 
@@ -225,6 +244,23 @@ Findings:
   still resending its outbox, when the run ended; all 30 are in that program's outbox file at the end, where the load program
   leaves an outage still on when it stops. Not lost.
 - **Tries**: 1 try fails 402k peer messages a run, 3 fail 185k, 5 fail 142k (the last step within the spread).
+
+## The end-to-end session on the six PCs (2026-12-03)
+
+One session of 10 minutes, 13:47 to 13:58, at `ph2users-100`'s settings (100 users per client PC, the lifecycle on), with
+the page on client PC 1 (client ID 11) driven through its API in the order of `docs/demo.md`'s end-to-end session. Logs in
+`runs/ph2session/100/run-1`; the page's answers in the session's driver log. Not a measured cell, and not in the totals.
+
+| Step | What the session showed |
+|---|---|
+| Scene 1 | The page's three reports planned by nodes 2, 3 and 2, first try, 83 to 102 ms. Bid wins in the minute before the skew: nodes 1, 2, 3 at 4.6%, 44.4%, 51.0% |
+| Scene 2, node 2 at five times the work for 60 s | Node 2's wins fell to 6.0%, node 3's rose to 81.9%; back to 38.9% for node 2 in the minute after scene 3 |
+| Scenes 3 and 4, node 3 silenced for 20 s | Suspected by nodes 1 and 2 after 191 and 175 ms (`silent_ms`); the page's two reports answered by node 2, first try, 99 and 107 ms; node 3 `rejoined` with `recovery_us` 148,589 and served at the next 2 s poll |
+| Scenario 5 | Zone 3: 16 records from each node, read at log indexes 33,679, 33,679 and 33,681, "same answer from 3 nodes"; capability Medical: 13 records, the same; node 2 silenced from the page for 8 s: no answer from it, "same answer from 2 nodes"; back (`recovery_us` 67,925): "same answer from 3 nodes" |
+| Scenario 6 | Following zone 2: the panel's 50 newest updates 20 s later, incident summaries and assignments, from 18 programs on all three client PCs, 0 to 4 hops |
+| Scenario 7 | Report queued at once under its ID; back online: sent 1, answered 1, expired 0, failed 0, in 136 ms |
+| Scenario 8, twice | Offer at log index 44,499, incumbent token 44,532, entry 44,547 opened on return (speculative), resolved by the owner for the challenger at 45,429, 4.13 s after it opened on node 1's clock; then offer 45,904, token 45,925, entry 45,956, kept for the incumbents at 46,845, 4.11 s on node 3's clock |
+| After | 82,923 reports from the load programs, all answered, 0 gave up, 0 unaccounted (`phase2_requests.py`); state checkpoints equal at all 1,341 log positions two or more nodes logged; directory and claims digests equal at the 5 positions each two nodes shared |
 
 ## Totals
 

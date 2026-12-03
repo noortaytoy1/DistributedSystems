@@ -36,10 +36,10 @@ Claims digest mismatches & 0 & 2 & 0 & -- \\
 % requests, answered, gave up: count + gave_up summed over runs; Phase 2 actions = the sum of each
 % program's workload_done counts; digest checkpoints and mismatches: digest_checkpoints_compared,
 % digest_mismatches; directory_digest_mismatches; claims: claims_state digests at equal last_applied
-% (to add). TODO(Noor): "unaccounted" needs a per-request check the Phase 2 analysis does not have
-% yet (Phase 1 had it in its own scripts); add it or drop the row.
+% (to add). Unaccounted: analysis/phase2_requests.py checks every request ID, sent against answered or
+% given up, per run.
 
-The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. The 30 reports of the parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
+Table~\ref{tab:totals} gives every run in total. The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. The 30 reports of the parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
 
 \subsection{Experimental methodology}
 \label{sec:method}
@@ -69,7 +69,7 @@ Figure~\ref{fig:pipeline} shows how an experiment runs, from a cell's definition
 \label{fig:pipeline}
 \end{figure}
 
-\textbf{The cells.} Table~\ref{tab:cells} lists the nine cells, in three sweeps. The first sweep grows the number of users, for discovery, gossip and scale. The second raises the chance of an outage, for offline operation. The third raises the injected claim delay, for conflicts. The second and third run at 1,000 users per client PC, and each sweep has a cell with nothing raised, so it carries its own baseline.
+\textbf{The cells.} Table~\ref{tab:cells} lists the ten cells: nine in three sweeps, and one with a server failure. The first sweep grows the number of users, for discovery, gossip and scale. The second raises the chance of an outage, for offline operation. The third raises the injected claim delay, for conflicts. The second and third run at 1,000 users per client PC, and each sweep has a cell with nothing raised, so it carries its own baseline. The tenth cell is the 1,000-users cell with one node silenced for 20~s, for discovery and the peers under a server failure (Section~\ref{sec:s5}).
 % CONFIRM(Noor): against experiments/phase2.list on part-l-experiments (ph2users-100, -1000,
 % -5000; ph2offline-0, -10, -30; ph2conflict-0ms, -500ms, -2000ms). The run line's users key is the
 % total over the 3 client PCs (300, 3,000, 15,000). Check the think time and pattern of the
@@ -94,6 +94,8 @@ Offline & 0\% a minute & 1,000 & 3,000 & 0\% & 0 \\
 Conflict & no delay & 1,000 & 3,000 & 0\% & 0 \\
  & 500 ms & 1,000 & 3,000 & 0\% & 500 \\
  & 2,000 ms & 1,000 & 3,000 & 0\% & 2,000 \\
+\midrule
+Failure & a node silenced for 20 s & 1,000 & 3,000 & 0\% & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -147,12 +149,12 @@ Measurements tied to the design's choices & the six parameter sweeps, each setti
   \item \textbf{Two clocks.} A few figures compare two machines' clocks. They are flagged where they appear: the age of a zone update when it arrives, the time a reconciliation entry waited before its owner resolved it, and the age of a held update when another program delivers it. They are given beside the clock skew measured from the traffic, and no target is judged from them.
   \item \textbf{Statistics.} Means across runs with 95\% confidence intervals by Student's $t$; percentiles over all events of a run, then averaged over the runs. A maximum, a small count, or a count that stays at 0 gets no interval: the total over runs, or the worst run, is given instead.
   \item \textbf{Runs left out.} The analysis names and leaves out a run with missing programs or logs, or a damaged log. None of the 50 runs was left out.
-  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. The client PCs' receive buffers were at the operating system's default for this series.
+  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. Client PC~2 is cabled, but its route to the nodes went through the Wi-Fi (Section~\ref{sec:limits}). Client PCs 1 and 3 kept the operating system's default receive buffers for this series; client PC~2's and the nodes' were raised.
   \item \textbf{Analysis.} At 1,000 users per client PC a program logs about 1.4 million lines in a run, almost all of them one line per peer-to-peer copy, far more than one PC's memory holds at once. Each log was therefore read once, as a stream, with every figure defined as in the analysis of Phase~1; on a small run both ways gave the same figures. The runs were shared out over the six PCs, one run at a time on each. A run at 5,000 users per client PC holds about 11 million node lines, more than one PC holds, so for those runs the lines of bids, commits and received requests were left out, and with them the bid, commit, failover and clock-skew figures of that cell; every figure in this section's tables is complete. A separate pass checked every report: sent, answered or given up, or unaccounted for.
 \end{itemize}
 
-\textbf{Raw data.} The raw logs of every run, from every program and every node, are kept on the lab PCs. The per-run and per-cell figures behind every table in this report are published with the project \cite{repo}.
-% CONFIRM(Noor): true once the results record and summary files are committed.
+\textbf{Raw data.} Every node and every program writes its own event log in JSON Lines: one event a line, each with a microsecond timestamp on its own machine's clock, its source, its kind, one of about 90, and its fields. A run keeps each node's log and printed output; each load program's log and the files of its two outboxes; each client PC's printed summaries, one line per program; and the run's config, the commit of its build, its run line and the nodes' status at its end. A run at 1,000 users per client PC writes 6 to 7~GB of logs, about 0.55~GB compressed, almost all of it one line per peer-to-peer copy. The raw logs of every run are kept on the lab PCs. The figures behind every table, cell by cell, are in the project's results record, published with the project \cite{repo} beside the scripts that compute them from the logs.
+% Results record: docs/phase2-results.md; per-run JSON (analysis/out) is not in git (.gitignore).
 
 \subsection{Peer discovery: scenario 5}
 \label{sec:s5}
@@ -277,10 +279,14 @@ Outage chance a minute & Offline share, measured & Outages & Reports queued & An
 % client_offline (or workload_done.outages); queued: outbox_queued; answered and expired:
 % outbox_sent outcome; reconciliation: outbox_flushed.reconcile_us p50 and p99 (one clock). Per
 % report, outbox_sent.waited_ms. Expected offline share about chance x 20 s / 60 s (Section 8).
+% Whole runs (outbox_queued against outbox_sent answered, every client log): 10% 29,557 and 29,557;
+% 30% 86,803 and 86,803, equal in each of the 10 runs (checked 2026-12-03).
+
+Reports are counted in the measured time, so a report queued in the warm-up and answered after it is in the answered column only, which is why that column is the larger. Over whole runs, warm-up included, the two are equal in every run: of the 116,360 reports queued offline in the ten runs with outages, every one was answered after its program returned, and none expired or was lost.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Scenario 7: peer updates held for later, and claims made offline, by the chance of an outage a minute, 5 runs per row. An update is dropped when it gets too old, when its peer has too many held, when a newer version replaces it, or when the peer refuses it.}
+\caption{Scenario 7: peer updates held for later, and claims made offline, by the chance of an outage a minute, 5 runs per row. An update is dropped when it gets too old, when its peer has too many held, when a newer version replaces it, or when the peer refuses it. Updates are held not only for a peer that is offline but also for one that answers busy, or whose tries all fail, so they are held with no outages too: these are the zone's copies over each program's limit of copies in flight (Section~\ref{sec:limits}). The outcomes can add up to more than the updates held, for two reasons: an update held in the warm-up and let go in the measured time is counted only when let go, and an update pushed out over the limit while a redelivery round was already sending it is counted as dropped and, when it arrives, as delivered.}
 \label{tab:s7held}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}R{1.5cm}R{1.25cm}R{1.25cm}R{1.25cm}R{1.25cm}R{1.25cm}R{1.25cm}R{1.25cm}R{1.4cm}@{}}
@@ -325,34 +331,40 @@ Claim delay, ms & Claims a second & Granted & Refused online, per 1,000 claims &
 % end (entries the load leaves open, Section 8), and the client-side claim outcomes from each
 % program's workload_done counts. The proposer-only events are lost if the proposer stops serving
 % after the commit; claims_state's cumulative counters are the cross-check.
-% TODO(Noor): the conflict cells have no outages, so their reconciliation entries come only from
+% Done 2026-12-03: the conflict cells have no outages, so their reconciliation entries come only from
 % claims queued after a timeout; the offline conflicts are in the ph2offline cells (tab:s7held).
-% Either give the conflict cells an outage chance, or quote the offline cells' claim rows here.
+% The offline cells' claim rows are quoted in tab:s8settle, and the text says the delay cells have none.
 
-\textbf{Who settled each conflict.} A reconciliation entry opens only when a claim made offline comes back over capacity, so the entries come from the cells with outages, and from claims resent after a timeout. Table~\ref{tab:s8settle} counts, per run, the entries opened, those a release settled with no one involved, those an owner resolved, and those still open at the end. The load programs never act as an offer's owner, so in these runs only a release settles an entry.
+\textbf{Why a longer delay meant fewer refusals.} The delay was meant to make a responder claim on older news, and so find an offer full more often. Online refusals fell instead, from 394 to 299 per 1,000 claims. A responder picks an offer it has heard of, but its news says nothing about how full the offer is, so older news changes only whether the offer has ended by the time the claim arrives. That effect is there: claims on an offer already ended, answered unknown, rose from 3 a run with no delay to 79 at 0.5~s and 229 at 2~s. What sets the refusals is how hard the responders press on the units. The delay holds each responder longer per claim, so 21\% fewer claims went out, 7,321 a run at 2~s against 9,322 with none, while the providers made as many offers, about 520 a run, and fewer of the claims found an offer full. Counting the claims on ended offers with the refusals, the claims that did not get in still fell, from 394 to 330 per 1,000. The cells therefore show the conflict rule under three levels of contention, not three ages of news. The delay cells have no outages, so no claim was made offline and none went to reconciliation; the offline cells give those.
+% ph2conflict cached runs: claim_count 9,321.6 / 8,782.8 / 7,321.0; claim_refused 3,672.8 / 3,061.4 /
+% 2,189.8; claim_unknown 2.8 / 79.0 / 229.2; offers heard are loadgen's shared.offers (no fill level).
+
+\textbf{Who settled each conflict.} A reconciliation entry opens only when a claim made offline comes back over capacity, so the entries come from the cells with outages, and from claims resent after a timeout. A claimant holds at most one entry on an offer (Section~\ref{sec:claims}), so a later claim of its own on the same offer, made in the same outage, replaces its entry rather than opening a second. Table~\ref{tab:s8settle} counts, per run, the claims that went to reconciliation, those that replaced their claimant's own entry, the entries that resulted, and how each entry ended: settled by a release with no one involved, resolved by an owner, or still open at the end. The load programs never act as an offer's owner, so in these runs only a release settles an entry.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Scenario 8: who settled each reconciliation entry, per run, 1,000 users per client PC, 5 runs per row. A release grants the waiting entries that its freed units fit, in log order; only the rest wait for the owner.}
+\caption{Scenario 8: who settled each reconciliation entry, per run, 1,000 users per client PC, 5 runs per row, over whole runs, as the entries open at the end are. A release grants the waiting entries that its freed units fit, in log order; only the rest wait for the owner. The entries are the claims sent to reconciliation less those that replaced their claimant's own entry; settled and open add up to them, but for 0.2 and 2.2 entries a run whose opening the proposing node did not log.}
 \label{tab:s8settle}
 \footnotesize
-\begin{tabular}{@{}lR{1.9cm}R{1.9cm}R{1.9cm}R{1.9cm}@{}}
+\begin{tabular}{@{}lR{1.75cm}R{1.75cm}R{1.6cm}R{1.6cm}R{1.5cm}R{1.6cm}@{}}
 \toprule
-Cell & Entries opened & Settled by a release & Resolved by the owner & Open at the end \\
+Cell & Claims sent to reconciliation & Replacing the claimant's own entry & Entries & Settled by a release & Resolved by the owner & Open at the end \\
 \midrule
-Outages 10\% & 171.6 $\pm$ 122.0 & 27.6 $\pm$ 12.5 & 0.0 & 89.2 $\pm$ 51.5 \\
-Outages 30\% & 457.6 $\pm$ 157.0 & 75.6 $\pm$ 29.8 & 0.0 & 241.6 $\pm$ 72.4 \\
-Delay 0 ms & 0.0 & 0.0 & 0.0 & 0.0 \\
-Delay 500 ms & 0.0 & 0.0 & 0.0 & 0.0 \\
-Delay 2,000 ms & 0.0 & 0.0 & 0.0 & 0.0 \\
+Outages 10\% & 180.4 $\pm$ 142.4 & 63.8 $\pm$ 97.6 & 116.6 $\pm$ 54.1 & 27.6 $\pm$ 12.5 & 0.0 & 89.2 $\pm$ 51.5 \\
+Outages 30\% & 475.2 $\pm$ 173.7 & 160.2 $\pm$ 128.5 & 315.0 $\pm$ 94.1 & 75.6 $\pm$ 29.8 & 0.0 & 241.6 $\pm$ 72.4 \\
+Delay 0 ms & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Delay 500 ms & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Delay 2,000 ms & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 % FILL (Noor, checked by Ahmed): reconciliation_by_release, reconciliation_by_owner (D382),
-% claim_conflicts_reconciliation_opened, claims_reconciling_at_end.
+% claim_conflicts_reconciliation_opened, claims_reconciling_at_end. Whole-run replay of every node's
+% claim_conflict reconciliation_opened and reconciliation_resolved, deduplicated by log index, in log order
+% (scratchpad recon_episodes.py, 2026-12-03); open at the end from the last claims_state.
 
-\textbf{The deliberate conflict.} The page stages it with three of its own users: one offers a single unit, one claims it online, and one claims it while the page is offline. Rehearsed on three nodes on one PC with load running: the online claim was granted, the offline claim was queued, and on return it opened a reconciliation entry instead of a silent refusal. The owner resolved it once for the challenger, which took the unit from the incumbent, and once, in a second staging, for the incumbents, which changed nothing. Each answer named the log index the resolve committed at. The lab rehearsal is on the integration day.
-% FILL (Noor, checked by Ahmed): the page's staged conflict on the lab PCs (Section 8): the
+\textbf{The deliberate conflict.} The page stages it with three of its own users: one offers a single unit, one claims it online, and one claims it while the page is offline. Rehearsed on three nodes on one PC with load running: the online claim was granted, the offline claim was queued, and on return it opened a reconciliation entry instead of a silent refusal. The owner resolved it once for the challenger, which took the unit from the incumbent, and once, in a second staging, for the incumbents, which changed nothing. Each answer named the log index the resolve committed at. On the six lab PCs, with 100 users per client PC running, the page staged it twice on 3 December 2026 (Table~\ref{tab:usecases}). The first time, the offer committed at log index 44,499 and the incumbent's claim was granted with token 44,532; on return the challenger's queued claim, resent marked speculative, opened reconciliation entry 44,547, and the owner resolved it for the challenger at log index 45,429, 4.1~s after it opened, on one node's clock. The second time the owner kept the incumbents, at log index 46,845, and the unit stayed where it was.
+% Done 2026-12-03 (runs/ph2session/100/run-1, node-1 and node-3 logs). Was: FILL (Noor, checked by Ahmed): the page's staged conflict on the lab PCs (Section 8): the
 % incumbent's grant, the queued claim, the reconciliation entry and its token on return, the
 % owner's resolve (resolved at log index N), and the time the entry was open. On one clock that is
 % the resolving node's reconciliation_resolved minus its claim_conflict reconciliation_opened;
@@ -361,20 +373,20 @@ Delay 2,000 ms & 0.0 & 0.0 & 0.0 & 0.0 \\
 \subsection{Scale and stress with P2P: scenario 9}
 \label{sec:s9}
 
-The number of users grows from 100 to 5,000 per client PC, with every part of Phase 2 working at once. Table~\ref{tab:s9} gives the throughput and latency of reports, and Table~\ref{tab:s9res} the CPU, memory, network and queues on the nodes and the client PCs.
+The number of users grows from 100 to 5,000 per client PC, with every part of Phase 2 working at once. Table~\ref{tab:s9} gives the throughput and latency of reports, Figure~\ref{fig:s9} draws them beside discovery and peer-to-peer latency, and Table~\ref{tab:s9res} the CPU, memory, network and queues on the nodes and the client PCs.
 
 \begin{table}[!htb]
 \centering\small
 \caption{Scenario 9: throughput and latency as users grow, with the peer-to-peer traffic on, 5 runs per row. Latency is measured on the client's clock, from when a report was due to go.}
 \label{tab:s9}
 \footnotesize\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}rR{1.45cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.45cm}R{1.6cm}@{}}
+\begin{tabular}{@{}rR{1.3cm}R{1.45cm}R{1.3cm}R{1.3cm}R{1.3cm}R{1.3cm}R{1.45cm}R{1.6cm}@{}}
 \toprule
-Users per PC & Users in all & Reports answered a second & Gave up & p50, ms & p95, ms & p99, ms & Phase 2 actions a second \\
+Users per PC & Users in all & Reports answered a second & Gave up & Mean, ms & p50, ms & p95, ms & p99, ms & Phase 2 actions a second \\
 \midrule
-100 & 300 & 134 $\pm$ 1 & 0.0 & 91 $\pm$ 1 & 124 $\pm$ 3 & 166 $\pm$ 9 & 279 $\pm$ 1 \\
-1,000 & 3,000 & 1,333 $\pm$ 2 & 0.0 & 95 $\pm$ 1 & 152 $\pm$ 4 & 210 $\pm$ 5 & 2,651 $\pm$ 28 \\
-5,000 & 15,000 & 3,149 $\pm$ 31 & 379.4 $\pm$ 40.1 & 1,739 $\pm$ 1 & 7,395 $\pm$ 97 & 14,928 $\pm$ 440 & 7,193 $\pm$ 272 \\
+100 & 300 & 134 $\pm$ 1 & 0.0 & 94 $\pm$ 1 & 91 $\pm$ 1 & 124 $\pm$ 3 & 166 $\pm$ 9 & 279 $\pm$ 1 \\
+1,000 & 3,000 & 1,333 $\pm$ 2 & 0.0 & 102 $\pm$ 0 & 95 $\pm$ 1 & 152 $\pm$ 4 & 210 $\pm$ 5 & 2,651 $\pm$ 28 \\
+5,000 & 15,000 & 3,149 $\pm$ 31 & 379.4 $\pm$ 40.1 & 2,050 $\pm$ 23 & 1,739 $\pm$ 1 & 7,395 $\pm$ 97 & 14,928 $\pm$ 440 & 7,193 $\pm$ 272 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -385,7 +397,7 @@ Users per PC & Users in all & Reports answered a second & Gave up & p50, ms & p9
 \caption{Scenario 9: report latency, throughput, discovery latency and peer-to-peer latency as users grow, mean of 5 runs per point.}
 \label{fig:s9}
 \end{figure}
-% FILL (Noor): the ph2users cells. throughput_rps, gave_up (a count), p50_ms, p95_ms, p99_ms;
+% FILL (Noor): the ph2users cells. throughput_rps, gave_up (a count), mean_ms, p50_ms, p95_ms, p99_ms;
 % Phase 2 actions a second from each program's workload_done counts over measured_s. Users in all
 % from client_users (check it matches the run line). Also in the text: the directory's renewal
 % load (about 0.3 commands a second per user, Section 8) against the reports.
@@ -409,6 +421,8 @@ Users per PC & Node cores & Node queue, mean & Node memory, MB & Node network, M
 % whole node PC, all traffic), queued_max, client_pc_cpu_busy_p95, client_pc_mem_available_min_mb.
 % The client PCs log no network or queue gauges of their own (no outbox or held-update gauge):
 % say so, or add one before the series.
+
+The node queue is the planner pool's jobs waiting for a thread. The client PCs are sampled for their CPU and memory only: they log no network or queue gauge of their own. A program's queues are its two outboxes and the updates it holds for its peers, which Tables~\ref{tab:s7} and~\ref{tab:s7held} count, and the peer messages it has in flight, which Section~\ref{sec:sweeps} reads.
 
 \subsection{Where Phase 2 breaks: scenario 9 as a stress test}
 \label{sec:stress}
@@ -517,7 +531,7 @@ Users per PC & Runs & Bid rounds a second & Window, ms & Node 1, \% & Node 2, \%
 \end{table}
 % bid_rounds over measured_s, bid_window_mean_ms, share_node_1..3, fairness_jain, msgs_bid_per_req, msgs_all_per_req.
 
-\textbf{Which node is elected changes with the load.} Every report starts one bid round, so the election runs as often as reports arrive, 1,335 times a second at 1,000 users per PC, and each lasts its 20 ms window. At light load every node's expected wait is near zero, and node 1, the one on the lab Wi-Fi, wins little: 4\% of the reports at 100 users per PC and 12\% at 1,000. As the other two fill up, their expected wait grows and node 1's bids win more, and from 5,000 users per PC the three nodes share the work evenly, a fairness of 1.00. That is the spec's first scenario with Phase~2 running: different peers are elected as the load changes. Bids travel together, so the bid messages per report fall as the load grows, from 2.4 at 100 users per PC to 0.04 at 9,000.
+\textbf{Which node is elected changes with the load.} Every report starts one bid round, so the election runs as often as reports arrive, 1,335 times a second at 1,000 users per PC, and each lasts its 20 ms window. At light load every node's expected wait is near zero, and node 1, one of the two on the lab Wi-Fi, wins little: 4\% of the reports at 100 users per PC and 12\% at 1,000. As the other two fill up, their expected wait grows and node 1's bids win more, and from 5,000 users per PC the three nodes share the work evenly, a fairness of 1.00. That is the spec's first scenario with Phase~2 running: different peers are elected as the load changes. Bids travel together, so the bid messages per report fall as the load grows, from 2.4 at 100 users per PC to 0.04 at 9,000.
 
 \begin{table}[!htb]
 \centering\small
@@ -611,7 +625,7 @@ Fan-out & Zone reached, \% & Sends per update & Duplicates per new copy & Age at
 \end{tabular}
 \end{table}
 
-\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3.
+\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} Figure~\ref{fig:swfanout} and Table~\ref{tab:swfanout} give the sweep. With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3.
 
 \begin{figure}[!htb]
 \centering
@@ -637,7 +651,7 @@ Hop limit & Zone reached, \% & Hops, mean & Sends per update & Duplicates per ne
 \end{tabular}
 \end{table}
 
-\textbf{Hop limit: past 3 it changes nothing.} A program forwards a copy only while the copy has been forwarded fewer times than the limit. With a limit of 1, the publisher's 3 copies are each forwarded once more, to 12 programs at most. That alone reached 31.5\% of the zone with 11.8 copies an update, 0.29 duplicates per new copy and a median age of 34~ms. Limits of 3, 7 and 12 reached 38.9\%, 34.7\% and 33.7\%, within the runs' spread of each other. Copies stop on their own well before a limit of 7: 2.05 hops on average at 7 and 2.10 at 12. By then nearly every program on the list holds the update, and each further copy is a duplicate that goes no further. The simulation found the same: above about 3, the limit adds nothing in a small zone, and here every zone's list is 16 programs at most. A limit of 7 therefore costs nothing over 3. It was chosen to keep the coverage of zones of hundreds of programs, and a list of 16 never shows gossip a zone that large. A limit of 1 reached four fifths of what 3 did, for two fifths of the copies and a fortieth of the delay.
+\textbf{Hop limit: past 3 it changes nothing.} Figure~\ref{fig:swhops} and Table~\ref{tab:swhops} give the sweep. A program forwards a copy only while the copy has been forwarded fewer times than the limit. With a limit of 1, the publisher's 3 copies are each forwarded once more, to 12 programs at most. That alone reached 31.5\% of the zone with 11.8 copies an update, 0.29 duplicates per new copy and a median age of 34~ms. Limits of 3, 7 and 12 reached 38.9\%, 34.7\% and 33.7\%, within the runs' spread of each other. Copies stop on their own well before a limit of 7: 2.05 hops on average at 7 and 2.10 at 12. By then nearly every program on the list holds the update, and each further copy is a duplicate that goes no further. The simulation found the same: above about 3, the limit adds nothing in a small zone, and here every zone's list is 16 programs at most. A limit of 7 therefore costs nothing over 3. It was chosen to keep the coverage of zones of hundreds of programs, and a list of 16 never shows gossip a zone that large. A limit of 1 reached four fifths of what 3 did, for two fifths of the copies and a fortieth of the delay.
 
 \begin{figure}[!htb]
 \centering
@@ -663,7 +677,7 @@ Lease, s & Renewals a second & Operations a second & Renewals, ms, p99 & Reports
 \end{tabular}
 \end{table}
 
-\textbf{Lease: the renewals follow it, the latency does not.} A user renews at a third of its lease, so the renewals a second fall as the lease grows: 1,899 at 5~s, 990 at 10~s, 441 at 20~s and 202 at 40~s, close to the 1,800, 900, 450 and 225 that 3,000 users renewing at a third of their lease would send. The cloud's operations fall with them, from 4,045 to 2,379 a second; at a 5~s lease nearly half of them are renewals. A renewal is one small write in the log and needs no planning, so the extra load cost little. The renewals' p99 stayed between 141 and 163~ms, the reports' between 268 and 297~ms, the nodes' CPU between 1.89 and 1.96 cores and their network within 8\% of each other. What the lease buys is how long a user who has gone without a word stays listed: its lease and 5~s of grace, from 10~s to 45~s along the sweep. At this scale a shorter lease would also do. The chosen 10~s drops a gone user from discovery within 15~s for half the renewals of 5~s, and the sweep gives no reason to move it.
+\textbf{Lease: the renewals follow it, the latency does not.} Figure~\ref{fig:swlease} and Table~\ref{tab:swlease} give the sweep. A user renews at a third of its lease, so the renewals a second fall as the lease grows: 1,899 at 5~s, 990 at 10~s, 441 at 20~s and 202 at 40~s, close to the 1,800, 900, 450 and 225 that 3,000 users renewing at a third of their lease would send. The cloud's operations fall with them, from 4,045 to 2,379 a second; at a 5~s lease nearly half of them are renewals. A renewal is one small write in the log and needs no planning, so the extra load cost little. The renewals' p99 stayed between 141 and 163~ms, the reports' between 268 and 297~ms, the nodes' CPU between 1.89 and 1.96 cores and their network within 8\% of each other. What the lease buys is how long a user who has gone without a word stays listed: its lease and 5~s of grace, from 10~s to 45~s along the sweep. At this scale a shorter lease would also do. The chosen 10~s drops a gone user from discovery within 15~s for half the renewals of 5~s, and the sweep gives no reason to move it.
 
 \begin{figure}[!htb]
 \centering
@@ -714,7 +728,7 @@ Outage, s & Reconciliation, s, p50 & Reports queued a run & Updates held, thousa
 \end{tabular}
 \end{table}
 
-\textbf{Outage length: the cost on return grows with the absence, up to the offers' life.} With outages of 5, 20 and 45~s, the programs queued 3,091, 13,429 and 25,886 reports a run on disk, and every report a program sent again after returning was answered; none expired. The reconciliation took 3.7, 14.4 and 29.1~s at the median, between two thirds and three quarters of the outage's length each time. The updates held for absent peers did not grow with the outage: 2.5 to 2.7 million a run at every length, because each program holds at most 100 for each absent peer. The retention limit, not the outage, sets the memory a program spends on others. The claims show how two settings meet. A claim made offline is sent on return marked speculative, and only one whose offer is still on can conflict and go to reconciliation. An offer lasts at most 60~s, and its provider replaces it once less than half of that is left, so an offer a responder heard of before going offline can end during its outage. After 5~s outages, 74 of the 261 offline claims a run found their offer ended and were answered unknown, 28\%. After 20~s it was 612 of 1,189, 51\%, and after 45~s all of the 1,848. So 109 offline claims a run went to reconciliation at 5~s, 419 at 20~s and none at 45~s. An outage longer than the offers' life leaves no conflict to reconcile, because what was claimed has gone. At 45~s, a responder also found no offer still on to claim 249 times a run.
+\textbf{Outage length: the cost on return grows with the absence, up to the offers' life.} Figure~\ref{fig:swoutage} and Table~\ref{tab:swoutage} give the sweep. With outages of 5, 20 and 45~s, the programs queued 3,091, 13,429 and 25,886 reports a run on disk, and every report a program sent again after returning was answered; none expired. The reconciliation took 3.7, 14.4 and 29.1~s at the median, between two thirds and three quarters of the outage's length each time. The updates held for absent peers did not grow with the outage: 2.5 to 2.7 million a run at every length, because each program holds at most 100 for each absent peer. The retention limit, not the outage, sets the memory a program spends on others. The claims show how two settings meet. A claim made offline is sent on return marked speculative, and only one whose offer is still on can conflict and go to reconciliation. An offer lasts at most 60~s, and its provider replaces it once less than half of that is left, so an offer a responder heard of before going offline can end during its outage. After 5~s outages, 74 of the 261 offline claims a run found their offer ended and were answered unknown, 28\%. After 20~s it was 612 of 1,189, 51\%, and after 45~s all of the 1,848. So 109 offline claims a run went to reconciliation at 5~s, 419 at 20~s and none at 45~s. An outage longer than the offers' life leaves no conflict to reconcile, because what was claimed has gone. At 45~s, a responder also found no offer still on to claim 249 times a run.
 
 \begin{figure}[!htb]
 \centering
@@ -739,7 +753,7 @@ Tries & Acknowledged, \% & Tries a second & Failed a run & Updates held, thousan
 \end{tabular}
 \end{table}
 
-\textbf{Tries per peer message: 3 halves the failures of 1, and 5 adds little.} While programs go offline, a peer message can fail because its peer is away, or because it or its acknowledgement is lost or late on the slow link to client PC~2. With one try, 94.3\% of peer messages were acknowledged and 402,000 a run failed every try; with 3 tries, 96.6\% and 185,000; with 5, 97.1\% and 142,000. A message that fails every try is held for its peer, within the retention limit, and sent if the peer returns. The second and third tries saved over half of what a single try lost. The fourth and fifth saved about a quarter of the rest, within the runs' spread, and they make a message to a peer that has gone take 2.5~s instead of 1.5~s to give up on. The tries sent a second fell a little as the tries rose, from 56,000 to 45,000, within the spread too: a message waiting for its next try keeps its place among the program's 256 copies in flight. The chosen 3 sits at the bend: it halves the failures for at most 1.5~s a message.
+\textbf{Tries per peer message: 3 halves the failures of 1, and 5 adds little.} Figure~\ref{fig:swtries} and Table~\ref{tab:swtries} give the sweep. While programs go offline, a peer message can fail because its peer is away, or because it or its acknowledgement is lost or late on the slow link to client PC~2. With one try, 94.3\% of peer messages were acknowledged and 402,000 a run failed every try; with 3 tries, 96.6\% and 185,000; with 5, 97.1\% and 142,000. A message that fails every try is held for its peer, within the retention limit, and sent if the peer returns. The second and third tries saved over half of what a single try lost. The fourth and fifth saved about a quarter of the rest, within the runs' spread, and they make a message to a peer that has gone take 2.5~s instead of 1.5~s to give up on. The tries sent a second fell a little as the tries rose, from 56,000 to 45,000, within the spread too: a message waiting for its next try keeps its place among the program's 256 copies in flight. The chosen 3 sits at the bend: it halves the failures for at most 1.5~s a message.
 
 \begin{table}[!htb]
 \centering\small
@@ -782,7 +796,7 @@ Experiment & Cells & Runs & What it answers & Where \\
 Users & 100, 1,000 and 5,000 users & 15 & discovery, the peer link and gossip, scale: scenarios 5, 6 and 9 & \ref{sec:s5}, \ref{sec:s6}, \ref{sec:s9} \\
 Offline & a 20 s outage at a 0, 10 or 30\% chance a minute & 15 & the outboxes, held updates, reconciliation: scenario 7 & \ref{sec:s7} \\
 Conflict & the responder waits 0, 0.5 or 2 s before claiming & 15 & conflicts and the reconciliation state: scenario 8 & \ref{sec:s8} \\
-Server failure & the leader silenced for 20 s, at 100, 1,000 and 1,750 users & 15 & failover and recovery under different loads: scenarios 3 and 4 & \ref{sec:s5}, \ref{sec:p2more} \\
+Server failure & one node silenced for 20 s, at 100, 1,000 and 1,750 users & 15 & failover and recovery under different loads: scenarios 3 and 4 & \ref{sec:s5}, \ref{sec:p2more} \\
 Slowed node & node 1 plans with five times the work & 5 & load imbalance: scenario 2 & \ref{sec:p2more} \\
 Elected faults & a node elected to go silent for 1 to 20 s every 20 to 30 s & 3 & the spec's fault model with every Phase~2 operation on & \ref{sec:p2more} \\
 Stress, the cells' pool & 1,500 to 2,500 users, and a 5-minute hold & 16 & where the cells' own settings break & \ref{sec:stress} \\
@@ -829,7 +843,7 @@ All & & 216 & & \\
 \label{fig:gossip}
 \end{figure}
 
-\textbf{What the election costs.} Figure~\ref{fig:msgs} counts the messages the nodes send for each report. At 100 users per client PC a report costs 9.2 messages, at 1,000 users 2.1 and at 5,000 users 1.5. Heartbeats run on a timer whatever the load, and the log's rounds and the bids each go out once every 5~ms with all that gathered since, one message to each peer, so a message carries more as the reports grow. The bids, the election itself, cost 2.4 messages a report at 100 users, 0.35 at 1,000 and 0.16 at 5,000. The election runs once for each report: 134 rounds a second at 100 users and 1,336 at 1,000, as many as the reports answered. Its window was 20.9~ms on average in every cell whose bids were logged. Outages and claim delays leave all of this unchanged, since they act on the clients. The elected faults' own election adds 0.0002 messages a report.
+\textbf{What the election costs.} Figure~\ref{fig:msgs} counts the messages the nodes send for each report. At 100 users per client PC a report costs 9.2 messages, at 1,000 users 2.1 and at 5,000 users 1.5. Heartbeats run on a timer whatever the load, and the log's rounds and the bids each go out once every 5~ms with all that gathered since, one message to each peer, so a message carries more as the reports grow. The bids, the election itself, cost 2.4 messages a report at 100 users, 0.35 at 1,000 and 0.16 at 5,000. The election runs once for each report: 134 rounds a second at 100 users and 1,335 at 1,000, as many as the reports answered. Its window was 20.9~ms on average in every cell whose bids were logged. Outages and claim delays leave all of this unchanged, since they act on the clients. The elected faults' own election adds 0.0002 messages a report.
 
 \begin{figure}[!htb]
 \centering
@@ -838,7 +852,7 @@ All & & 216 & & \\
 \label{fig:msgs}
 \end{figure}
 
-\textbf{Where the work went.} Figure~\ref{fig:share} shows the share of reports each node planned, with Jain's fairness index. The policy does not aim at equal shares. It sends a report to the node expected to finish it first, as in Phase~1. At 100 users per client PC node 1 won 4.3\% of the reports and the index is 0.72. At 1,000 users node 1 won 12.4\% and the index rose to 0.82. At 5,000 users every queue is long, the expected waits even out, and so do the shares: 32.6\%, 35.6\% and 31.8\%, an index of 0.997. When node 1 plans with five times the work, its share falls from 12.4\% to 4.7\%: the bid sees the slower node and routes around it. With nodes going silent in turn, the work moves between them and the index is 0.95.
+\textbf{Where the work went.} Figure~\ref{fig:share} shows the share of reports each node planned, with Jain's fairness index \cite{jain}. The policy does not aim at equal shares. It sends a report to the node expected to finish it first, as in Phase~1. At 100 users per client PC node 1 won 4.3\% of the reports and the index is 0.72. At 1,000 users node 1 won 12.4\% and the index rose to 0.82. At 5,000 users every queue is long, the expected waits even out, and so do the shares: 32.6\%, 35.6\% and 31.8\%, an index of 0.997. When node 1 plans with five times the work, its share falls from 12.4\% to 4.7\%: the bid sees the slower node and routes around it. With nodes going silent in turn, the work moves between them and the index is 0.95.
 
 \begin{figure}[!htb]
 \centering
@@ -856,7 +870,7 @@ All & & 216 & & \\
 \label{fig:failover}
 \end{figure}
 
-\textbf{Outages.} Figure~\ref{fig:offline} follows the offline cells. At a 10\% and a 30\% chance a minute, programs went offline 5 and 13.4 times a run. They queued 4,709 and 14,010 reports a run on disk. Every one was answered after reconnecting, and none expired. The reconciliation, from a program's return to the last answer to its queued reports, took 11.8~s at the median at a 10\% chance and 26.0~s at a 30\% chance, with long tails when a program queued a whole 20~s of reports. The updates held for absent peers show the retention limit at work. Of 2.2 to 2.4 million held in a run, 66,000 to 96,000 were delivered later, and almost all the rest were dropped at the limit of 100 per peer, 51 to 201 as obsolete and none as too old. The limit bounds the memory a program spends holding copies for others, whatever the others do.
+\textbf{Outages.} Figure~\ref{fig:offline} follows the offline cells. At a 10\% and a 30\% chance a minute, programs went offline 5.2 and 16.0 times a run. They queued 4,709 and 14,010 reports a run on disk in the measured time. Every one was answered after reconnecting, and none expired. The reconciliation, from a program's return to the last answer to its queued reports, took 11.8~s at the median at a 10\% chance and 26.0~s at a 30\% chance, with long tails when a program queued a whole 20~s of reports. The updates held for absent peers show the retention limit at work. Of 2.2 to 2.4 million held in a run, 66,000 to 96,000 were delivered later, and almost all the rest were dropped at the limit of 100 per peer, 51 to 201 as obsolete and none as too old. The limit bounds the memory a program spends holding copies for others, whatever the others do.
 
 \begin{figure}[!htb]
 \centering
@@ -865,7 +879,7 @@ All & & 216 & & \\
 \label{fig:offline}
 \end{figure}
 
-\textbf{Claims.} Figure~\ref{fig:claimsfig} sets the conflict cells beside the offline ones. Online, the log decides every claim, granted or refused, at once. 39.4\% of claims were refused with no delay and 29.9\% with a 2~s delay. Offline claims are the ones that can conflict unseen. At a 30\% chance a minute, 5.0\% of claims went to reconciliation, 457.6 a run. A release settled 75.6 of them, and 241.6 were still open when the run ended, waiting for their owners. The simulated owners never resolve. The page's staged conflict shows an owner resolving (Section~\ref{sec:s8}). A claim's latency does not depend on any of this: a median of 32~ms and a p99 of 133 to 145~ms in every cell. A claim, granted, refused or sent to reconciliation, is one write in the log.
+\textbf{Claims.} Figure~\ref{fig:claimsfig} sets the conflict cells beside the offline ones. Online, the log decides every claim, granted or refused, at once. 39.4\% of claims were refused with no delay and 29.9\% with a 2~s delay. Offline claims are the ones that can conflict unseen. At a 30\% chance a minute, 5.0\% of claims went to reconciliation. Over whole runs that was 475.2 claims a run, which opened 315.0 entries, since a claimant's repeat on the same offer replaces its entry. A release settled 75.6 of them, and 241.6 were still open when the run ended, waiting for their owners. The simulated owners never resolve. The page's staged conflict shows an owner resolving (Section~\ref{sec:s8}). A claim's latency does not depend on any of this: a median of 32~ms and a p99 of 133 to 145~ms in every cell. A claim, granted, refused or sent to reconciliation, is one write in the log.
 
 \begin{figure}[!htb]
 \centering

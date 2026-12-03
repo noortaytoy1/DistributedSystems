@@ -63,6 +63,9 @@ Claims & resource offers, each with a capacity and an end time; the claims on th
 \end{tabularx}
 \end{table}
 
+An incident keeps Phase~1's record, unchanged \cite{phase1}: its ID, the request ID its reporter's client gave it; its reporter; its category and the capability it needs; its zone and location; its severity; the time it was made; and its time to live. Its status, unassigned, assigned, resolved or expired, is worked out on read from the record and the responder's hold, never stored. Phase~2 adds no field to it: what Phase~2 adds lives in the two new state machines.
+% proto.rs Incident {owner, category, zone, location, severity, needs, reported_at_ms, ttl_ms}; status D142.
+
 \subsection{The client middleware's new parts}
 \label{sec:clientmw}
 

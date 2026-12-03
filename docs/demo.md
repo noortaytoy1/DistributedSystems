@@ -592,8 +592,11 @@ Phase 1 report. Beside each figure, say that the Phase 2 build logs two more lin
 
 ## End to end: every scenario in one session (Part L)
 
-*The whole table on the six PCs in one session, with Phase 2's users running throughout (plan section 8).* Not rehearsed yet:
-integration day, 2026-12-02, is its first run.
+*The whole table on the six PCs in one session, with Phase 2's users running throughout (plan section 8).* Run on the six PCs
+on 2026-12-03, 13:47 to 13:58, with the page driven through its API in the order below (a copy of `ph2users-100` named `ph2session-100`,
+run by the runner with `WARMUP=30 MEASURED=600 REPS=1`, 10 minutes at 100 users per client PC; the copy is not kept in
+`experiments/`, whose cells are the measured ones, but the run's `config.toml` is; logs in `runs/ph2session/100/run-1`). Every step showed
+what it says; `docs/phase2-results.md` has what each one printed. The page's buttons call the same routes.
 
 **Before.** Everything in "Before you start", and:
 
