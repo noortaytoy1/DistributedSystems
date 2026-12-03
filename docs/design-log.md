@@ -481,6 +481,11 @@ table below in sync.
 | D457 | Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC | L | Run, 90 runs on all six PCs, 2026-12-02 to 03 |
 | D458 | The report reads the runs across experiments: a catalogue of every experiment and ten cross-experiment figures | L | Implemented |
 | D459 | The report gains a chapter on what Phase 2 changed in the Phase 1 parts, how and why, read from every Phase 1 file; four findings recorded | L | Implemented (report); findings open for their owners |
+| D520 | Part L takes D520–D549; the report is checked against the spec by independent reads, each finding checked in the code and the logs before it changes | L | Decided |
+| D521 | Each PC's network is measured on the wire, from its interfaces once a second, in four runs again | L | Decided, run 2026-12-03 |
+| D522 | A server failure at stress load: Phase 1's settings at 6,000 users per PC, node 1 silenced for 20 s, 3 runs | L | Decided, run 2026-12-03 |
+| D523 | The end-to-end session and repeated use cases run on the six PCs, the page driven through its own API | L | Decided, run 2026-12-03 |
+| D524 | The report says no delegated decision was changed after the team's review | L | Decided |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -11805,3 +11810,119 @@ These add to older entries without changing their text. An entry can have more t
 | D218 | The log half of the rule now reads one write's time, with its own two bars, and not the log wait. "A slow disk alone does not pass for a busy leader" and "the peers' bids keep a cluster overloaded everywhere from moving" did not hold for a log at its limit (D228) |
 | D224 | The gap is per program, so it understates one user's wait. `worst_request_ms` says that (D229) |
 | D227 | It fixed the start of the window, not the end: a node's last counters are older than a client's last send (D229) |
+
+### D520 · Part L takes D520–D549; the report is checked against the spec by independent reads, each finding checked before it changes
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided · **Decided by:** Noor Emam, on the agent's recommendation
+  (her standing instruction to take the recommended option, D430)
+- **Context.** Part L's block D430–D459 is full. By D267's rule a block that runs out takes the next free block after
+  D459; Part H took D460–D489 and Part I D490–D519, so Part L takes D520–D549, named in PR 57. Noor asked that the report
+  meet every Phase 2 requirement and carry as many experiments as possible, with no page limit.
+- **Options considered.**
+  1. One read by the agent that wrote the report. Cheap, but anchored on its own text.
+  2. An independent read by a fresh reader given only the spec and the report, then a second after the fixes, each
+     finding checked against the code and the raw logs before anything changes. Slower, and it found what the first
+     missed.
+- **Decision.** Option 2. Two reads were made on 2026-12-03, and every finding was checked first. A finding that held
+  was fixed, with new measurements where the report lacked them. One that did not hold was left. What the checks found
+  and changed:
+  - Scenario 8's settlement rows did not add up: a claimant holds one entry per offer, so a repeat claim replaces its
+    entry. The rows are now counted over whole runs.
+  - The claim-delay result was explained: the delay lowers claim pressure, and older news shows as claims on ended
+    offers.
+  - Scenario 7's rows were explained: the warm-up edge, and a drop racing a redelivery.
+  - The directory was compared at 310 positions, not 49,067: `directory_states_compared` counts positions one node
+    logged.
+  - Where each stress sweep breaks is now named from the runs' own figures.
+  - The ~40 ms round trip is the datagram transport's 20 ms combining wait each way (D236, D246).
+  - The directory's hard cases are counted in each run's measured window.
+- **Why.** A report graded on its analysis must not have rows that fail to add up or odd results left unexplained, and
+  the author is the worst reader of their own text.
+- **Consequences.** The report gains tables `tab:edges`, `tab:network`, `tab:hardlab`, `tab:p2ppc`, `tab:usecases` and
+  a rebuilt `tab:s8settle`. The figures computed outside `analysis/` come from scratchpad scripts, named in the report's
+  comments; they read the same logs.
+- **Where.** `docs/report/phase2/sections/*.tex`, `docs/phase2-results.md`.
+- **How we check it.** A static check of the report: every reference, citation and figure resolves, and every table row
+  has its columns.
+
+### D521 · Each PC's network is measured on the wire, from its interfaces once a second, in four runs again
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The spec asks for network behaviour where it matters. The nodes log their PC's interface bytes. The
+  programs count their peer sockets' bytes but do not log them, and the client PCs log only CPU and memory, so the
+  peer-to-peer traffic had no bandwidth figure.
+- **Options considered.**
+  1. Log each program's peer byte counters. This needs a change to the load program (Part F and H's files), a new build
+     on six PCs, and every run again.
+  2. Read every PC's `/proc/net/dev` once a second during runs of the existing cells. No code change. It counts what
+     reaches the wire, so copies between programs on one PC are left out.
+- **Decision.** Option 2, in four runs on the build of the series:
+  - copies of `ph2users-1000` and `ph2users-5000`;
+  - the peak, `ph2tuned-9000`;
+  - the collapse, `ph2light-8500`.
+  The runs are in `runs/ph2bw/*/run-1`, with `bw-<pc>.log` beside each run's logs. The cell copies are not kept in
+  `experiments/`, whose cells are the measured ones.
+- **Why.** The question is whether bandwidth limits the system, and the wire is where it would. The answer was clear:
+  the busiest PC moved 4.0 MB/s at the peak, about 3% of its link.
+- **Consequences.** Each run is a single run, so there is no interval. Traffic between programs on one PC is not
+  measured; the report says so in its limits.
+- **Where.** `tab:network` in the results; scratchpad `bw-series.sh` and `bw_read.py`.
+
+### D522 · A server failure at stress load: Phase 1's settings at 6,000 users per PC, node 1 silenced for 20 s, 3 runs
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The spec asks for failover and recovery under different loads. With Phase 2 on they were measured at
+  100, 1,000 and 1,750 users per PC, at most about 5,300 operations a second, far below the 26,000 peak.
+- **Options considered.**
+  1. The failure at the peak, 9,000 users per PC. That is where the strict pace rule already falls, so a failure could
+     not be told apart from the overload.
+  2. At 6,000 users per PC with Phase 1's settings, the last step that holds by the strict rule, 3 runs.
+- **Decision.** Option 2. The cell is a copy of `ph2tuned-6000` with `victim=leader silence_ms=20000`. In rotating
+  rounds, `leader` stands for the first peer, node 1. The runs are in `runs/ph2tfault/6000`.
+- **Why.** It is the heaviest load that holds, so what the failure costs is visible on its own. Three runs give an
+  interval.
+- **Consequences.**
+  - Detection was 1.03 s, Phase 1's timer, and recovery 4.0 s.
+  - Client PCs 1 and 3 gave up no report.
+  - Client PC 2's slower Wi-Fi route that afternoon cost 291 to 542 reports a run. The report gives the p99 of client
+    PCs 1 and 3 for that reason.
+- **Where.** The `tab:faultload` row; scratchpad `tfault_read.py`, with `analyze.fault_metrics`' definitions.
+
+### D523 · The end-to-end session and repeated use cases run on the six PCs, the page driven through its own API
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The end-to-end session (D451, D453) and the deliberate conflict had been rehearsed on one PC only.
+  Noor drives the lab through the agent alone, so nobody can click the page there.
+- **Options considered.**
+  1. Leave them for the demonstration. The report would then show no lab result for scenario 8's staged conflict.
+  2. Run the session on the six PCs, with the page started by a script and driven through the same routes its buttons
+     call, beside a runner run of a series cell for the load.
+- **Decision.** Option 2:
+  - `ph2session-100`: 10 minutes, every scenario in the demo's order.
+  - `ph2repeat-1000`: about 5.5 minutes at the series' main load. It runs 20 staged conflicts, alternating the winner;
+    10 offline report cycles; and 12 directory asks, with nodes silenced in some. Every PC's programs are sampled for
+    memory and CPU.
+  Neither cell file is kept in `experiments/`. The run's `config.toml` keeps its settings.
+- **Why.** A use case shown once proves it can happen, and one repeated twenty times shows it always does. The page's
+  API is the page's own path, so nothing is staged differently from the demonstration.
+- **Consequences.**
+  - `tab:usecases` gives what each step showed, and `tab:repeat` the repetitions.
+  - The repetitions: 20 of 20 stagings opened an entry, and all 20 resolves committed; 10 of 10 offline reports were
+    answered on return; all 13 directory asks got the same answer from every node that answered.
+  - The process samples gave `tab:procs`, and showed a node's memory growing about 0.9 MB a second at 1,000 users per
+    PC.
+  - A click by a person is still the demonstration's to show.
+- **Where.** `runs/ph2session/100/run-1` and `runs/ph2repeat/1000/run-1`; scratchpad `session.sh` and `repeat.sh`;
+  `docs/demo.md`.
+
+### D524 · The report says no delegated decision was changed after the team's review
+
+- **Date:** 2026-12-03 · **Part:** L, for G, K and L · **Status:** Decided · **Decided by:** Noor Emam
+- **Context.** Parts G, K and L delegated decisions to the agent's recommendations, to be reviewed by the team at the
+  end of the phase (D430). The report left a sentence open on what that review changed.
+- **Decision.** Noor, on 2026-12-03: the team changed nothing. The report says that no decision was changed afterwards,
+  and that every delegated decision stands as recommended, with its options and reasons in this log.
+- **Where.** `docs/report/phase2/sections/12-closing.tex`, "AI and open source".

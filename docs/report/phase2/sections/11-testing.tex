@@ -86,3 +86,25 @@ Use case & Starting state and steps & Expected & Observed \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\textbf{Each use case, many times.} A use case shown once shows that it can happen; Table~\ref{tab:repeat} shows how often it does. Later the same day the page repeated the use cases that it can drive alone, at the series' main load, 1,000 users on each client PC, for 5.5 minutes: it staged the conflicting claim 20 times, resolving it for the challenger and for the incumbents in turn; it went offline, reported and came back 10 times; and it asked all three nodes for a zone or a capability 13 times, with a node silenced from the page for 6~s during 4 of them. Every repetition did what the design expects.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The use cases the page drives, repeated on the six PCs at 1,000 users per client PC, 3 December 2026.}
+\label{tab:repeat}
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}rL@{}}
+\toprule
+Use case & Times & Result \\
+\midrule
+Conflicting claim, resolved by the owner (scenario 8) & 20 & Every staging opened a reconciliation entry when the speculative claim came back, 20 of 20, never a silent refusal; every resolve committed, 10 for the challenger and 10 for the incumbents; each entry was open 1.09 to 1.20~s on the deciding node's clock, the time the page waited before resolving \\
+Report while offline (scenario 7) & 10 & Every report was queued at once under its ID and answered on return, 10 of 10, none expired; each return's resend took 89 to 235~ms \\
+Directory on all three nodes (scenario 5) & 13 & The same answer from every node that answered, 13 of 13, read at log indexes at most 51 apart; during 4 asks a node silenced from the page gave no answer and the other two agreed \\
+The load beside it (scenarios 1 and 9) & 459,455 & Every report answered, none given up or unaccounted for; the nodes' checkpoints equal at all 1,926 log positions two or more logged \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% runs/ph2repeat/1000/run-1 (a copy of ph2users-1000, WARMUP=30 MEASURED=330, not kept in experiments/); scratchpad repeat.sh
+% and repeat.log (the page's answers); entries' open time from each node's claim_conflict reconciliation_opened to its
+% reconciliation_resolved (by owner); phase2_requests (459,455 sent and answered); cp_count.py (1,926, 0 mismatches).
+

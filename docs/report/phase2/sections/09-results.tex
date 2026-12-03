@@ -11,21 +11,21 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; the eight runs of 3 December's afternoon, the end-to-end session, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
+\caption{Every run, in total: the ten Phase~2 cells, 5 runs each; the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); and the Phase~1 scenarios run again. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC.}
 \label{tab:totals}
 \begin{tabular}{@{}P{3.6cm}R{1.55cm}R{1.55cm}R{1.55cm}R{1.55cm}R{1.55cm}@{}}
 \toprule
  & Phase 2 cells & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Phase 1 scenarios again \\
 \midrule
-Runs & 50 & 61 & 90 & 8 & 15 \\
+Runs & 50 & 61 & 90 & 9 & 15 \\
 Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & -- \\
-Requests sent & 10,433,376 & 40,387,304 & 17,369,170 & 4,897,628 & 14,742,164 \\
-Answered & 10,431,181 & 40,184,610 & 17,369,140 & 4,861,455 & 14,742,164 \\
+Requests sent & 10,433,376 & 40,387,304 & 17,369,170 & 5,357,083 & 14,742,164 \\
+Answered & 10,431,181 & 40,184,610 & 17,369,140 & 5,320,910 & 14,742,164 \\
 Gave up after all retries & 2,195 & 202,694 & 0 & 36,173 & 0 \\
 Still in an outbox when the run ended & 0 & 0 & 30 & 0 & -- \\
 Unaccounted for & 0 & 0 & 0 & 0 & 0 \\
 Phase 2 actions & 17,130,849 & -- & 28,137,561 & -- & -- \\
-Digest checkpoints compared & 43,632 & 48,872 & 81,140 & 6,886 & 8,514 \\
+Digest checkpoints compared & 43,632 & 48,872 & 81,140 & 8,812 & 8,514 \\
 Digest mismatches & 0 & 0 & 0 & 0 & 0 \\
 Directory digest mismatches & 0 & 2 & 0 & 0 & -- \\
 Claims digest mismatches & 0 & 2 & 0 & 0 & -- \\
@@ -203,6 +203,40 @@ Node silenced 20 s & 1,332 $\pm$ 4 & 0.0 & 218 $\pm$ 11 & 32.6 $\pm$ 0.1 & 54.1 
 \end{table}
 % FILL (Noor): ph2users-1000 against ph2fault-1000 (D452).
 
+\textbf{Why a discovery takes about 40~ms on a fast network.} A discovery and a peer update are both one call over the datagram transport of Phase~1, unchanged, which holds each message up to 20~ms for others to the same address so that they share one datagram, and sends it at once when the datagram is full \cite{phase1}. A lone call therefore pays up to 20~ms each way, about 40~ms in all, which is the 42~ms median of both at 100 users per client PC; the node itself answers a discovery in under a quarter of a millisecond. With more traffic the datagrams fill sooner, so the medians fall as the load grows, to 32.5~ms for discovery and 37.5~ms for the peer link at 1,000 users per PC. The wait trades a few milliseconds of latency for far fewer datagrams under load, a choice of Phase~1 that Phase~2 keeps.
+% node/datagram.rs COMBINE_WAIT = 20 ms (D236, D246): "adds at most this much to each direction of a call"; flushed at once
+% when the outbox is full. discover_node_p50_ms 0.01 to 0.22 ms in tab:s5.
+
+\textbf{The directory's hard cases in the lab.} The spec's hard cases for the directory are tested on three real nodes (Section~\ref{sec:testing}), and the lab runs make most of them happen at scale. Table~\ref{tab:hardlab} counts them in each run's measured time, from the nodes' own counters. A heartbeat delayed past a record's lease but inside its grace revives the record: 3 times a run at 1,000 users per client PC, 357 at 5,000, where renewals queue behind the reports, and 218 with a 5~s lease. A program away for longer than its users' lease and grace, 15~s, has their records expire: 2 a run with outages of 5~s, which the grace absorbs, and about 1,400 with outages of 20~s; on return the program registers its users again, and a renewal that reaches a record already gone is answered unknown and registers again too. Every zone move and every return is a registration with the same incarnation, about 15,900 a run at 1,000 users per PC, and none left a second record: the directory never held more records than users. A registration with a higher incarnation needs a program restarted in a run, which no run did, so that case is shown by the tests alone. While a node was silenced for 20~s, no record expired, and the silenced node rebuilt its directory from the log: no directory ever differed from another at the same log position.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The directory's hard cases in the lab, per run in the measured time, 5 runs per row. Registrations are zone moves and returns, each with the same incarnation; a revived record is a late renewal that arrived inside the grace; an expired record ran out of lease and grace; a renewal answered unknown reached a record already gone. The outage rows have a 30\% chance a minute of an outage of the length given.}
+\label{tab:hardlab}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lR{1.45cm}R{1.45cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.3cm}@{}}
+\toprule
+Cell & Registrations & Renewals & Records revived & Records expired & Renewals answered unknown & Directory mismatches \\
+\midrule
+100 users & 1,697 $\pm$ 47 & 9,756 $\pm$ 41 & 0 & 0 & 0 & 0 \\
+1,000 users & 15,892 $\pm$ 218 & 96,747 $\pm$ 195 & 3 $\pm$ 5 & 0 & 0 & 0 \\
+5,000 users & 43,327 $\pm$ 1,489 & 494,477 $\pm$ 4,027 & 357 $\pm$ 435 & 27 $\pm$ 67 & 27 $\pm$ 67 & 0 \\
+1,000, node silenced 20 s & 15,656 $\pm$ 140 & 96,071 $\pm$ 467 & 17 $\pm$ 17 & 0 & 0 & 0 \\
+Outages 10\% a minute & 15,981 $\pm$ 301 & 93,729 $\pm$ 1,559 & 1 $\pm$ 3 & 503 $\pm$ 348 & 0 & 0 \\
+Outages 30\% a minute & 15,848 $\pm$ 482 & 87,127 $\pm$ 2,104 & 25 $\pm$ 26 & 1,493 $\pm$ 561 & 0 & 0 \\
+Outages of 5 s & 16,732 $\pm$ 335 & 93,746 $\pm$ 389 & 5 $\pm$ 5 & 2 $\pm$ 2 & 1 $\pm$ 1 & 0 \\
+Outages of 20 s & 15,612 $\pm$ 724 & 86,891 $\pm$ 1,267 & 35 $\pm$ 31 & 1,436 $\pm$ 511 & 8 $\pm$ 5 & 0 \\
+Outages of 45 s & 14,236 $\pm$ 605 & 78,172 $\pm$ 1,785 & 23 $\pm$ 15 & 823 $\pm$ 272 & 6 $\pm$ 5 & 0 \\
+Lease of 5 s & 15,462 $\pm$ 165 & 189,805 $\pm$ 2,732 & 218 $\pm$ 299 & 7 $\pm$ 8 & 6 $\pm$ 7 & 0 \\
+Lease of 40 s & 15,738 $\pm$ 154 & 19,498 $\pm$ 89 & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% scratchpad dir_window.py (2026-12-03): each run's measured window; expired, superseded and revived from the difference of
+% directory_state counters at its two ends on the node with the most lines; registrations and renewals from every node's
+% directory_write lines in the window by kind and outcome. Superseded was 0 in every run. The cached
+% directory_expired is the count at the log's end, which adds the records that ran out after the load stopped.
+
 \subsection{Direct P2P exchange: scenario 6}
 \label{sec:s6}
 
@@ -253,6 +287,26 @@ Users per PC & Reports answered a second & P2P sends a second & Cloud client por
 % are not logged (each program's peer counters are read only by tests), so peer traffic is
 % counted in messages. TODO(Noor): one figure, cloud bytes and peer updates over time in one run
 % (D435), drawn by the Phase 2 plotting script into figures/.
+
+\textbf{The peer link between each pair of PCs.} Table~\ref{tab:p2ppc} splits the peer round trips of the 1,000-users cell by the client PCs at the two ends. Between programs on the same PC the round trip is 33 to 41~ms at the median and 43~ms at p99, with no network in between: it is the transport's combining wait, up to 20~ms each way (Section~\ref{sec:s5}). Between client PCs 1 and 3, both cabled, it is about 40 to 42~ms, and to or from client PC~2, whose route to the others goes through the Wi-Fi, 40 to 50~ms at the median and about 58 to 61~ms at p99. The counts show the bias of the zones' peer lists (Section~\ref{sec:sweeps}): in a run, client PC~1's programs sent 6.8 million copies to each other and 4.4 million to client PC~2's, but 41,000 to client PC~3's.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Peer-to-peer messages in the 1,000-users cell by sending and receiving client PC: messages sent a run, and the round trip's p50 and p99 in ms, timed by the sender. Means of runs 1 to 3.}
+\label{tab:p2ppc}
+\footnotesize
+\begin{tabular}{@{}lR{3.4cm}R{3.4cm}R{3.4cm}@{}}
+\toprule
+From & To client PC 1 & To client PC 2 & To client PC 3 \\
+\midrule
+Client PC 1 & 6,781,293; 33.3 / 43.1 & 4,393,026; 39.7 / 58.0 & 40,996; 40.0 / 43.4 \\
+Client PC 2 & 4,216,830; 42.8 / 57.9 & 2,119,530; 34.3 / 43.4 & 4,647; 46.9 / 60.5$^{a}$ \\
+Client PC 3 & 354,839; 42.0 / 43.7 & 193,803; 49.6 / 60.6 & 13,058; 40.9 / 43.3 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\raggedright\footnotesize $^{a}$ The median of the three runs' p99s; one run's was 147.7~ms over 5,396 messages.
+\end{table}
+% scratchpad p2p_by_pc.py over runs/ph2users/1000/run-1..3 (p2p_sent lines by to_addr's PC, 2026-12-03). Resent share at most 0.15%.
 
 \subsection{Offline peer: scenario 7}
 \label{sec:s7}
@@ -427,6 +481,30 @@ Users per PC & Node cores & Node queue, mean & Node memory, MB & Node network, M
 % say so, or add one before the series.
 
 The node queue is the planner pool's jobs waiting for a thread. The client PCs are sampled for their CPU and memory only: they log no network or queue gauge of their own, so their network was measured on the wire in four runs (Table~\ref{tab:network}). A program's queues are its two outboxes and the updates it holds for its peers, which Tables~\ref{tab:s7} and~\ref{tab:s7held} count, and the peer messages it has in flight, which Section~\ref{sec:sweeps} reads.
+
+\textbf{Each process.} The tables above give each PC as a whole. In the run of Table~\ref{tab:repeat}, at 1,000 users per client PC, every program and every node was also sampled every 5~s (Table~\ref{tab:procs}). A load program holds its 100 simulated users in about 20~MB and uses 5 to 20\% of one core; client PC~3's programs use a third of the others' CPU, as they receive almost none of the gossip, and client PC~2's the most, with thirty times the others' resends over its Wi-Fi route. A node uses about 2 cores. Its memory grows steadily with the run, from about 170~MB after 150~s to about 390~MB after 6.6 minutes, about 0.9~MB a second at this load, since the replicated state keeps growing: nothing removes ended offers, claims or reconciliation entries (Section~\ref{sec:limits}). The 2-minute cells end before that growth shows much, at 193~MB.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Each process at 1,000 users per client PC, sampled every 5~s over 6.6 minutes: its highest memory, and its CPU averaged over its life, in cores.}
+\label{tab:procs}
+\footnotesize
+\begin{tabular}{@{}lrR{2.4cm}R{2.4cm}@{}}
+\toprule
+Process & Count & Memory, highest, MB & CPU, cores \\
+\midrule
+Load program, client PC 1 & 10 & 19 each & 0.15 each \\
+Load program, client PC 2 & 10 & 20, at most 22 & 0.21, at most 0.31 \\
+Load program, client PC 3 & 10 & 14, at most 15 & 0.06 each \\
+The page, client PC 1 & 1 & 7 & -- \\
+Node 1 & 1 & 376 & 1.87 \\
+Node 2 & 1 & 389 & 2.08 \\
+Node 3 & 1 & 388 & 2.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% runs/ph2repeat/1000/run-1/ps-<pc>.log: ps -C loadgen,node,frontend (rss, pcpu) every 5 s; pcpu is ps's average over the
+% process's life. Node rss from the nodes' resource_usage: 170-176 MB at 150 s, 382-396 MB at the end.
 
 \subsection{Where Phase 2 breaks: scenario 9 as a stress test}
 \label{sec:stress}
@@ -841,7 +919,7 @@ Peer tries & 3 & 3 halves the failures of 1; 5 adds about a quarter more & At th
 % cells (68 runs), and for the resources the stress sweeps too. Runs per experiment from run.json; all 30 programs in
 % every run but ph2tuned-hold10500 (20).
 
-The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. Table~\ref{tab:catalogue} lists every experiment in this report: 224 runs on the six lab PCs, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
+The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. Table~\ref{tab:catalogue} lists every experiment in this report: 225 runs on the six lab PCs, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
 
 \begin{table}[!htb]
 \centering\small
@@ -871,9 +949,10 @@ Peer tries & 1 and 5 tries a message & 10 & delivery against resends & \ref{sec:
 Failure at stress load & Phase~1's settings at 6,000 users, one node silenced for 20 s & 3 & failover and recovery at about 14,000 operations a second & \ref{sec:p2more} \\
 Network & the 1,000- and 5,000-users cells, the peak and the collapse again, each PC's interfaces read every second & 4 & each PC's bandwidth & \ref{sec:stress} \\
 End-to-end session & 100 users, 10 minutes, the page through every scenario & 1 & the use cases on the lab & \ref{sec:usecases} \\
+Repeated use cases & 1,000 users, 5.5 minutes: 20 staged conflicts, 10 offline reports, 13 directory asks; each process sampled & 1 & how often each use case works; each process's memory and CPU & \ref{sec:usecases}, \ref{sec:s9} \\
 Phase~1 scenarios & Phase~1's cells, lifecycle off & 15 & that Phase~2 broke nothing & \ref{sec:regression} \\
 \midrule
-All & & 224 & & \\
+All & & 225 & & \\
 \bottomrule
 \end{tabularx}
 \end{table}

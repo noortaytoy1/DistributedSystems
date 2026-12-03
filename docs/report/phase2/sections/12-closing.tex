@@ -10,7 +10,7 @@ This section lists what the results do not show, and what the system does not do
 
 \begin{enumerate}
   \item \textbf{Reconciliation entries do not run out.} The design meant an entry that nobody resolves to be dropped when its offer ends, but the build does not do so: nothing removes it, and the owner can still resolve it after the offer has ended. % claims.rs: resolve and reconciling_on never check the end time (D378 says they do)
-  \item \textbf{Ended offers and claims stay in the replicated state.} A claim on an ended offer is refused when it is tried. But nothing removes ended offers, claims or entries, so the claims state grows with every resource offered. % claims.rs: no expiry pass
+  \item \textbf{Ended offers and claims stay in the replicated state.} A claim on an ended offer is refused when it is tried. But nothing removes ended offers, claims or entries, so the claims state grows with every resource offered. In a 6.6-minute run at 1,000 users per client PC a node's memory grew from about 170 to about 390~MB, about 0.9~MB a second (Table~\ref{tab:procs}); a run of hours would need that pass. % claims.rs: no expiry pass
   \item \textbf{Only a conflict's own client knows of it.} No node lists reconciliation entries to clients, so an owner can resolve only the entries it learns of. In the demonstration it learns of them through the page that made them. The entries the load programs make stay open unless a release settles them, and a challenger is not told when a release has granted its entry. % D441, D444
   \item \textbf{A claim has no ID of its own.} It is named by its resource and its claimant, and one claim per claimant on a resource makes a repeat harmless. But a resend that arrives after its claimant released the same resource is granted again. A claim is resent only when its first send got no answer, and then its claimant holds no token to release, so this needs a second claim by the same user in between; the runs do not count how often that happened. % claims.rs claim(): keyed by resource and claimant, no request ID
   \item \textbf{A resource cannot be offered offline.} Reports, peer updates and claims can be made while offline; an offer fails at once. % client.rs: offer_resource goes through claims_call, which refuses offline
@@ -64,10 +64,9 @@ Raft: openraft 0.9.25 \cite{openraft}, built in but off & The Phase 2 workload, 
 \end{tabularx}
 \end{table}
 
-\textbf{AI and open source.} As in Phase 1, much of the code, the tests, the analysis scripts and the first drafts of the documents, this report's included, were written with an AI coding assistant, Claude Code \cite{claude}, under the team's direction. The team's working agreement required the assistant to raise each design decision, with its options and a recommendation, and to record who decided it. For several parts the owner chose to take the assistant's recommendations and to review them as a team at the end of the phase; the record of each decision says which. All libraries above are open source and used under their licences.
-% CONFIRM(Noor): after the team's review of the delegated decisions against the course material,
-% say what the review changed. Delegated so far: Part G (D280 to D295, Omar), Part K (D400 to
-% D417, Aabed) and Part L (D430 onwards, Noor).
+\textbf{AI and open source.} As in Phase 1, much of the code, the tests, the analysis scripts and the first drafts of the documents, this report's included, were written with an AI coding assistant, Claude Code \cite{claude}, under the team's direction. The team's working agreement required the assistant to raise each design decision, with its options and a recommendation, and to record who decided it. For several parts the owner chose to take the assistant's recommendations and to review them as a team at the end of the phase; the record of each decision says which. No decision was changed afterwards: every delegated decision stands as the assistant recommended it, with its options and reasons in the record. All libraries above are open source and used under their licences.
+% Delegated: Part G (D280 to D295, Omar), Part K (D400 to D417, Aabed) and Part L (D430 onwards, Noor). Noor, 2026-12-03:
+% the team changed nothing.
 
 % ==============================================================================================
 \section{Team contributions}

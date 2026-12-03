@@ -219,9 +219,52 @@ digest matched at all 450 shared checkpoints after its rejoin in run 1. Director
 
 ### 3 December afternoon, in total
 
-The session, the four network runs and the three failure runs: 8 runs, 4,897,628 reports sent, 4,861,455 answered,
-36,173 gave up (28,077 in the collapse run; outside it 31 on client PCs 1 and 3 at 5,000 users per PC, the rest on client
-PC 2), 0 unaccounted (`phase2_requests.py`); 6,886 checkpoints compared, 0 mismatches.
+The session, the repeated use cases, the four network runs and the three failure runs: 9 runs, 5,357,083 reports sent,
+5,320,910 answered, 36,173 gave up (28,077 in the collapse run; outside it 31 on client PCs 1 and 3 at 5,000 users per
+PC, the rest on client PC 2), 0 unaccounted (`phase2_requests.py`); 8,812 checkpoints compared, 0 mismatches.
+
+### Repeated use cases (2026-12-03, `runs/ph2repeat/1000/run-1`, 1,000 users per client PC, 5.5 minutes)
+
+| Use case | Times | Result |
+|---|---|---|
+| Staged conflict, resolved by its owner | 20 | 20 entries opened, 20 resolves committed (10 challenger, 10 incumbents), open 1.09 to 1.20 s |
+| Report while offline | 10 | 10 queued and answered on return, 0 expired, 89 to 235 ms |
+| Directory on all three nodes | 13 | same answer from every node that answered; 4 with a node silenced, which gave no answer |
+| The load | 459,455 reports | all answered, 0 gave up, 0 unaccounted; 1,926 checkpoints, 0 mismatches |
+
+Each process (ps every 5 s): load programs 19 MB and 0.15 cores (client PC 1), 20 MB and 0.21 (client PC 2), 14 MB
+and 0.06 (client PC 3); nodes 376 to 389 MB and 1.87 to 2.23 cores. Node memory grew from 170-176 MB at 150 s to
+382-396 MB at the end (`resource_usage`).
+
+### The directory's hard cases in the lab (measured window, per run, 5 runs)
+
+| Cell | Registrations | Renewals | Revived | Expired | Renewals unknown |
+|---|---|---|---|---|---|
+| 100 users | 1,697 ± 47 | 9,756 ± 41 | 0 | 0 | 0 |
+| 1,000 users | 15,892 ± 218 | 96,747 ± 195 | 3 ± 5 | 0 | 0 |
+| 5,000 users | 43,327 ± 1,489 | 494,477 ± 4,027 | 357 ± 435 | 27 ± 67 | 27 ± 67 |
+| 1,000, node silenced | 15,656 ± 140 | 96,071 ± 467 | 17 ± 17 | 0 | 0 |
+| Outages 10% | 15,981 ± 301 | 93,729 ± 1,559 | 1 ± 3 | 503 ± 348 | 0 |
+| Outages 30% | 15,848 ± 482 | 87,127 ± 2,104 | 25 ± 26 | 1,493 ± 561 | 0 |
+| Outages of 5 s | 16,732 ± 335 | 93,746 ± 389 | 5 ± 5 | 2 ± 2 | 1 ± 1 |
+| Outages of 20 s | 15,612 ± 724 | 86,891 ± 1,267 | 35 ± 31 | 1,436 ± 511 | 8 ± 5 |
+| Outages of 45 s | 14,236 ± 605 | 78,172 ± 1,785 | 23 ± 15 | 823 ± 272 | 6 ± 5 |
+| Lease of 5 s | 15,462 ± 165 | 189,805 ± 2,732 | 218 ± 299 | 7 ± 8 | 6 ± 7 |
+| Lease of 40 s | 15,738 ± 154 | 19,498 ± 89 | 0 | 0 | 0 |
+
+Superseded 0 in every run (no program restarted mid-run). The cached `directory_expired` is at the log's end and adds
+the records that ran out after the load stopped.
+
+### The peer link by PC pair (1,000 users per PC, runs 1 to 3)
+
+| From, to | Client PC 1 | Client PC 2 | Client PC 3 |
+|---|---|---|---|
+| Client PC 1 | 6,781,293; 33.3 / 43.1 ms | 4,393,026; 39.7 / 58.0 | 40,996; 40.0 / 43.4 |
+| Client PC 2 | 4,216,830; 42.8 / 57.9 | 2,119,530; 34.3 / 43.4 | 4,647; 46.9 / 60.5 |
+| Client PC 3 | 354,839; 42.0 / 43.7 | 193,803; 49.6 / 60.6 | 13,058; 40.9 / 43.3 |
+
+Messages a run; round trip p50 / p99. The ~40 ms is the datagram transport's 20 ms combining wait each way
+(`COMBINE_WAIT`, D236, D246).
 
 ### Directory comparisons, recounted
 
