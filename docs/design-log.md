@@ -492,6 +492,7 @@ table below in sync.
 | D528 | Races in the election counted from the nodes' logs: bids seen, split rounds, reports planned twice, takeovers | L | Decided |
 | D529 | Each fault followed: elected or scripted, the requests it interrupted and who answered them, readiness and replay | L | Decided |
 | D530 | The stress comparison with Phase 1 uses Phase 1's own kind of rule; the peak is reported apart | L, amends D455 and D456's report text | Decided |
+| D531 | All six PCs on the performance power profile; the cells below stress load run again, and the report gives both | L | Decided, run 2026-12-04 |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -12126,3 +12127,42 @@ These add to older entries without changing their text. An entry can have more t
 - **Where.** `sections/09-results.tex` (method, tab:stress, the stress paragraphs, tab:edges caption, tab:metrics,
   tab:s7, tab:s8, the operation latencies), `sections/01-introduction.tex`, `sections/12-closing.tex` (limits,
   conclusion), `main.tex` (abstract); `analysis/phase2_stress_check.py` gives the pace per run.
+
+### D531 · All six PCs on the performance power profile; the cells below stress load run again, and the report gives both
+
+- **Date:** 2026-12-04 · **Part:** L · **Status:** Decided, run 2026-12-04 · **Decided by:** Noor Emam ("rerun the
+  experiments", "the doc explicitly asks to max out everything"; the rerun scope on the agent's recommendation)
+- **Context.** On the live demo node 1 planned 9% of the reports and nodes 2 and 3 about 45% each. Node 1's own measure
+  (`bid_sent.service_us`) was 2.4 ms a plan against 0.7 ms, on the same i7-13700. Its CPU ran at 1.0 to 1.5 GHz: it was
+  on Ubuntu's "balanced" power profile (`energy_performance_preference` = `balance_performance`), while nodes 2 and 3
+  were on "performance" and ran at up to 5.1 GHz. No document set the profile; someone had set it on nodes 2 and 3 and
+  node 1 was missed. The logs show it in every run on record from 29 November: node 1's median measure was 8.5 ms
+  against 2.7 ms at 100 users per PC and 6.7 against 2.7 at 1,000, but 3.0 against 3.2 at 5,000 and 2.8 against 3.0 in
+  the stress steps, where a busy processor speeds up under either profile. The report had stated the slower node 1 but
+  not its cause. Client PCs 2 and 3 were on "balanced" too.
+- **Options considered.**
+  1. *Set all six to performance, run the cells below stress load again, keep the old runs, report the reruns and the
+     difference (chosen).*
+  2. *Keep the runs and explain the cause in the report.* Honest, but the spec asks for the system at its best, and the
+     light-load shares measured a machine setting, not the election.
+  3. *Run everything again.* About 240 runs; the stress cells did not change (node 1 at full speed there), and client
+     PC 1 has 53 GB free, less than the full set needs.
+- **Decision.** Option 1. Set over ssh with `powerprofilesctl set performance` run inside each user's desktop session
+  (`systemd-run --user`), no password; checked on all six before every round of the series. On the demo the shares
+  moved at once from about 9/45/46 to 36/31/33. Rerun with 3 runs a cell, a round of every cell per run number: the
+  ten Phase 2 cells of `experiments/phase2.list`, `ph2skew-1000`, and the three score cells of D527; then the sweeps
+  of `experiments/phase2-sweeps.list` and the rest of `phase2-extra.list`, after the old runs move to client PC 3 for
+  room. The stress series was first left out, since node 1 ran at full speed there; Noor then decided that every run
+  made with any PC below full performance runs again ("we cannot put node 1 without being max performance"), so a
+  third batch reruns the stress, pool, light and tuned steps and the stress-load failure with their earlier run counts,
+  and a fourth the Phase 1 scenarios on the Phase 2 build, the network runs, the repeated use cases and the end-to-end
+  session. The old runs are kept on client PC 3 (`~/rescuemesh-archive/pc1-runs-old/`), their analysis under
+  `analysis/out/powersave/`. The series run as user services with lingering on, so a restart of the session that
+  started them does not stop them; the 1,000-users runs are analysed one per PC over the lab, as before.
+- **Why.** The election should be measured choosing between equal machines unless a cell slows one on purpose; with
+  node 1 slow by setting, the light-load shares, the slowed-node cell and the score comparison all measured the
+  setting as much as the score.
+- **Where.** `docs/runbook.md` sections 1 and 4 (set and check the profile; compare `service_us` node by node);
+  the series driver `analysis/phase2_extra/perf-series.sh`; the report's results section, abstract and limits.
+- **How we check it.** Each round of the series prints the six profiles; `bid_sent.service_us` per node in the new
+  runs must be within a few percent of each other at every load.
