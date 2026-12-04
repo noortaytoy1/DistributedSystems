@@ -14,7 +14,9 @@ reason. It does not mean everything made offline will arrive. The limits below s
 A client program goes offline when `MeshClient::go_offline` closes a gate inside every one of its sockets: the ones to the three cloud
 nodes and its peer endpoint (D402, D338). Nothing leaves and nothing arrives, not even an answer already on its way, as with a cut
 cable. It is the same mechanism as the cloud nodes' fault gate in Phase 1 (D13, D74), one layer out. In experiments, loadgen's
-`--offline-at-s N --offline-for-s M` takes a program offline once (D406).
+`--offline-at-s N --offline-for-s M` takes a program offline once (D406), and the Phase 2 lifecycle takes each program offline
+at random, with a chance drawn once a minute (D432). The client page's offline switch takes its own client
+offline the same way (Part L, D438; [architecture.md](architecture.md) section 13.7).
 
 ## 2. What a user may do while offline
 
@@ -48,7 +50,7 @@ marked speculative and a conflict is surfaced to the offer's owner, never silent
 
 | Case | Rule | Entry |
 |---|---|---|
-| A newer version of the same subject is made while an older one is held for the same peer | The older one is dropped; only the newest is delivered. The subject is the incident for a summary or an assignment, and the provider and capability for an offer | D409 |
+| A newer version of the same subject is made while an older one is held for the same peer | The older one is dropped; only the newest is delivered. The subject is the incident for a summary or an assignment, and the offer's `ResourceId` for an offer | D409, D490 |
 | An older version arrives while a newer one is held | The older one is dropped at once | D409 |
 | A resource offer whose `available_until_ms` has passed | Not held, or dropped if it runs out while held | D409 |
 | A peer update held for 300 s | Dropped, reason `age` | D408 |
@@ -112,4 +114,3 @@ three nodes with the same `log_index`, its `age_ms` showing the 5 s it waited. T
 |---|---|
 | A second holder for peer updates, so they survive the sender going away | Possible now that Part G's directory names zone peers; not planned (D407) |
 | Catch-up from the cloud for zone updates missed past 300 s | Left out on purpose (D417) |
-| The web page's offline toggle | Part L (Noor) |

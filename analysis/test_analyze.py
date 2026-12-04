@@ -5,7 +5,9 @@ tests the arithmetic and says nothing about RescueMesh.
     python3 analysis/test_analyze.py
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import sys
@@ -16,6 +18,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import analyze  # noqa: E402
+import phase2_figures  # noqa: E402
+import phase2_ops  # noqa: E402
+import phase2_stress_check  # noqa: E402
+import phase2_stress_timeline  # noqa: E402
+import phase2_sweeps  # noqa: E402
+import phase1_changes_figure  # noqa: E402
+import phase2_failover  # noqa: E402
+import phase2_races  # noqa: E402
 
 S = 1_000_000  # one second in microseconds
 T0 = 1_000 * S
@@ -1732,6 +1742,372 @@ class ThePhase2Sweeps(unittest.TestCase):
             analyze.write_plots(summary, Path(tmp))
             made = sorted(p.name for p in Path(tmp).glob("*.png"))
         self.assertEqual(made, ["ph2users_scale.png"])
+
+    def test_the_stress_steps_join_the_users_cells_and_the_hold_is_not_a_point(self):
+        def cell(rps):
+            return {"throughput_rps": (rps, 1.0, 3)}
+
+        summary = {("ph2users", "1000"): cell(1333.0), ("ph2users", "5000"): cell(3149.0),
+                   ("ph2stress", "2000"): cell(2665.0), ("ph2stress", "hold2000"): cell(2660.0),
+                   ("ph2pool", "4500"): cell(5849.0)}
+        joined = analyze.sweep_series(summary, ("ph2users", "ph2stress"), "throughput_rps")
+        self.assertEqual([x for x, _, _ in joined], [1000, 2000, 5000])
+        self.assertEqual([x for x, _, _ in analyze.sweep_series(summary, ("ph2pool",), "throughput_rps")], [4500])
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_the_stress_figure_is_drawn_only_with_stress_runs(self):
+        users = {("ph2users", "1000"): {"throughput_rps": (1333.0, 1.0, 5)}}
+        stress = {**users, ("ph2pool", "4500"): {"throughput_rps": (5849.0, 10.0, 3), "p99_ms": (250.0, 9.0, 3)}}
+        for summary, expected in ((users, ["ph2users_scale.png"]),
+                                  (stress, ["ph2stress_breaking.png", "ph2users_scale.png"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                analyze.write_plots(summary, Path(tmp))
+                self.assertEqual(sorted(p.name for p in Path(tmp).glob("*.png")), expected)
+
+class TheStressSweeps(unittest.TestCase):
+    """D455: how a stress step is judged, and the timeline that shows how a long run fell."""
+
+    def program(self, p99=250.0, gave_up=0, rps=100.0):
+        return (f"client 10000: done 12000, gave up {gave_up}, retried 6, no responder 0, provisional 0, expired 0\n"
+                f"throughput {rps} req/s over 120.0 s\n"
+                f"latency ms: mean 120.00, p50 110.00, p95 200.00, p99 {p99}\n")
+
+    def step(self, users, programs):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = Path(tmp.name) / str(users) / "run-1"
+        run.mkdir(parents=True)
+        (run / "run.json").write_text("{}", encoding="utf-8")
+        (run / "users-1-0.out").write_text("".join(programs), encoding="utf-8")
+        return str(run.parent)
+
+    def test_a_step_holds_only_with_every_program_quick_and_answers_keeping_pace(self):
+        users = 1000  # 3,000 users send 1,332.6 a second at the 1,000-users rate, 44.4 a program
+        pace = phase2_stress_check.PER_USER * users * 3 / 30
+        cases = (([self.program(rps=pace)] * 30, True),
+                 ([self.program(rps=pace)] * 29, False),  # a program never reported
+                 ([self.program(rps=pace, gave_up=1)] + [self.program(rps=pace)] * 29, False),
+                 ([self.program(rps=pace, p99=1000.0)] + [self.program(rps=pace)] * 29, False),
+                 ([self.program(rps=pace * 0.94)] * 30, False))
+        for programs, holds in cases:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(phase2_stress_check.verdict(self.step(users, programs)), holds)
+
+    def test_a_run_on_two_client_pcs_is_judged_by_its_own_users_and_programs(self):
+        users = 1500  # per PC, on 2 PCs: 3,000 users send 1,332.6 a second, 66.6 a program
+        pace = phase2_stress_check.PER_USER * users * 2 / 20
+        cell = self.step(users, [self.program(rps=pace)] * 20)
+        run = Path(cell) / "run-1"
+        (run / "run.json").write_text(json.dumps({"users": users * 2, "client_programs_expected": 20}), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(phase2_stress_check.verdict(cell))
+            (run / "run.json").write_text("{}", encoding="utf-8")  # read as three client PCs, it falls
+            self.assertFalse(phase2_stress_check.verdict(cell))
+
+    def test_operations_count_every_request_the_cloud_answered_and_no_peer_send(self):
+        metrics = {"count": 1200, "workload_discover_ok": 480, "presence_register_count": 120,
+                   "presence_renew_count": 960, "workload_offer_offered": 12, "workload_offer_renewed": 36,
+                   "workload_claim_claimed": 30, "workload_claim_refused": 42, "workload_claim_reconciling": 0,
+                   "workload_release_released": 24, "workload_release_refused": float("nan"),
+                   "workload_peer_send_delivered": 99_999}
+        ops = analyze.operations_metrics(metrics, measured_s=120)
+        self.assertEqual(ops["cloud_ops_reports_per_s"], 10.0)
+        self.assertEqual(ops["cloud_ops_claims_per_s"], 0.6)
+        self.assertEqual(ops["cloud_ops_releases_per_s"], 0.2)  # a missing figure counts as 0
+        self.assertAlmostEqual(ops["cloud_ops_per_s"], 2904 / 120)
+        self.assertEqual(analyze.operations_metrics(metrics, measured_s=0), {})
+
+    def test_the_light_count_reads_the_programs_summaries_and_the_measured_presence_lines(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        run = Path(tmp.name)
+        (run / "run.json").write_text(json.dumps({"experiment": "ph2tuned", "cell": "9000", "run": 1, "warmup_s": 10,
+                                                  "measured_s": 100}), encoding="utf-8")
+        (run / "users-1-0.out").write_text(
+            "client 10000: done 1000, gave up 0, retried 0, no responder 0, provisional 0, expired 0\n"
+            "phase2: users ordinary 8, responders 1, providers 1; actions claim:claimed 30, claim:queued 5, "
+            "discover:ok 400, peer_send:delivered 9999, release:released 20, offer:renewed 50, report:answered 1000; "
+            "outages 0\n", encoding="utf-8")
+        s = 1_000_000
+        lines = [{"ts_us": 0, "ev": "client_started"}, {"ts_us": 5 * s, "ev": "presence_registered"},
+                 {"ts_us": 12 * s, "ev": "presence_registered"}, {"ts_us": 20 * s, "ev": "presence_renewed"},
+                 {"ts_us": 30 * s, "ev": "presence_renewed"}, {"ts_us": 40 * s, "ev": "client_done"}]
+        (run / "client-10000.jsonl").write_text("".join(json.dumps(e, separators=(",", ":")) + "\n" for e in lines),
+                                                encoding="utf-8")
+        _, ops = phase2_ops.operations(str(run))
+        self.assertEqual(ops["cloud_ops_reports_per_s"], 10.0)
+        self.assertEqual(ops["cloud_ops_registrations_per_s"], 0.01)  # the one in the warm-up is not counted
+        self.assertEqual(ops["cloud_ops_renewals_per_s"], 0.02)
+        self.assertEqual(ops["cloud_ops_claims_per_s"], 0.3)  # a queued claim got no answer
+        self.assertAlmostEqual(ops["cloud_ops_per_s"], (1000 + 400 + 1 + 2 + 50 + 30 + 20) / 100)
+
+    def test_a_timeline_counts_each_10_seconds_from_the_measured_start(self):
+        s = 1_000_000
+        rows = [("started", 100 * s, 0), ("started", 101 * s, 0),
+                ("done", 105 * s, 999_000),                     # in the warm-up
+                ("done", 111 * s, 100_000), ("done", 112 * s, 200_000), ("sent", 113 * s, 0),
+                ("done", 125 * s, 300_000), ("sent", 126 * s, 1), ("sent", 127 * s, 2),
+                ("done", 131 * s, 400_000)]                     # after the measured time
+        steps = phase2_stress_timeline.timeline(rows, [115 * s, 99 * s], warmup_s=10, measured_s=20)
+        self.assertEqual([step["t_s"] for step in steps], [10, 20])
+        self.assertEqual([step["answered_per_s"] for step in steps], [0.2, 0.1])
+        self.assertEqual([step["p50_ms"] for step in steps], [100.0, 300.0])
+        self.assertEqual([step["p99_ms"] for step in steps], [200.0, 300.0])
+        self.assertEqual([step["resends_per_s"] for step in steps], [0.0, 0.2])
+        self.assertEqual([step["suspicions"] for step in steps], [1, 0])
+
+
+class TheCrossExperimentFigures(unittest.TestCase):
+    """phase2_figures.py (D458): figures across experiments from summary.csv alone."""
+
+    ROWS = [
+        ("ph2users", "1000", "gossip_coverage_share", "5", "0.48", "0.002"),
+        ("ph2users", "1000", "cloud_ops_per_s", "5", "3000", "50"),
+        ("ph2users", "1000", "cloud_ops_reports_per_s", "5", "1300", "5"),
+        ("ph2users", "1000", "bid_rounds", "5", "160000", "300"),
+        ("ph2users", "1000", "share_node_1", "5", "0.12", "0.01"),
+        ("ph2skew", "1000", "gossip_coverage_share", "5", "0.0", "0.0"),
+        ("ph2skew", "1000", "share_node_1", "5", "0.05", "nan"),
+    ]
+
+    def summary(self, folder):
+        path = Path(folder) / "summary.csv"
+        lines = ["experiment,cell,metric,runs,mean,ci95_half_width"] + [",".join(row) for row in self.ROWS]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return phase2_figures.read_summary(path)
+
+    def test_a_peer_to_peer_figure_the_analysis_left_out_is_missing_not_zero(self):
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+        self.assertEqual(phase2_figures.value(summary, ("ph2users", "1000"), "gossip_coverage_share", 100),
+                         (48.0, 0.2))
+        mean, half = phase2_figures.value(summary, ("ph2skew", "1000"), "gossip_coverage_share")
+        self.assertTrue(math.isnan(mean))
+        self.assertEqual(half, 0.0)
+        # A node figure of the same cell is kept, and a missing interval reads as none.
+        self.assertEqual(phase2_figures.value(summary, ("ph2skew", "1000"), "share_node_1"), (0.05, 0.0))
+        self.assertTrue(math.isnan(phase2_figures.value(summary, ("ph2users", "100"), "p99_ms")[0]))
+
+    def test_a_cells_measured_time_comes_from_its_first_run(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / "ph2random" / "1000" / "run-1"
+            run.mkdir(parents=True)
+            (run / "run.json").write_text(json.dumps({"measured_s": 300}), encoding="utf-8")
+            old = phase2_figures.RUNS
+            phase2_figures.RUNS = Path(folder)
+            try:
+                self.assertEqual(phase2_figures.measured_s(("ph2random", "1000")), 300.0)
+                self.assertEqual(phase2_figures.measured_s(("ph2users", "1000")), 120.0)
+            finally:
+                phase2_figures.RUNS = old
+
+    def test_whiskers_never_reach_below_zero(self):
+        self.assertEqual(phase2_figures.whiskers([5.0, 100.0, math.nan], [8.0, 3.0, 2.0]),
+                         [[5.0, 3.0, 0], [8.0, 3.0, 0]])
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_every_figure_draws_from_a_small_summary(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+            for draw in phase2_figures.FIGURES:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    draw(plt, summary, Path(folder))
+            drawn = sorted(p.name for p in Path(folder).glob("ph2_*.png"))
+        self.assertEqual(len(drawn), len(phase2_figures.FIGURES))
+
+
+class TheParameterSweeps(unittest.TestCase):
+    """phase2_sweeps.py (D457): each sweep's points are its cells, read against the chosen value."""
+
+    ROWS = [
+        ("ph2fanout", "1", "gossip_coverage_share", "5", "0.20", "0.01"),
+        ("ph2fanout", "3", "gossip_coverage_share", "5", "0.48", "0.002"),
+        ("ph2fanout", "3", "gossip_sends_per_update", "5", "44.6", "0.2"),
+        ("ph2outage", "20000", "reconcile_p50_ms", "5", "25970", "nan"),
+        ("ph2tries", "1", "p2p_ack_share", "4", "0.95", "0.01"),
+    ]
+
+    def summary(self, folder):
+        path = Path(folder) / "summary.csv"
+        lines = ["experiment,cell,metric,runs,mean,ci95_half_width"] + [",".join(row) for row in self.ROWS]
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return phase2_figures.read_summary(path)
+
+    def test_every_point_is_a_listed_cell_and_every_sweep_has_its_chosen_value(self):
+        listed = (Path(__file__).resolve().parent.parent / "experiments" / "phase2-sweeps.list").read_text().split()
+        drawn = set()
+        for sweep in phase2_sweeps.SWEEPS:
+            self.assertIn(sweep.chosen, [x for x, _ in sweep.points], sweep.key)
+            for _, (experiment, cell) in sweep.points:
+                self.assertIn(f"{experiment}-{cell}", listed, sweep.key)
+                drawn.add(f"{experiment}-{cell}")
+        self.assertEqual(drawn, set(listed))
+
+    def test_a_table_bolds_the_chosen_value_and_dashes_what_is_missing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+        fanout = next(s for s in phase2_sweeps.SWEEPS if s.key == "fanout")
+        rows = phase2_sweeps.table_rows(summary, fanout)
+        # Four panels, then the table's two extra measures (peer p99 and report p99), then the runs.
+        self.assertEqual(rows[0], "1 & 20.0 $\\pm$ 1.0 & -- & -- & -- & -- & -- & 5 \\\\")
+        self.assertTrue(rows[2].startswith("\\textbf{3} & 48.0 $\\pm$ 0.2 & 44.6 $\\pm$ 0.2 & "))
+        outage = next(s for s in phase2_sweeps.SWEEPS if s.key == "outage")
+        # A missing interval prints the mean alone, here 25,970 ms in seconds.
+        self.assertTrue(phase2_sweeps.table_rows(summary, outage)[1].startswith("\\textbf{20} & 26.0 & "))
+        self.assertEqual(phase2_sweeps.number(math.nan, 1.0), "--")
+        self.assertEqual(phase2_sweeps.number(1234.5, 12.25), "1,234 $\\pm$ 12")
+
+    def test_the_peer_list_bound_is_16_programs_of_the_zones_others(self):
+        # Three client PCs: with 5 programs each, 14 others fit a 16-program list; with 10, 16 of 29.
+        self.assertEqual(phase2_sweeps.list_bound(5), 100)
+        self.assertAlmostEqual(phase2_sweeps.list_bound(10), 100 * 16 / 29)
+        self.assertAlmostEqual(phase2_sweeps.list_bound(40), 100 * 16 / 119)
+        bounded = {s.key for s in phase2_sweeps.SWEEPS if s.bound}
+        self.assertEqual(bounded, {"fanout", "hops", "procs"})
+        for sweep in phase2_sweeps.SWEEPS:
+            if sweep.bound:
+                self.assertIn(sweep.bound[0], [metric for _, _, metric, _ in sweep.panels], sweep.key)
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_every_sweep_draws_from_a_small_summary(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as folder:
+            summary = self.summary(folder)
+            for sweep in phase2_sweeps.SWEEPS:
+                phase2_sweeps.draw(plt, summary, sweep, Path(folder))
+            drawn = sorted(p.name for p in Path(folder).glob("ph2_sweep_*.png"))
+        self.assertEqual(len(drawn), len(phase2_sweeps.SWEEPS))
+
+
+class ThePhase1ChangesFigure(unittest.TestCase):
+    """phase1_changes_figure.py (D459): every part has one of the three statuses, and the figure draws."""
+
+    def test_every_part_has_a_known_status_and_each_status_is_used(self):
+        parts = phase1_changes_figure.NODE + phase1_changes_figure.CLIENT
+        self.assertEqual({status for _, _, status in parts}, set(phase1_changes_figure.STATUS))
+        titles = [title for title, _, _ in parts]
+        self.assertEqual(len(titles), len(set(titles)))
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib is not installed")
+    def test_it_draws(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = phase1_changes_figure.draw(Path(folder) / "f.png")
+            self.assertGreater(out.stat().st_size, 10_000)
+
+
+class TheElectionRaces(unittest.TestCase):
+    """phase2_races.py (D528): split rounds, bids seen, reports planned twice and takeovers."""
+
+    @staticmethod
+    def closed(node, client, winner, seen, attempt=0):
+        return node, {"ev": "bid_round_closed", "request": {"client": client, "seq": 1}, "attempt": attempt,
+                      "winner": winner, "i_won": winner == node, "bids_seen": seen, "window_us": 20000}
+
+    def test_a_round_two_nodes_won_is_split_and_its_second_commit_a_duplicate(self):
+        events = [
+            # Round A: every node saw every bid and all named node 2.
+            *[self.closed(n, 1, 2, 3) for n in (1, 2, 3)],
+            (2, {"ev": "commit", "kind": "commit_result", "outcome": "committed", "request": {"client": 1, "seq": 1}}),
+            # Round B: node 3 missed node 1's bid and believed itself the winner; node 1 won.
+            self.closed(1, 2, 1, 3), self.closed(2, 2, 1, 3), self.closed(3, 2, 3, 2),
+            (1, {"ev": "commit", "kind": "commit_result", "outcome": "committed", "request": {"client": 2, "seq": 1}}),
+            (3, {"ev": "commit", "kind": "commit_result", "outcome": "duplicate", "request": {"client": 2, "seq": 1}}),
+            (2, {"ev": "takeover_started", "reason": "backstop"}),
+            (3, {"ev": "propose_failed", "kind": "offer_resource"}),
+        ]
+        r = phase2_races.races(events)
+        self.assertEqual(r["rounds"], 2)
+        self.assertEqual(r["closings"], 6)
+        self.assertEqual(r["split_rounds"], 1)
+        self.assertAlmostEqual(r["split_share"], 0.5)
+        self.assertAlmostEqual(r["winners_differ_share"], 0.5)
+        self.assertAlmostEqual(r["bids_seen_2_share"], 1 / 6)
+        self.assertEqual(r["committed"], 2)
+        self.assertEqual(r["duplicates"], 1)
+        self.assertAlmostEqual(r["duplicate_per_committed"], 0.5)
+        self.assertEqual(r["takeovers_backstop"], 1)
+        self.assertAlmostEqual(r["won_share_node_3"], 1 / 3)
+        self.assertAlmostEqual(r["committed_share_node_3"], 0.0)
+        self.assertEqual((r["failed_offer_resource"], r["failed_node_3"]), (1, 1))
+
+    def test_a_retry_is_its_own_round(self):
+        r = phase2_races.races([self.closed(1, 1, 1, 3), self.closed(1, 1, 1, 3, attempt=1)])
+        self.assertEqual(r["rounds"], 2)
+        self.assertEqual(r["split_rounds"], 0)
+
+
+class TheFailoverRows(unittest.TestCase):
+    """phase2_failover.py (D529): each fault, the requests it interrupted, who answered them, and readiness."""
+
+    S = 1_000_000_000
+
+    def fault_events(self):
+        s = self.S
+        return {
+            1: [{"ev": "fault_election", "ts_us": s - 500, "victim": 1, "round": 4, "tickets": {"1": 9, "2": 3, "3": 1}},
+                {"ev": "silenced", "ts_us": s, "ms": 5000},
+                {"ev": "restored", "ts_us": s + 5_000_000},
+                {"ev": "rejoin_started", "ts_us": s + 5_000_001, "applied": 100},
+                {"ev": "rejoined", "ts_us": s + 5_300_000, "applied": 180, "leader_commit": 175, "recovery_us": 299_999}],
+            2: [{"ev": "peer_suspected", "ts_us": s + 900_000, "peer": 1, "silent_ms": 160},
+                {"ev": "peer_suspected", "ts_us": s + 2_000_000, "peer": 1, "silent_ms": 1200}],
+            3: [{"ev": "peer_suspected", "ts_us": s + 800_000, "peer": 1, "silent_ms": 140}],
+        }
+
+    def work_events(self):
+        s = self.S
+
+        def won(client, t):
+            return {"ev": "bid_round_closed", "ts_us": t, "request": {"client": client, "seq": 1}, "i_won": True}
+
+        return {
+            1: [won(10001, s - 100_000), won(10002, s - 50_000), won(10003, s - 3_000_000),
+                {"ev": "commit", "ts_us": s - 40_000, "kind": "commit_result", "outcome": "committed",
+                 "request": {"client": 10002, "seq": 1}},
+                {"ev": "replied", "ts_us": s - 2_000_000, "request": {"client": 10003, "seq": 1}}],
+            2: [{"ev": "replied", "ts_us": s + 1_500_000, "request": {"client": 10001, "seq": 1}}],
+            3: [],
+        }
+
+    def test_an_elected_fault_its_interrupted_requests_and_who_answered_them(self):
+        faults = phase2_failover.faults_of(self.fault_events())
+        self.assertEqual(len(faults), 1)
+        f = faults[0]
+        self.assertTrue(f["elected"])
+        self.assertEqual(f["tickets"], {"1": 9, "2": 3, "3": 1})
+        self.assertEqual(f["suspected_by"], 2)
+        self.assertAlmostEqual(f["detected_ms"], 150)
+        interrupted = phase2_failover.interrupted_of(faults, self.work_events())
+        self.assertEqual(sorted(interrupted), [(10001, 1), (10002, 1)])
+        self.assertEqual(f["interrupted_planned_by_victim"], 1)
+        self.assertEqual(f["replayed"], 80)
+        self.assertTrue(f["caught_up"])
+        self.assertEqual(f["served_before_current"], 0)
+        phase2_failover.outcomes_of(faults, interrupted, [
+            {"ev": "client_done", "request": {"client": 10001, "seq": 1}, "from": 2, "executor": 2, "attempts": 2},
+            {"ev": "client_gave_up", "request": {"client": 10002, "seq": 1}},
+            {"ev": "client_done", "request": {"client": 10003, "seq": 1}, "from": 1, "executor": 1, "attempts": 1},
+        ])
+        self.assertEqual((f["answered"], f["from_others"], f["from_victim"], f["planned_again"]), (1, 1, 0, 1))
+        self.assertEqual((f["resent"], f["gave_up"], f["unseen"]), (1, 1, 0))
+        self.assertEqual(f["gave_up_by_pc"], {"1": 1})
+        totals = phase2_failover.totals_of(faults)
+        self.assertEqual((totals["elected"], totals["faults_under_load"], totals["interrupted"]), (1, 1, 2))
+
+    def test_a_scripted_fault_is_not_elected_and_work_while_catching_up_counts(self):
+        events = self.fault_events()
+        events[1] = events[1][1:]
+        faults = phase2_failover.faults_of(events)
+        self.assertFalse(faults[0]["elected"])
+        work = self.work_events()
+        work[1].append({"ev": "bid_sent", "ts_us": self.S + 5_100_000, "request": {"client": 10009, "seq": 1}})
+        phase2_failover.interrupted_of(faults, work)
+        self.assertEqual(faults[0]["served_before_current"], 1)
 
 
 if __name__ == "__main__":

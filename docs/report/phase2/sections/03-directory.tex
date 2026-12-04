@@ -42,9 +42,6 @@ Tick & moves the log clock forward and removes the records whose grace has run o
 \bottomrule
 \end{tabularx}
 \end{table}
-% CHECK: docs/protocol.md lists Registered or Superseded as a register's outcomes; the code
-% (Directory::register) also answers Unknown to a register whose lease plus grace is already over
-% at the log clock. The table follows protocol.md's common cases; the edge case is in the text below.
 
 A client sees three replies. A registration or a renewal that committed is answered with the lease length and the log index. The client renews at a third of the lease. An unknown record is answered as unknown, which tells the client to register again. A registration with a lower incarnation than the one held is refused, with the incarnation that is held. A registration so late that its whole lease and grace are already over by the log clock is also answered as unknown, since putting it in would only remove it again.
 
@@ -54,8 +51,6 @@ A client sees three replies. A registration or a renewal that committed is answe
 A lease must run out the same way on every node, but the state machine may not read a clock. The directory therefore keeps its own clock, carried in the log. The node that proposes a presence command stamps its own wall-clock time into it. The directory keeps the highest time applied so far as its \emph{log clock}, and judges every lease by that clock. The clock only moves forward, so a command from a node whose clock is a little slow cannot bring an expired lease back. A lease starts at its own command's time, not at the log clock, so a command applied twice gives the same lease.
 
 When no client is sending, a small tick command moves the clock on. While the directory holds any record, the lowest-numbered node in a node's view of the group proposes a tick once a second. When the views agree, the log therefore gets one tick a second, not three. With an empty directory there are no ticks.
-% CHECK: D281's text says "proposed by serving nodes once a second"; the code (spawn_ticks) and
-% docs/architecture.md 13.4 propose from the lowest member of the view only. The text follows the code.
 
 The lease is 10\,s, the grace after it is 5\,s, and the tick is 1\,s. These values come from the Phase 1 lab timings: failure detection takes about a second, a client retries after 2\,s, and node faults of up to 20\,s are injected \cite{phase1}. A client renews about every 3.3\,s, so two renewals in a row can be lost and the lease still holds, and the grace covers a third. A lease of 5\,s would be used up by one lost renewal and its retry. A lease of 30\,s would keep a crashed program discoverable for half a minute. The tick is ten times finer than the lease, so a record leaves at most about a second after its time. The three values are settings of the cloud. The proposing node copies the lease and the grace into each command, so the log, not each node's settings, decides every lease.
 

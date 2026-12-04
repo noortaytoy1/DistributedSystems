@@ -1,0 +1,10 @@
+# hosts-ph2 without client PC 2, whose path to the nodes went over a slow Wi-Fi from 2026-12-01 18:00 (D455).
+# Phase 2 runs. Nodes 1 and 3 and clients 2 and 3 share the lab Wi-Fi's 10.40.0.0/21; node 2 and
+# client 1 are on other Wi-Fi subnets that it cannot reach, so they go by their wired 10.7.57.x addresses (D446).
+# 2026-11-29 noon: client PCs 2 and 3 got cables; nodes 1 and 3 stay on Wi-Fi.
+# role   id  address        ssh target
+node     1   10.40.2.29     cse1@10.40.2.29
+node     2   10.7.57.80     cse1@10.40.32.242
+node     3   10.40.0.73     cse1@10.40.0.73
+client   1   10.7.57.193    local
+client   3   10.7.57.129    cse1@10.7.57.129

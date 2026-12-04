@@ -31,7 +31,12 @@ Resolve & the resource, the resolver, the entry's token and the winner, challeng
 
 \textbf{One proposer per resource.} A client sends every claims call to all three nodes, as it sends a report. Only one node proposes the command: the member of its current view that the resource ID hashes to. The others stay quiet. The proposer commits the command through the log and then answers from the committed outcome, so the answer always comes from one commit, not from three opinions. Resources spread over the members by the hash, so no single node proposes all claims writes. Because exactly one node answers, the client makes one round within its call budget, with no retries of its own; a caller that gets no answer may simply call again. A node that has stopped serving answers no claims call, and neither does a lone node in degraded mode: a claim is decided only by a commit, which a lone node cannot make.
 
+\textbf{Timeouts and retries.} A claims call goes once to each of the three nodes, and the client takes the first real answer. It waits at most the budget of a report's retries, the sum of their waits and a fifth more, and does not resend within the call: the one node that proposes answers from its commit, and a node that is down simply stays quiet. A claim with no answer in that time is not lost: it is kept in the claims outbox on disk and resent, marked speculative, when its program next reconnects (Section~\ref{sec:offline}). An offer or a release with no answer is reported to its caller as timed out; a release is harmless to repeat, since a stale token changes nothing.
+% client.rs claims_call (call_budget, first answer wins), claim_resource_or_queue, flush_pending_claims (D414).
+
 \textbf{The cloud decides; a peer announcement only announces.} An offer travels two ways. The committed offer in the cloud is the only copy that decides claims. A provider's program may also send the same offer to peers in its zone as an update, so that other programs hear of it (Section~\ref{sec:dissem}). That copy is an announcement only. No claim is ever decided from it, because fencing and conflict order need one log, not several independently updated peers. A responder uses the announcement to learn that an offer exists, and then claims it from the cloud.
+
+\textbf{Current availability.} An offer's current availability is not a stored field that could drift from its claims. It is the offer's capacity less the units held on it by claimants and by the planner, worked out from the state each time a claim is applied, so every node computes the same figure at the same log position. A refused claim is told the units left, and the planner reads the same figure when it plans.
 
 \textbf{Units shared with the planner.} The planner can send an offer's units to an incident, as rows of its responder table (Section~\ref{sec:dissem}). A claim counts the units the planner holds on an offer against its capacity, in the same way as other claimants' units, so plans and claims together never pass the capacity.
 
@@ -41,7 +46,7 @@ An offer carries a capacity, and claims on it are counted rather than exclusive.
 
 \subsection{Leases and fencing tokens}
 
-\textbf{The token is a log index.} A granted claim is a lease, and its fencing token is the log index at which the claim was accepted. No node, leader included, issues tokens: the token only reflects where the shared log already placed the command. Every node therefore computes the same token for the same claim, and tokens on one resource only grow, because log indexes only grow. This follows from the Phase 1 rule that the leader orders the log and decides nothing else \cite{phase1}.
+\textbf{The token is a log index.} A granted claim is a lease, and its fencing token is the log index at which the claim was accepted. No node, leader included, issues tokens: the token only reflects where the shared log already placed the command. Every node therefore computes the same token for the same claim, and tokens on one resource only grow, because log indexes only grow. This follows from the Phase 1 rule that whatever orders the log, a Raft leader or the rotating rounds of the lab runs, decides nothing else \cite{phase1}.
 
 \textbf{A wrong token changes nothing.} A release and a resolve each name a token. If the token is not the one currently held, the command is a no-op and the client is told that the claim was already released or superseded. A stale holder can therefore never undo a newer holder's lease. A claimant whose claim was evicted in a reconciliation, or replaced by its own later claim, still holds its old token; its late release is refused and leaves the new holder untouched. A repeated release is harmless for the same reason.
 
@@ -56,9 +61,6 @@ Every claim is checked against capacity once, when it is applied, and the log ha
 \end{itemize}
 
 \textbf{How a claim becomes speculative.} The client middleware keeps a claim that cannot be sent in a claims outbox on disk, of the same kind as the outbox for reports (Section~\ref{sec:offline}). This covers a claim made while offline, and a claim made online that got no answer. The claim is written to disk before the call returns, so it survives a restart of the program. When the client comes back online it resends the queued claims as speculative, one at a time and in the order they were made, so their order in the log is the order in which they were made. A claim leaves the outbox only once it has an answer; one that still gets none stays for the next return.
-% CHECK: docs/architecture.md 13.5 and docs/protocol.md (claims, client side) still say the offline
-% claims queue is in memory only (D377); the code follows D414: Outbox<QueuedClaim> on disk,
-% resent one at a time, kept until answered (client.rs claim_resource_or_queue, flush_pending_claims).
 
 \subsection{The reconciliation state, and who resolves it}
 
@@ -87,9 +89,6 @@ A reconciliation entry is a visible state of the claims, held by every node at t
 \caption{The states of one resource offer. Every transition is a committed command, applied in log order on every node. The dashed transitions are lazy: no command makes them, and an offer is read as ended once its end time is at or before the directory's log clock. An ended offer accepts no new claim, but its claims and entries are not removed.}
 \label{fig:claimstates}
 \end{figure}
-% CHECK: docs/architecture.md 13.5's state diagram ends offers, claims and entries at expiry; the
-% code removes nothing (claims.rs has no expiry pass; release and resolve ignore the end time).
-% The diagram above follows the code. Listed in sec:limits.
 
 \textbf{The system settles what it can.} The rule for a conflict is to resolve it without involving any user when that is possible, and to relay it to a user only when it is not. Most conflicts never reach a person. An offline claim that still fits when it arrives is granted. An online claim that does not fit is refused at once. A resent claim is counted once, and a stale release does nothing. An entry is opened only when an offline claim does not fit, and even then it can still be settled without anyone: a release that frees units grants the waiting entries on that offer that now fit, oldest first in log order. It stops at the first entry that still does not fit, so a later, smaller claim never overtakes an earlier one, and first in log order remains the one ordering rule. A granted entry keeps the token the challenger was already given, so the challenger can give the units back without being told anything new. The planner's own hold on the offer is left alone, as it is for any claim. Only the entries that no release could fit are left to a person.
 
@@ -101,8 +100,6 @@ A reconciliation entry is a visible state of the claims, held by every node at t
 The most recent incumbent is evicted first because it is the claim the log accepted last, and so the one that most nearly lost the race already.
 
 \textbf{Who learns of an entry.} The challenger is told it is reconciling, with the entry's token, and its client keeps a short list of its own entries. No node lists entries to other clients, so an owner can resolve only the entries it learns of. Each node reports the number of open entries over the whole cloud once a second. The load programs never resolve an entry as its owner, so in their runs an entry is settled only by a release. A challenger whose entry a release granted is not told so; it holds the units under the token it already has, and its own list still shows the entry. On the demonstration page, the page that staged a conflict holds both sides and resolves it as the owner (Section~\ref{sec:page}). Section~\ref{sec:limits} lists what this leaves open: an entry that nobody resolves stays open after its offer has ended, and the owner can still resolve it then.
-% CHECK: the claims.rs header and D378 say an unresolved entry is dropped once its offer expires;
-% resolve and reconciling_on never check the end time, so it stays (as sec:limits says).
 
 \begin{figure}[!htb]
 \centering
@@ -175,5 +172,3 @@ Offline claims & the client logs each claim queued, and each resend's counts and
 \end{table}
 
 The time an entry spends in reconciliation compares two machines' clocks, the challenger's and the resolving node's, so it is given beside the measured clock skew and no target is judged from it. The per-second digest covers the offers and the granted claims, and nodes that report it at the same applied index must agree; a difference would be a replication bug.
-% CHECK: Claims::content_digest hashes offers and active claims only, not reconciliation entries;
-% the full state digest (state.rs chain) covers every command and outcome, entries included.

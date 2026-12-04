@@ -18,13 +18,16 @@
 //! - **Reconciliation (D378).** Only the offer's own owner may resolve an entry, naming either the
 //!   challenger (the incumbents it conflicts with are evicted, most recently accepted first, to
 //!   make room) or the incumbents (the challenger's claim is finally refused). An entry nobody
-//!   resolves is dropped once the offer itself expires, the same lazy-expiry style as the
-//!   presence directory's grace period: nothing watches for it, a later read just stops finding it.
+//!   resolves stays open after the offer ends: `resolve` does not read the end time, so the owner
+//!   can still resolve it then (D454).
 //! - **Settled without the owner when it can be (D382).** A release that frees units grants the
 //!   waiting entries on that offer that now fit, oldest in log order first, stopping at the first
-//!   that still does not fit. Only what cannot be settled that way waits for the owner.
-//! - **Expiry (D379).** A claim lives until its offer's own `available_until_ms` or an explicit
-//!   release: one expiry, not a second lease duration to keep in sync with the offer.
+//!   that still does not fit. Only what cannot be settled that way waits for the owner. An ended
+//!   offer grants nothing: the release still frees its units, but no entry is granted.
+//! - **Expiry (D379).** A claim's lease is its offer's own `available_until_ms`: one end time, not
+//!   a second lease duration to keep in sync with the offer. Once the log clock reaches it, a new
+//!   claim on the offer is answered `Unknown`. Nothing is removed: the offer, its claims and its
+//!   open entries stay in the state (D454).
 //!
 //! Owner: J (resource offers, leases and claims).
 

@@ -2254,7 +2254,8 @@ none of it, and still answers before anything is published.
 **Where the zone's programs come from.** `discover` for the zone, collapsed to one address per program, cached and asked for
 again at most every 10 s; a failed answer keeps the old list (D357, D358). Part G's directory answers a zone query with one
 record per program before any program's second (D288), so 16 records reach up to 16 programs. A program with no joined user
-is in no list, so until loadgen joins its users (Part L) a load run's publishes go to nobody, logged with `targets` 0 (D367).
+is in no list, and its publishes go to nobody, logged with `targets` 0 (D367). Loadgen's lifecycle joins its users (D436, D445), so
+in the Phase 2 cells every program is in its zones' lists.
 `tests/gossip.rs` runs the path on three real nodes and, for the edge cases, on a stub node (D369).
 
 **Components in one program.**
@@ -2310,8 +2311,9 @@ sequenceDiagram
 
 **Built and planned.** Built: the core, the agent, the `[gossip]` keys, the four events, held copies through Part K's
 store-and-forward (D415), zone lists from Part G's directory (D288), and `tests/gossip.rs` on three real nodes and on a stub
-node (D369). Planned: the sender of each copy if the lab shows the extra duplicates matter, the one `TODO(I)` left (D354); the
-planner's Phase 2 inputs (D352, `part-i-planner-phase2`). Wiring gossip into loadgen and the zone panel is Part L's.
+node (D369), and the planner's Phase 2 inputs (D352, D491–D499; "The planner's Phase 2 inputs" below). Planned: the sender
+of each copy if the lab shows the extra duplicates matter, the one `TODO(I)` left (D354). Loadgen's users publish and follow
+their zones (D436), and the page's zone panel follows a zone of its own (D439).
 
 ### 13.6 The Phase 2 user lifecycle in loadgen (built, Part L, D430–D445)
 
@@ -2464,7 +2466,7 @@ sequenceDiagram
     N1-->>Pr: Offered(log_index)
     Inc->>N1: claim_resource(resource, 1 unit), online
     N1-->>Inc: Claimed(token, log_index)
-    Note over Ch: offline since before the claim; queued client-side, not Aabed's outbox (D377)
+    Note over Ch: offline since before the claim; queued in the claims outbox on disk (D377, D414)
     Ch->>N1: claim_resource(resource, 1 unit, speculative=true), on reconnect
     Note over N1: over capacity; speculative, so a reconciliation entry opens instead of a refusal (D376)
     N1-->>Ch: Reconciling(token, log_index)
@@ -2484,11 +2486,15 @@ stateDiagram-v2
     Reconciling --> Claimed: "ResolveReconciliation: Challenger (evicts enough incumbents)"
     Reconciling --> Claimed: "ResolveReconciliation: Incumbents (closes the entry)"
     Reconciling --> Claimed: "ReleaseClaim frees enough units: granted in log order, no owner (D382)"
-    Reconciling --> Reconciling: "the offer has not expired yet; nothing freed, nobody resolved"
-    Offered --> [*]: "the offer's available_until_ms passes the log clock (lazy, D379)"
-    Claimed --> [*]: "the offer's available_until_ms passes the log clock"
-    Reconciling --> [*]: "the offer's available_until_ms passes the log clock"
+    Reconciling --> Reconciling: "nothing freed that fits, nobody resolved"
+    Offered --> Ended: "available_until_ms at or before the log clock (lazy, D379)"
+    Claimed --> Ended: "the same"
+    Reconciling --> Ended: "the same"
+    Ended --> Ended: "ClaimResource answered Unknown, ReleaseClaim frees units but grants no entry (D382), the owner may still resolve"
 ```
+
+An ended offer is never removed: no command and no tick takes out the offer, its claims or its open entries, so they stay
+in the state and in `claims_state`'s counts. An entry nobody resolved stays open, and the owner can still resolve it (D454).
 
 | Spec case | What claims does | Test |
 |-----------|-------------------|------|
@@ -2505,9 +2511,12 @@ Demo scenario 8 drives exactly the online-refusal and speculative-reconciliation
 
 **Left out on purpose.** The P2P `ResourceOffer` gossip announcement (Part I, D373) is not wired to this state: the planner
 reads offers from this committed state instead, as rows of the responder table whose units it shares with claims (section
-13.6, D494). The offline claims queue is
-in-memory only, unlike Aabed's incident outbox (D377): a crash mid-outage drops a queued claim. No `ctl` subcommand reads
-claims state yet.
+13.6, D494). No `ctl` subcommand reads claims state yet.
+
+**The offline claims queue** is a second outbox of the reports' kind (D414, amending D377): `Outbox<QueuedClaim>` in
+`<metrics.dir>/claims-client-<id>.jsonl`, written before `claim_resource_or_queue` answers `Queued`, so it survives a restart.
+`go_online` resends the claims as speculative after the reports, one at a time in the order they were made, and a claim
+leaves only once it has an answer.
 
 ### 13.6 The planner's Phase 2 inputs (built, Part I, D491–D499)
 
@@ -2569,7 +2578,8 @@ stateDiagram-v2
 Measured (D497): `phase2_assigned { request, responder, kind, source }` from the executor, and `phase2_rows` once a second.
 **Limitations:** a volunteer's position is its zone's centre, up to 500 m off (D492); at most 16 units of one offer are planned
 at once (D494). **Open (D500):** the volunteer is not told it was sent; gossip, the frontend and `ctl` show a Phase 2 row as
-its bare ID; loadgen makes no volunteers or offers, so no experiment exercises this yet.
+its bare ID. Loadgen's lifecycle registers its responders as volunteers and has its providers offer (D431, D436, D441), so
+the Phase 2 cells, which turn it on, plan with both (D454).
 
 ## 14. What remains
 

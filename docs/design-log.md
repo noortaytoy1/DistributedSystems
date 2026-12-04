@@ -325,10 +325,10 @@ table below in sync.
 | D263 | A client's stub holds every call a full client can have open | C, F | Implemented, amends D173 |
 | D264 | A client spends at most a fifth of its sends on retries | F | Implemented, amends D126 |
 | D265 | How the final runs were chosen, and what passes | all | Implemented, amends D260 |
-| D266 | The Phase 1 report in LaTeX under `docs/report/`, for Overleaf, with diagrams in TikZ | all | Implemented |
+| D266 | The Phase 1 report in LaTeX under `docs/report/`, for Overleaf, with diagrams in TikZ | all | Implemented, amended by D526 |
 | D267 | Phase 2 parts G to L, their owners, review pairs and design-log ID blocks | all | Decided |
 | D280 | Part G's first PR is the directory's log contract: four presence commands and their outcome | G, with A and H | Implemented |
-| D281 | The lease clock is the directory's log clock: the highest time a proposing node stamped | G | Implemented |
+| D281 | The lease clock is the directory's log clock: the highest time a proposing node stamped | G | Implemented, amended by D454 |
 | D282 | Four presence commands; a zone move is a registration, not a fifth command | G, with H | Implemented |
 | D283 | Presence outcomes carry their log index, which the node passes to the client | G, with A | Implemented |
 | D284 | A 10 s lease with 5 s of grace, a tick every second, and the lease carried in each command | G, with H | Implemented |
@@ -351,7 +351,7 @@ table below in sync.
 | D375 | Fencing tokens are the log index a claim was accepted at; a release or resolve naming the wrong one is a no-op | J | Implemented |
 | D376 | First in log order wins; an online over-capacity claim is refused at once, a speculative one opens a reconciliation entry | J | Implemented |
 | D377 | A claim first made offline is queued client-side in a new Part J queue, not Aabed's incident outbox, and resent speculative on reconnect | J, with K | Implemented, amended by D414 |
-| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented, amended by D382 |
+| D378 | A reconciliation entry is resolved only by the offer's own owner, naming the challenger or the incumbents; otherwise it is dropped once the offer expires | J | Implemented, amended by D382 and D454 |
 | D379 | A claim's lease is its offer's own `available_until_ms`; no second lease-duration config key | J | Implemented |
 | D380 | Five claims events: `resource_offered`, `claim_write`, `claim_conflict`, `reconciliation_resolved`, `claims_state` | J, with L | Implemented |
 | D381 | Part J is built as one vertical slice on one branch and PR, not the plan's three-PR sequence | J | Implemented |
@@ -384,7 +384,7 @@ table below in sync.
 | D497 | Events `phase2_assigned` and `phase2_rows` | I | Implemented |
 | D498 | Tests: unit tests, a Phase 1 guard, and one real-node test | I | Implemented |
 | D499 | The campus's zone count is given to the state from the config | I, with A | Implemented |
-| D500 | What PR 3 leaves for the people around a Phase 2 assignment: notice, display, load | I, with H, F and L | Open |
+| D500 | What PR 3 leaves for the people around a Phase 2 assignment: notice, display, load | I, with H, F and L | Open; gap 3 settled (D454) |
 | D310 | Part H's first PR is the contract: the peer envelope and the client's presence calls | H, with G | Implemented (contract) |
 | D311 | The client's peer endpoint opens its socket in `node/transport.rs`: a named exception to the sockets rule | H, with C | Decided, built in `part-h-p2p` |
 | D312 | Peers talk UDP with tarpc, like clients and the cloud | H | Decided, built in `part-h-p2p` |
@@ -475,6 +475,23 @@ table below in sync.
 | D451 | `docs/demo.md` covers scenarios 6 and 9, the regression and the end-to-end session, pointed at the page | L | Implemented |
 | D452 | A tenth Phase 2 cell silences one node mid-run, and the final series keeps its logs gzipped | L | Implemented |
 | D453 | The page becomes Phase 2's demonstration page: its own colours, a scenario guide, a silence button; Phase 1's look at `/phase1` | L | Implemented |
+| D454 | Where the Phase 2 report found the docs and the code apart, the docs follow the code | L, with G, I, J and K | Decided |
+| D455 | Scenario 9's stress test: four sweeps raise the users per PC until Phase 2 falls, from the cells' settings to Phase 1's stress settings, counted in operations | L | Implemented, run on main `3fa4013` |
+| D456 | Four more Phase 2 cells for the spec's measurements the series left without Phase 2 on: a server failure at two more loads, load imbalance, the periodic elected faults | L | Implemented, run on main `3fa4013` |
+| D457 | Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC | L | Run, 90 runs on all six PCs, 2026-12-02 to 03 |
+| D458 | The report reads the runs across experiments: a catalogue of every experiment and ten cross-experiment figures | L | Implemented |
+| D459 | The report gains a chapter on what Phase 2 changed in the Phase 1 parts, how and why, read from every Phase 1 file; four findings recorded | L | Implemented (report); findings open for their owners |
+| D520 | Part L takes D520–D549; the report is checked against the spec by independent reads, each finding checked in the code and the logs before it changes | L | Decided |
+| D521 | Each PC's network is measured on the wire, from its interfaces once a second, in four runs again | L | Decided, run 2026-12-03 |
+| D522 | A server failure at stress load: Phase 1's settings at 6,000 users per PC, node 1 silenced for 20 s, 3 runs | L | Decided, run 2026-12-03 |
+| D523 | The end-to-end session and repeated use cases run on the six PCs, the page driven through its own API | L | Decided, run 2026-12-03 |
+| D524 | The report says no delegated decision was changed after the team's review | L | Decided |
+| D525 | The Phase 2 report is checked against the instructor's rubric, criteria A to G, and every gap found is closed from the lab data | L | Decided |
+| D526 | The Phase 2 report names design-log IDs in its decision tables, and log event names in its table of measures | L, amends D266 | Decided |
+| D527 | The election's score compared under imbalance on the Phase 2 build: expected wait, queue only and CPU only, 5 runs each, interleaved | L | Decided, run 2026-12-03 |
+| D528 | Races in the election counted from the nodes' logs: bids seen, split rounds, reports planned twice, takeovers | L | Decided |
+| D529 | Each fault followed: elected or scripted, the requests it interrupted and who answered them, readiness and replay | L | Decided |
+| D530 | The stress comparison with Phase 1 uses Phase 1's own kind of rule; the peak is reported apart | L, amends D455 and D456's report text | Decided |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -8368,7 +8385,7 @@ them on the six PCs.
 
 ### D266 · The Phase 1 report in LaTeX under `docs/report/`, for Overleaf, with diagrams in TikZ
 
-- **Date:** 2026-11-05 · **Part:** all · **Status:** Implemented · **Decided by:** Omar Leithy (format, Overleaf, the place, the team section drafted from git, Phase 2 as one paragraph); the layout and the choice of diagrams by the agent on his request for many diagrams.
+- **Date:** 2026-11-05 · **Part:** all · **Status:** Implemented; amended by D526 (design-log IDs in the Phase 2 report's decision tables) · **Decided by:** Omar Leithy (format, Overleaf, the place, the team section drafted from git, Phase 2 as one paragraph); the layout and the choice of diagrams by the agent on his request for many diagrams.
 - **Context.** The spec asks for a report with the architecture, protocols, election rationale, measured evidence, fault handling, tests, method, changed decisions and each member's part, and the professor wants diagrams. `docs/phase1-report.md` holds the results as Markdown tables and is the record; the submitted report needs to read as a report, with figures.
 - **Options considered.** (1) *LaTeX in the repo, built on Overleaf (chosen).* (2) A Markdown report: no sequence diagrams or UML in print without a separate tool. (3) Mermaid diagrams rendered to PNG: a second tool and pictures that cannot be edited on Overleaf. (4) A new top-level `report/` folder: against the rule on new top-level folders.
 - **Decision.** `docs/report/main.tex` with one file per section in `sections/` and the six measured charts copied from `analysis/results/exp8h/` (plus the Raft-era `hand-fault_phases.png`) into `figures/`. Every other figure is TikZ or pgfplots in the source, so it is text, versioned and editable. Numbers are copied from `docs/phase1-report.md`, `analysis/results/RESULTS.md`, `docs/shared-log.md` and the design log, never measured anew. It builds with pdfLaTeX (Overleaf's default) and with XeLaTeX; it was checked with Tectonic 0.17 on WSL.
@@ -8445,7 +8462,7 @@ them on the six PCs.
 
 ### D281 · The lease clock is the directory's log clock: the highest time a proposing node stamped, carried in the commands
 
-- **Date:** 2026-11-24 · **Part:** G · **Status:** Implemented · **Decided by:** Omar Leithy, on the agent's
+- **Date:** 2026-11-24 · **Part:** G · **Status:** Implemented, amended by D454 · **Decided by:** Omar Leithy, on the agent's
   recommendation (see D280)
 - **Context.** A lease must expire the same way on every node, and the state machine may not read a clock (AGENTS.md,
   "Deterministic core"). The plan recommends counting leases in shared-log rounds. In the code that does not work as
@@ -10579,7 +10596,7 @@ them on the six PCs.
 
 ### D378 · A reconciliation entry is resolved only by the offer's own owner
 
-- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented, amended by D382 · **Decided by:** Ahmed Abdeen (grill of
+- **Date:** 2026-11-25 · **Part:** J · **Status:** Implemented, amended by D382 and D454 · **Decided by:** Ahmed Abdeen (grill of
   `part-j-claims`, 2026-11-25), on the agent's recommendation
 - **Context.** The brief recommends: "the resource owner, or expiry of the lease; resolved by a new `Command` that
   names the winner." A reconciliation entry has two sides to settle: who gets the resource, and who gets to decide.
@@ -11236,6 +11253,177 @@ them on the six PCs.
 - **How we check it.** `frontend::tests`: `/phase1` is the page with only its phase changed and every extra hidden there; the silence route refuses bad values; on three real nodes the page silences node 2, its row says so, and it comes back; the page still calls exactly the routes that exist.
 - **Report notes.** Demonstration section: the page and its guide.
 
+### D454 · Where the Phase 2 report found the docs and the code apart, the docs follow the code
+
+- **Date:** 2026-12-01 · **Part:** L, with G, I, J and K · **Status:** Decided · **Decided by:** the agent, on its recommendation, on Noor Emam's instruction to take every recommendation for Part L and review them all after Phase 2 (2026-11-22; applied 2026-12-01)
+- **Context.** Writing the Phase 2 report against the code found places where a doc or an entry here says something the code does not do. The report follows the code, which is what the final series measured.
+- **Options considered.**
+  1. *The docs follow the code (chosen).*
+  2. *The code follows the docs.* Changes behaviour after the final series, for no requirement that asks for it.
+- **Decision.** Option 1. No code changes. What each doc said, and what the code does:
+  1. `protocol.md`'s `PresenceRegister` row gave `Registered` or `Superseded`. `Directory::register` also answers `Unknown`, and puts nothing in, when the command's lease plus grace is already over at the log clock. The row now says so.
+  2. D281 has ticks "proposed by serving nodes once a second", three entries a second. `node/directory.rs::spawn_ticks` proposes from the lowest member of the node's view only, so one a second while the views agree, as `protocol.md` and `architecture.md` 13.4 already said. Amends D281.
+  3. `architecture.md` 13.3 listed the planner's Phase 2 inputs as planned. They are built (D491–D499).
+  4. D500's gap 3 and `architecture.md`'s planner section said loadgen makes no volunteers or offers. The lifecycle registers its responders as volunteers with a capability and has its providers offer (D431, D436, D441), and every Phase 2 cell turns it on. Gap 3 is settled; gaps 1 and 2 stay open.
+  5. `architecture.md` 13.5 and `protocol.md` (claims, client side) kept the offline claims queue in memory (D377). The code follows D414: `Outbox<QueuedClaim>` on disk, resent one at a time, kept until answered. An online claim that gets no answer is queued too.
+  6. `architecture.md` 13.5's state diagram ended offers, claims and entries at expiry. Nothing removes them: `claims.rs` has no expiry pass, a claim on an ended offer is answered `Unknown`, and a release or a resolve does not read the end time. Only D382's grant does: a release on an ended offer grants no entry. The diagram now has an `Ended` state.
+  7. `claims.rs`'s header and D378 said an entry nobody resolves is dropped once its offer expires. `resolve` and `reconciling_on` never read the end time, so the entry stays open, counted in `claims_state`'s `reconciling`, and the owner can still resolve it. Amends D378.
+  8. `offline-policy.md` section 9 listed the page's offline switch as not built. It is built (D438); section 1 now names it.
+  9. `offline-policy.md` section 4 keyed an offer's versions by provider and capability. `offline.rs::subject` keys them by `ResourceId` (D490, and the note on D409).
+- **Why.** The code is what was tested and measured; the report describes it, and the docs should agree with both.
+- **Consequences.** Two things become stated limits rather than doc errors: an entry nobody resolves stays open after its offer ends, and the claims state keeps every offer ever made, since nothing removes an ended offer.
+- **Where.** `docs/protocol.md`, `docs/architecture.md` (13.3, 13.5, the planner's section), `docs/offline-policy.md` (sections 1, 4 and 9), the header comment of `src/claims.rs`, and the statuses of D281, D378 and D500.
+- **How we check it.** Each point read against the code it names. Only docs and one comment changed.
+- **Report notes.** None new: the report already follows the code, and lists the open entry under its limitations.
+
+### D455 · Scenario 9's stress test: four sweeps raise the users per PC until Phase 2 falls, from the cells' settings to Phase 1's stress settings, counted in operations
+
+- **Date:** 2026-12-01 · **Part:** L · **Status:** Implemented, run on main `3fa4013` · **Decided by:** Noor Emam ("do the stress test"), the details on the agent's recommendation, under her standing instruction to take its recommendations for Part L
+- **Context.** Scenario 9 asks for scale and stress. The users cells (D446) measure 100, 1,000 and 5,000 users per client PC: 1,000 holds and 5,000 is far past what the cloud carries (p99 15 s, 380 reports a run gave up), so they say neither where Phase 2 breaks nor why. Phase 1's stress test (T3) raised its load step by step until it broke, and the Phase 2 report should be able to set the two side by side.
+- **Options considered.**
+  1. *Raise the users per client PC on `ph2users-1000`, nothing else changed, step by step (chosen).* The cells' own axis, so a step differs from the users cells by its load only.
+  2. *Shorten the think time instead.* The same rate from fewer users, but each user's mix of lifecycle actions per second changes too.
+  3. *An open-loop fixed rate, as Phase 1's runner.* Phase 2's lifecycle is a closed loop per user; an open loop needs a new load program.
+  For the settings: *the cells' own only*; *Phase 1's stress settings only*; *four sweeps, from the cells' own to all of Phase 1's (chosen)*, added one at a time as each showed what fell: the planner pool, then the drop timer, then Phase 1's own comparison point, no planning work. For the throughput: *reports a second*; *operations a second, every request the cloud answers, with reports beside (chosen, Noor's call)*.
+- **Decision.**
+  - **The rule a step must meet to hold**, from the programs' own summaries (`analysis/phase2_stress_check.py`): all 30 programs report, none of their reports gives up, every program's p99 stays under 1 s, and the answers keep pace with the users: at least 95% of the 1,000-users cell's rate per user, 0.444 reports a second. In a closed loop answers fall behind only when latency grows, so the last condition catches a slowdown spread over every report that the p99 alone could miss.
+  - **The walk** (`scripts/phase2-stress.sh`): steps up until two in a row fall, then two halvings of the gap between the last step that held and the first that fell (to 50 users), then the last that held is held for 5 minutes (`MEASURED=300`). Each step's cell is made from `ph2users-1000` by changing `users_per_pc` and the comment line, and kept in `experiments/` and `experiments/phase2-stress.list`.
+  - **Sweep 1, `ph2stress`:** the cells' own pool (4 planner threads a node, 64 jobs waiting, `plan_work` 1000), 3 runs a step under the full profile.
+  - **Sweep 2, `ph2pool`:** Phase 1's stress pool (`scripts/phase1/base-cell.toml`: 20 threads, 4,096 waiting), and only that: the planning work, the 3,000 responders and the Phase 2 timers stay as in the cells. To fit an afternoon it ran 1 run a step on the way up, then topped the last step that held and the first that fell up to 3 runs; `FIRST_REP=n` lets the runner add runs to a cell without moving its first ones aside.
+  - **Sweep 3, `ph2tuned`:** all of Phase 1's stress settings: its pool, 60,000 responders and its timers (`raft_heartbeat_ms` 100, `bid_window_ms` 60, elections 400 to 550 ms, `takeover_missed_heartbeats` 20, so a silent node is dropped after 1 s, not 150 ms); the planning work stays 1000. 1 run a step, `FINISH=0` (no top-up, no hold), then on to the peak at 11,000 and 13,000 by Phase 1's rule.
+  - **Sweep 4, `ph2light`:** sweep 3 with `plan_work` 0, as Phase 1's runs at 20,000 to 30,000 a second; judged by Phase 1's rule.
+  - **Phase 1's rule** (`STRESS_RULE=peak`, the default for `ph2light`): the step rule without the pace condition, so the load is raised until the answers stop rising or a report gives up or a p99 reaches 1 s. Both verdicts are reported.
+  - **Holds:** 5 minutes at 1,750 (sweep 1), 4,500 and 4,000 (sweep 2), and 7,000 (sweep 3), which client PC 2's slowed Wi-Fi spoiled, so its 21,000 users ran again on client PCs 1 and 3 only (`experiments/hosts-ph2-two`, `ph2tuned-hold10500`).
+  - **Analysis:** `phase2_stream.py` with `P2_DROP` as for the 5,000-users cell (D452), one run at a time on each of the six PCs (a run at 4,500 to 5,000 users per PC needs up to 12 GB). `analysis/phase2_stress_timeline.py` draws a run in 10-second steps (answered, p50 and p99, resends, the nodes' suspicions), from the client lines it needs only. `analyze.plot_stress` draws both sweeps on one users-per-PC axis (`ph2stress_breaking.png`).
+- **Why.** Users per PC keeps every other knob of the cells, so what falls is the system under Phase 2's own workload. The second sweep was added because the first measured the planner pool: with 4 threads a node at 3.9 ms a plan, three nodes plan at most about 3,100 reports a second, and the 5,000-users cell's 3,149 sits on that line. Phase 1's stress used 20 threads, so without the second sweep the report would compare a pool with a system.
+- **Consequences.** The results (2026-12-01, all on `3fa4013`). Throughput is given in **operations**, every request the cloud answers (reports, registrations and zone moves, presence renewals, discoveries, offers, claims, releases; `analyze.operations_metrics`, `cloud_ops_per_s`), as Noor asked: reports alone undersell a Phase 2 cloud, where about three in five of its requests are the directory's and the claims'. Peer-to-peer messages are not counted; none reaches a node.
+  - **Sweep 1 (`ph2stress`, the cells' 4 planner threads) holds 1,750 users per PC**, about 2,300 reports and 5,500 operations a second, in 3 runs and for 5 minutes, **and falls from 1,850**. The planners are the limit: 3 nodes x 4 threads at 3.9 ms a plan is about 3,100 plans a second, and the queue of 64 fills first, while the nodes use about 3 of their 24 cores.
+  - **Sweep 2 (`ph2pool`, Phase 1's 20 threads) holds 4,500 users per PC** for 2 minutes, 5,850 reports and about 14,000 operations a second, **and falls from 5,000**. Both of its 5-minute holds, at 4,500 and 4,000, lost a node to a restart from the log, under the cells' 150 ms drop timer, and answered 93 to 95% of the users' pace with no report given up.
+  - **Sweep 3 (`ph2tuned`, all of Phase 1's stress settings: that pool, 60,000 responders and its timers, a silent node dropped after 1 s) peaks at 9,000 users per PC: 10,619 reports and 26,165 operations a second**, the slowest program's p99 867 ms, none given up. By the strict pace rule it holds 6,000 (about 18,000 operations a second); 6,500 to 9,000 fall short of the users' pace by 5 to 11% only. 11,000 answers fewer reports (p99 1.4 s) and 13,000 lets 4 give up. With the 1 s timer no node was dropped, suspected or restarted in any run.
+  - **Sweep 4 (`ph2light`, the same with no planning work) holds 8,000 users per PC: 10,124 reports and 25,165 operations a second**, and **collapses from 8,500**: the nodes' links to each other break, every node falls back to answering alone, and most reports give up after their last resend, as Phase 1 also saw above 20,000 a second on this network.
+  - **Against Phase 1** (D449's rerun on the same build): Phase 1 held 12,000 reports a second with this planning work and 30,000 with almost none. Phase 2 with the planning work answers about twice that in operations, and without it about five sixths of it.
+  - **Two rules.** Phase 1's stress test raised the load until the answers stopped rising (`STRESS_RULE=peak`); the stricter rule here also asks for 95% of the users' pace, which a closed loop misses as soon as latency grows. Both verdicts are reported for every step.
+  - **The lab's Wi-Fi drops nodes at every load under the 150 ms timer.** Nodes 1 and 3, on Wi-Fi, were dropped and came back about every 10 s at every load, the wired node 2 almost never; every 10-second spell with a p99 near 1.7 s falls at such a drop. At the limit a node that falls further behind starts again from the log while the other two carry the load.
+  - **Client PC 2's path to the nodes slowed from about 18:00.** It reaches all three nodes over the Wi-Fi (`via 10.40.0.1 dev wlp0s20f3`, though it has a cable), with round trips of 150 to 620 ms by evening. The 5-minute hold at 7,000 users per PC with Phase 1's settings answered client PCs 1 and 3 at full rate (about 2,935 reports a second each) with no node suspecting another, while client PC 2 resent 102,006 reports and gave up 3,579. The same 21,000 users then ran on client PCs 1 and 3 only (`experiments/hosts-ph2-two`, `ph2tuned-hold10500`, 10,500 each): **21,294 operations a second for 5 minutes**, 8,919 of them reports, at 95.6% of the users' pace, p99 362 ms, no report given up or unaccounted for, no node dropped, one digest at the end: the strict rule met for 5 minutes, above Phase 1's 20,000.
+  - **Client PCs 1 and 3 kept the kernel's default UDP receive buffer** (`net.core.rmem_max`), so their programs got 416 KB of the 8 MB they ask for and logged a warning; client PC 2 and the nodes got their full buffers. It was so in the final series too, and no figure points to replies lost there, but it should be raised before another series.
+  - **Every report accounted for.** `phase2_requests.py` over the 60 stress and extra runs (D456): 40,387,304 reports, 0 unaccounted; the reports that gave up were all in steps past the edge or on client PC 2's slowed path.
+    Correction, 2026-12-02: 61 runs, not 60. The 5-minute hold on two client PCs (`ph2tuned-hold10500`, 2,932,409
+    reports) is in the 40,387,304 but was left out of the count of runs (D458).
+  - **Digests.** The state's checkpoints never differed (48,872 compared in the 56 runs the analysis could hold). The directory and the claims differed twice each, all in the collapsed no-planning run at 12,000 users per PC, and all within node 2's own history: it had applied log positions 683 and 685 in rounds that nodes 1 and 3, having dropped it, cut differently; it logged "what this node holds is not the log: starting again", rebuilt from the log, and then matched them at the same positions. The rounds protocol's own check found and repaired it; the digests compare node 2's discarded copy with the log's.
+  - **Analysis.** A run above about 5,000 users per PC needs up to 15 GB even with `P2_DROP` (the node lines no stress figure reads and the clients' peer-to-peer lines), so a few runs did not fit a lab PC; `analysis/phase2_ops.py` counts operations from the programs' summaries and the clients' presence lines for every run (within 0.3% of the full analysis on a run both read), and the stress table takes reports, latency and resends from the programs' summaries, as the stress check does.
+- **Where.** `scripts/phase2-stress.sh` (`STRESS=ph2stress|ph2pool|ph2tuned|ph2light`, `STEP_REPS`, `FINISH`, `STRESS_RULE`), `scripts/run-experiments.sh` (`FIRST_REP`), `experiments/ph2stress-*.toml`, `ph2pool-*`, `ph2tuned-*`, `ph2light-*`, `experiments/phase2-stress.list`, `experiments/hosts-ph2-two`, `analysis/phase2_stress_check.py`, `analysis/phase2_stress_timeline.py`, `analysis/phase2_ops.py`, `analysis/analyze.py` (`operations_metrics`, `plot_stress`, `sweep_series` joining sweeps), `analysis/phase2_stream.py` (operations for cached runs too), `tests/experiment_cells.rs`, `analysis/test_analyze.py`, `experiments/README.md`, `docs/demo.md`.
+- **How we check it.** `tests/experiment_cells.rs`: every stress cell is `ph2users-1000` with only its users raised and its sweep's settings, each sweep's pool, responders, timers and planning work checked against the cells' or `scripts/phase1/base-cell.toml`. `analysis/test_analyze.py`: each condition of the step rule on its own, and the peak rule; the timeline's 10-second steps; the operations count, every kind and no peer-to-peer send; the light count from the programs' summaries and the measured presence lines; the figure drawn only with stress runs. The runs themselves: every report accounted for, and the nodes' digests at equal log indexes, as in the final series.
+- **Report notes.** Results, scenario 9: a stress subsection with both sweeps' table, the breaking-point figure and the holds' timeline; the comparison with Phase 1's stress. Methodology: the stress sweeps and their rule. Limits: the 150 ms drop on the Wi-Fi nodes, a node that starts again under load, the client PCs' UDP buffers. Introduction: scenario 9's row.
+
+### D456 · Four more Phase 2 cells for the spec's measurements the series left without Phase 2 on
+
+- **Date:** 2026-12-01 · **Part:** L · **Status:** Implemented, run on main `3fa4013` · **Decided by:** Noor Emam ("read the requirements and do as many experiments as possible so that you cover everything"), the cells on the agent's recommendation
+- **Context.** Read line by line against the spec's measurements (its section "Measurements and Experimental Analysis") and its demonstration scenarios, the ten Phase 2 cells (D446, D452) and the stress sweeps (D455) leave three things measured only by Phase 1's runs, with the lifecycle off: failover and recovery "under different loads" (the spec asks for both; `ph2fault-1000` has one load), the spec's own fault model, where the cloud nodes periodically elect one of themselves to ignore communication for up to 20 s (Phase 2 cells only silence a node on the runner's order), and scenario 2, load imbalance. Everything else in the list has a Phase 2 cell: request latency and throughput (`ph2users`, the stress sweeps), election overhead and load distribution (every cell's bid and share figures), discovery and presence convergence, P2P latency, duplicates and forwarding (`ph2users`), offline reconciliation and conflicts (`ph2offline`, `ph2conflict`), and CPU, memory, network and queues (every cell).
+- **Options considered.**
+  1. *Four cells built from the Phase 2 cells, each changing one thing (chosen):* `ph2fault-100` and `ph2fault-1750` (`ph2fault-1000` at 100 and 1,750 users per PC: the smallest users cell and the stress sweep's top step that held with the cells' pool), `ph2skew-1000` (`ph2users-1000` with node 1's planning work 5 times the others', the runner's `skew_work=5000`, as Phase 1's `e2e6-skew-*`), and `ph2random-1000` (`ph2users-1000` with the fault election on, a node elected every 20 to 30 s and silent for 1 to 20 s, as Phase 1's `ft8-random-faults`).
+  2. *Point to Phase 1's runs for all three.* They have the lifecycle off, so they say nothing of the directory, the claims or the peers under a failure or an imbalance.
+  3. *The fault at the stress sweep's 4,000 users per PC with Phase 1's pool.* A run that size holds about 18 million node lines, so its failover figures, which need the commit and bid lines, do not fit one PC's memory.
+- **Decision.** Option 1, in `experiments/phase2-extra.list`. The fault and skew cells run the full profile, 5 runs each. `ph2random-1000` runs 3 times with 5 minutes measured (`MEASURED=300`), for about 10 elected faults a run.
+- **Why.** Each cell is one change from a cell the report already has, so its figures read against that cell's. The two loads put the failure at 300 and 5,250 users beside the 3,000 of `ph2fault-1000`.
+- **Consequences.** The results (2026-12-01, `3fa4013`), every report accounted for and no state, directory or claims digest differing in any run:
+  - **Failover and recovery at three loads** (one node silenced 20 s, 5 runs each): the others went on without it in about 175 ms at every load, and no report gave up. Recovery, from the node's return to full membership with its digest confirmed, grows with what it has to catch up on: 80 ms at 100 users per PC, 658 ms at 1,000 and about 1,250 ms at 1,750. At 100 and 1,000 the p99 held through the failure; at 1,750, the top of the cells' planners, two of the first three runs saw about 1.7 s while the node was away.
+  - **The elected faults** (3 runs of 5 minutes): 34 faults, each left behind in about 174 ms and a full member again about 330 ms after its return; 32 of the 33 returns in the runs confirmed by digest, the other a second before its run ended. No report gave up; 1,278 reports a second against 1,333 with no faults.
+  - **Load imbalance:** node 1's share fell from 12.4% to 4.7% when its planning took five times the others', nodes 2 and 3 taking 50.7% and 44.6%; no report gave up.
+  - **Election and fairness**, from every cell: one bid round per report, a 20.9 ms window; node 1, on the Wi-Fi, wins 4% at 100 users per PC, 12% at 1,000, and an even third from 5,000 users per PC (Jain 1.00): different peers are elected as the load changes, scenario 1.
+  - Client PC 2's slowed Wi-Fi path (D455) fell on the last two 1,750-users failure runs, the elected faults and the imbalance: its programs answered 8 to 22% fewer reports than the others' and resent more. The cloud's figures above did not change with it; the 1,750-users failure's p99s are given from its first three runs.
+  - The 1,750-users fault cell, the elected faults and the imbalance were analysed with the clients' peer-to-peer lines left out (`P2_DROP`, D452), keeping every node line their failover, recovery, bid and share figures need; their P2P figures are the users cells'.
+- **Where.** `experiments/ph2fault-100.toml`, `experiments/ph2fault-1750.toml`, `experiments/ph2skew-1000.toml`, `experiments/ph2random-1000.toml`, `experiments/phase2-extra.list`, `tests/experiment_cells.rs`.
+- **How we check it.** `tests/experiment_cells.rs`: each extra cell is its base cell with only its one change.
+- **Report notes.** Results: failover and recovery at three loads with Phase 2 on; the periodic elected faults; load imbalance with Phase 2 on. The introduction's table of scenarios: rows 2 to 4 now also with the lifecycle on.
+
+### D457 · Six parameter sweeps test the Phase 2 settings in the lab: fan-out, hop limit, lease, outage length, peer tries, programs per PC
+
+- **Date:** 2026-12-02 · **Part:** L · **Status:** Run: 18 cells, 90 runs on all six PCs with all three client PCs, 2026-12-02 18:47 to 2026-12-03 04:54 · **Decided by:** Noor Emam ("be extremely comprehensive, illustrating a lot of experiments"), the sweeps on the agent's recommendation
+- **Context.** The Phase 2 settings were chosen before any lab run: the gossip fan-out of 3 and hop limit of 7 with a simulation of the gossip rules (D345, D346), the presence lease of 10 s from the renewal load it implies (D320), the peer link's 3 tries of 500 ms (D339). The ten cells, the stress sweeps and the extra cells (D446, D452, D455, D456) measure the system at those settings only, so the report cannot yet show from lab runs why each setting is the one chosen. The spec asks that the report "connect measurements to specific design decisions", and throughput "as the number of concurrent clients/processes increases".
+- **Options considered.**
+  1. *Six sweeps, each one setting changed from a cell the report already has, 1,000 users per client PC, full profile (chosen):* gossip fan-out 1, 2, 3, 5 (`ph2fanout-*`); hop limit 1, 3, 12 (`ph2hops-*`); presence lease 5, 20, 40 s (`ph2lease-*`); the same users in 5, 20, 40 programs a client PC (`ph2procs-*`), all from `ph2users-1000`; outages of 5, 20, 45 s at a 30% chance a minute (`ph2outage-*`) and 1 or 5 tries per peer message (`ph2tries-*`), from `ph2offline-30`. Each sweep's baseline, the cell with the series' value, runs in the same session on the same PCs: `ph2fanout-3` for the four sweeps from `ph2users-1000`, `ph2outage-20000` for the two from `ph2offline-30`.
+  2. *The quick profile, 3 runs a cell.* Half the time, but intervals about twice as wide, and the report's tables are the full profile's.
+  3. *Fewer settings, as two points a sweep.* Cannot show where a curve bends, which is what a chosen value is judged by.
+- **Decision.** Option 1, in `experiments/phase2-sweeps.list`, 18 cells and 90 runs, run on all six PCs as the series were. Each cell's first line and comment name its base and its one change.
+- **Why.** One change a cell makes each curve read against the chosen value. Rerunning the baseline in the same session keeps every point of a sweep under the same network and the same build.
+- **Consequences.** About 7 hours of lab time. The raw logs need about 90 GB on client PC 1, which has 68 GB free plus the 18 GB the runner's own scratch folder frees at its first run, so the runs go one cell at a time and stop if less than 30 GB is left. On 2026-12-02 client PC 2 (`cse-p07-2167-24`) had gone off the network between 20:49 on 1 December and 17:28 on 2 December: neither of its addresses answered any lab PC. The agent started the sweeps on client PCs 1 and 3 without asking first, and stopped them at Noor's objection after two runs of `ph2fanout-1`; those two runs are in `runs/old/two-client-sweeps/` and are used nowhere. The sweeps run once client PC 2 is back. It was back on 2 December, and the sweeps ran from 18:47. At 20:36, copying the
+  20th run (`ph2fanout-5` run 5), client PC 1's disk filled: the runner copies the raw `.jsonl`, 6 to 7 GB a run, and the
+  estimate of 90 GB in all was about 600 GB. The copy from client PCs 2 and 3 failed for that run, so their logs were
+  fetched again from those PCs, where the runner had left them, and checked. Noor approved compressing the logs in place
+  ("please finish the experiments, whatever go"): every `.jsonl` of the sweeps was gzipped (the analysis reads `.jsonl.gz`,
+  D452), 113 GB came free, and the 14 cells left ran from 22:17 one run at a time, each run gzipped as soon as it was copied,
+  about 0.55 GB a run. `experiments/README.md` gives that loop.
+- **Results.** All 90 runs: 17,369,170 reports sent, 17,369,140 answered, none gave up; 81,140 state checkpoints, 49,067
+  directory and 310 claims copies compared, no mismatch. (Corrected 2026-12-03: the 49,067 counted every position any node
+  logged; the directory positions two or more nodes logged were 310, as for the claims, with no mismatch.) The 30 not answered are in `ph2outage-45000` runs 2, 3 and 4: each was
+  sent once, and then its program went offline, or was still resending its outbox, when the run ended; all 30 are in that
+  program's outbox file at the end, which the load program leaves on disk for its next start. Figures and tables in
+  `docs/phase2-results.md` and the report's sweeps section.
+  - *The lab.* Client PC 2's peer address is on the lab Wi-Fi (10.40.1.240), and its links were slow all through: p99 180 to
+    680 ms to and from it, 43 ms between client PCs 1 and 3, about 58 ms in the final series. Its programs resent 343 reports
+    a run against 18 and 19. The sweeps' baseline therefore reached 34.7% of a zone against the series' 47.7%; each sweep is
+    read against its own baseline.
+  - *Fan-out (D345).* 2 reaches the most: 47.2% of the zone against 34.7% at 3, with 1.08 duplicates per new copy against 1.45
+    and a median age of 283 ms against 1,889 ms. Past 2 the sends per update stop growing (29, 33, 29 at 2, 3, 5) as copies
+    wait behind each program's 256 in flight (D362), and at 5 the update reaches 16.3% after 3.4 s. D345's simulation had no
+    16-program peer list, no in-flight limit and no slow link. The setting was not changed: the series ran at 3. A finding for
+    Part I.
+  - *A zone's peer list (D321, D288, D357).* `discover` gives at most 16 records, one per program first, in client-ID order,
+    so every program lists the same 16 lowest-numbered programs of a zone. At 10 programs a PC that is client PC 1's ten and
+    six of client PC 2's; client PC 3's programs get almost no zone copies (in one baseline run PC 1 sent 3.3 million copies to
+    PC 2 and 31,521 to PC 3). Coverage follows 16 / (3 x programs - 1): 26.6% at 20 programs a PC (bound 27.1%), 13.2% at 40
+    (13.4%), and at 5 (15 programs in all) 80.5%, with the peer traffic spread evenly. D357 foresaw "seen 16 at a time"; the
+    order makes it the same 16 everywhere. A finding for Parts G and I.
+  - *Hop limit (D346).* 3, 7 and 12 reach the same share (38.9 ± 4.6, 34.7, 33.7%); copies stop at about 2 hops. As D345
+    found, 7 costs nothing over 3.
+  - *Lease (D320).* Renewals follow 3 x 3,000 / lease: 1,899, 990, 441 and 202 a second at 5, 10, 20 and 40 s; operations
+    4,045 to 2,379 a second; no latency, CPU or network cost. 10 s stands.
+  - *Programs (D181).* No cost in report latency or client CPU from 5 to 40 programs a PC; the gossip is bounded by the list.
+  - *Outage length.* Reconciliation 3.7, 14.4 and 29.1 s at the median for 5, 20 and 45 s; held updates flat at the retention
+    limit. Offline claims meet the offers' 60 s life (D441): 28%, 51% and 100% of them come back `Unknown`, so 109, 419 and 0
+    a run go to reconciliation.
+  - *Tries (D339).* Failed peer messages a run: 402k with 1 try, 185k with 3, 142k with 5 (the last step within the spread).
+    3 stands.
+- **Where.** `experiments/ph2fanout-*.toml`, `ph2hops-*`, `ph2lease-*`, `ph2procs-*`, `ph2outage-*`, `ph2tries-*`, `experiments/phase2-sweeps.list`, `tests/experiment_cells.rs`; `analysis/phase2_sweeps.py` (figures, table rows and the 16-program bound), `analysis/test_analyze.py`.
+- **How we check it.** `tests/experiment_cells.rs`: every sweep cell is its base cell with only its one setting changed (it fails if a second setting differs), and the baselines are in the list.
+- **Report notes.** Results section "The Phase 2 settings tried in the lab": one figure and table per sweep, read against the
+  setting the design chose, a table of verdicts, and three new limits (the 16-program list, the fan-out, client PC 2's link).
+
+### D458 · The report reads the runs across experiments: a catalogue of every experiment and ten cross-experiment figures
+
+- **Date:** 2026-12-02 · **Part:** L · **Status:** Implemented · **Decided by:** Noor Emam ("be extremely comprehensive, illustrating a lot of experiments"), the figures on the agent's recommendation
+- **Context.** The results section gave each scenario its table and drew three figures. Its 126 runs hold far more: every operation's latency, the operations by kind, the gossip's hops, the messages per report, the load shares, the failover by phase, the fates of held updates and claims, the directory's growth and the PCs' resources, in every cell.
+- **Options considered.**
+  1. *A catalogue table of every experiment and ten figures across experiments, drawn from the analysis's summary (chosen).* Each figure compares cells of different experiments on one measure family, with a paragraph that ties it to the design choice it tests.
+  2. *More per-scenario tables.* They already exist; they do not show one measure across loads and faults.
+  3. *Distributions (CDFs) from the raw events.* Reading every event of 68 runs again takes hours of the six PCs; the summary already holds p50, p95 and p99.
+- **Decision.** Option 1: `analysis/phase2_figures.py` draws `ph2_operations_mix`, `ph2_latency_by_operation`, `ph2_gossip`, `ph2_messages`, `ph2_load_share`, `ph2_failover`, `ph2_offline`, `ph2_claims`, `ph2_presence` and `ph2_resources` from `analysis/out/phase2/summary.csv`, into `docs/report/phase2/figures/`. The report's new subsection "Across the experiments" holds the catalogue (`tab:catalogue`) and the figures.
+- **Why.** Each figure answers a question the spec asks of the design across conditions: whether Phase 2's writes queue behind planning (they do not: under 170 ms p99 at 5,000 users per client PC while reports wait 14.9 s), whether detection depends on load (it does not: 174 to 179 ms), what the election costs as load grows (9.2 messages a report at 100 users per client PC, 1.5 at 5,000), how the retention limit bounds held updates.
+- **Consequences.** Bars are means over runs with their 95% interval cut at 0; a cell whose figure the analysis left out (the peer-to-peer lines of the three runs too big to hold, the 5,000-users cell's bid and commit lines) shows no bar, not a 0. Rounds a second divide by each cell's measured time from its run record (300 s for the elected faults). Counting runs for the catalogue found the stress and extra runs are 61, not 60 (D455's correction); the report's totals and the introduction say 61 and 111.
+- **Where.** `analysis/phase2_figures.py`, `analysis/test_analyze.py`, `docs/report/phase2/sections/09-results.tex` (`sec:across`), `docs/report/phase2/figures/ph2_*.png`.
+- **How we check it.** `analysis/test_analyze.py`: the figures draw from a small summary, a left-out P2P figure reads as missing rather than 0, and the measured time comes from the run record.
+- **Report notes.** "Across the experiments", after scenarios 1 to 4.
+
+### D459 · The report gains a chapter on what Phase 2 changed in the Phase 1 parts, how and why
+
+- **Date:** 2026-12-02 · **Part:** L · **Status:** Implemented (report); the four findings are open for their parts' owners · **Decided by:** Noor Emam ("if there's any changes to phase 1 architecture or something, put it in a separate chapter illustrating how and why"), the chapter's content and form on the agent's recommendation
+- **Context.** The Phase 2 report says the Phase 1 cloud "stays as it was" and describes the new parts, and its changed-decisions table (`10-decisions.tex`) lists what changed against the Phase 2 plan. Nothing said, part by part, what Phase 2 did inside the parts Phase 1 built. The spec asks that the report explain decisions changed during development, with reasons.
+- **Options considered.**
+  1. *A chapter of its own after the architecture section, built from a read of every Phase 1 source file at the Phase 1 build against the final build, and from the design log (chosen).* One subsection per area, each change with what Phase 1 had, what it has now, how and why, plus a figure that marks every part unchanged, extended or new.
+  2. *More rows in the changed-decisions table.* That table compares against the Phase 2 plan; most of these changes were never in it, and a row cannot carry the how.
+  3. *A paragraph in the architecture section.* Too short to say how and why for some forty changes.
+- **Decision.** Option 1: `docs/report/phase2/sections/02a-phase1-changes.tex` (`sec:p1changes`), input after `02-architecture`, with `tab:p1changes` and `fig:p1changes` (`analysis/phase1_changes_figure.py` draws `figures/ph2_phase1_changes.png`). The baseline is commit `ef89b56` (2026-11-05 19:19), which the Phase 1 report describes: the work of 4 and 5 November (D234-D265: rotating rounds, the group limit, choosing again at apply, grouped and compressed messages, recovery from two or three kills) is Phase 1's and is not listed as a Phase 2 change. No `src/` commit lands between `ef89b56` and `8855249` (2026-11-21). The requirements table gains a row, and the architecture section a sentence pointing at the chapter.
+- **Why.** Read from the code, the chapter can say exactly what stayed: 19 of the 40 Phase 1 source files are byte-identical (bidding, bids, takeover, heartbeat, group, faults, rejoin, release, step-aside, workers, cpu, usage, squeeze, testing, raft network, proposals and WAL, the node and roundlog binaries); the other 21 gained 12,266 lines with the nine new files and lost 110; `Cargo.toml` and `Cargo.lock` have no diff; no Phase 1 config key, default, message or event was removed. No Phase 1 design-log entry was amended or superseded in Phase 2, so the changes had to be found from the Phase 2 entries and the code.
+- **Findings, recorded here because no entry had them.**
+  1. *The bid does not count presence and claims writes.* `node/directory.rs` and `node/claims.rs` commit through `CloudGroup::send_ordered` and never enter the worker pool or a bid round; `bidding.rs`, `node/bids.rs` and `node/workers.rs` are unchanged. The bid and the pool's refusal at the door see planning only; the hash of D287 and D376 spreads the writes evenly instead. No entry stated this.
+  2. *The Phase 2 cells run the code's default timers.* `experiments/ph2*.toml` set no `[timers]` (only `ph2tuned-*` and `ph2light-*` do), so the cells detect a silent peer after 3 missed heartbeats (about 150 ms) and close a bid round after 20 ms: the two values the Phase 1 report's lab runs replaced with 1 s and 60 ms. D446 took the generic cell body, and no entry decided the timers for Phase 2. This is why detection is about 175 ms against Phase 1's 1.04 s, the bid window 21 ms against 61 ms, and why nodes 1 and 3 were dropped about every 10 s (D455).
+  3. *Under rotating rounds the state's zone count is the default.* D499 says the consensus start sets it; only `RaftNode::start` (`src/raft/mod.rs`) calls `StateReader::set_campus_zones`, and `RoundsNode::start` (`src/rounds.rs`) builds `StateReader::default()`. Every lab config uses 6 zones, the default, so no run is affected; a campus with another zone count would place volunteers wrongly under the rounds. For Parts A and I.
+  4. *A silenced node parks claims calls rather than dropping them.* `serve_datagrams`'s filter drops `Submit` and the four presence calls; the four claims calls reach tarpc, and `ClientServer::claims` waits on `pending()`. The client sees no answer either way, as D375 intends; only the node's bookkeeping differs. For Parts C and J.
+- **Consequences.** The report says where the Phase 1 consistency rule "no clock decides anything replicated" no longer holds (the log clock, D281), and that the two phases' detection and latency figures come from different timer settings. Findings 3 and 4 are left in the code: each is outside Part L, and neither changes a measured result.
+- **Where.** `docs/report/phase2/sections/02a-phase1-changes.tex`, `docs/report/phase2/main.tex`, `01-introduction.tex` (`tab:reqmap`), `02-architecture.tex` (one sentence), `analysis/phase1_changes_figure.py`, `analysis/test_analyze.py`, `docs/report/phase2/figures/ph2_phase1_changes.png`.
+- **How we check it.** Each claim about the code was read from `git diff ef89b56 HEAD -- <file>` and the code at HEAD; `analysis/test_analyze.py` checks every part in the figure has one of the three statuses and that it draws.
+- **Report notes.** Section "Changes to the Phase 1 architecture: how and why", after the architecture section.
+
 ### D491 · Phase 2 resources are rows of the responder table, from ID 2^31 up
 
 - **Date:** 2026-11-25 · **Part:** I, with E and A · **Status:** Implemented (carries out D352) · **Decided by:** Yahia
@@ -11486,7 +11674,7 @@ them on the six PCs.
 
 ### D500 · What PR 3 leaves for the people around a Phase 2 assignment
 
-- **Date:** 2026-11-25 · **Part:** I, with H, F and L · **Status:** Open · **Decided by:** nobody yet; logged as Open by Yahia
+- **Date:** 2026-11-25 · **Part:** I, with H, F and L · **Status:** Open; gap 3 settled (D454) · **Decided by:** nobody yet; logged as Open by Yahia
   Kilany, on the agent's recommendation (review of `part-i-planner-phase2`, 2026-11-25)
 - **Context.** PR 3 (D491–D499) makes the planner send online volunteers and offer units, and the cloud keeps the holds
   right. What happens around it is not built: the planner decides, but nobody outside the cloud learns much. Three gaps,
@@ -11628,3 +11816,313 @@ These add to older entries without changing their text. An entry can have more t
 | D218 | The log half of the rule now reads one write's time, with its own two bars, and not the log wait. "A slow disk alone does not pass for a busy leader" and "the peers' bids keep a cluster overloaded everywhere from moving" did not hold for a log at its limit (D228) |
 | D224 | The gap is per program, so it understates one user's wait. `worst_request_ms` says that (D229) |
 | D227 | It fixed the start of the window, not the end: a node's last counters are older than a client's last send (D229) |
+
+### D520 · Part L takes D520–D549; the report is checked against the spec by independent reads, each finding checked before it changes
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided · **Decided by:** Noor Emam, on the agent's recommendation
+  (her standing instruction to take the recommended option, D430)
+- **Context.** Part L's block D430–D459 is full. By D267's rule a block that runs out takes the next free block after
+  D459; Part H took D460–D489 and Part I D490–D519, so Part L takes D520–D549, named in PR 57. Noor asked that the report
+  meet every Phase 2 requirement and carry as many experiments as possible, with no page limit.
+- **Options considered.**
+  1. One read by the agent that wrote the report. Cheap, but anchored on its own text.
+  2. An independent read by a fresh reader given only the spec and the report, then a second after the fixes, each
+     finding checked against the code and the raw logs before anything changes. Slower, and it found what the first
+     missed.
+- **Decision.** Option 2. Two reads were made on 2026-12-03, and every finding was checked first. A finding that held
+  was fixed, with new measurements where the report lacked them. One that did not hold was left. What the checks found
+  and changed:
+  - Scenario 8's settlement rows did not add up: a claimant holds one entry per offer, so a repeat claim replaces its
+    entry. The rows are now counted over whole runs.
+  - The claim-delay result was explained: the delay lowers claim pressure, and older news shows as claims on ended
+    offers.
+  - Scenario 7's rows were explained: the warm-up edge, and a drop racing a redelivery.
+  - The directory was compared at 310 positions, not 49,067: `directory_states_compared` counts positions one node
+    logged.
+  - Where each stress sweep breaks is now named from the runs' own figures.
+  - The ~40 ms round trip is the datagram transport's 20 ms combining wait each way (D236, D246).
+  - The directory's hard cases are counted in each run's measured window.
+- **Why.** A report graded on its analysis must not have rows that fail to add up or odd results left unexplained, and
+  the author is the worst reader of their own text.
+- **Consequences.** The report gains tables `tab:edges`, `tab:network`, `tab:hardlab`, `tab:p2ppc`, `tab:usecases` and
+  a rebuilt `tab:s8settle`. The figures computed outside `analysis/` come from scratchpad scripts, named in the report's
+  comments; they read the same logs.
+- **Where.** `docs/report/phase2/sections/*.tex`, `docs/phase2-results.md`.
+- **How we check it.** A static check of the report: every reference, citation and figure resolves, and every table row
+  has its columns.
+
+### D521 · Each PC's network is measured on the wire, from its interfaces once a second, in four runs again
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The spec asks for network behaviour where it matters. The nodes log their PC's interface bytes. The
+  programs count their peer sockets' bytes but do not log them, and the client PCs log only CPU and memory, so the
+  peer-to-peer traffic had no bandwidth figure.
+- **Options considered.**
+  1. Log each program's peer byte counters. This needs a change to the load program (Part F and H's files), a new build
+     on six PCs, and every run again.
+  2. Read every PC's `/proc/net/dev` once a second during runs of the existing cells. No code change. It counts what
+     reaches the wire, so copies between programs on one PC are left out.
+- **Decision.** Option 2, in four runs on the build of the series:
+  - copies of `ph2users-1000` and `ph2users-5000`;
+  - the peak, `ph2tuned-9000`;
+  - the collapse, `ph2light-8500`.
+  The runs are in `runs/ph2bw/*/run-1`, with `bw-<pc>.log` beside each run's logs. The cell copies are not kept in
+  `experiments/`, whose cells are the measured ones.
+- **Why.** The question is whether bandwidth limits the system, and the wire is where it would. The answer was clear:
+  the busiest PC moved 4.0 MB/s at the peak, about 3% of its link.
+- **Consequences.** Each run is a single run, so there is no interval. Traffic between programs on one PC is not
+  measured; the report says so in its limits.
+- **Where.** `tab:network` in the results; scratchpad `bw-series.sh` and `bw_read.py`.
+
+### D522 · A server failure at stress load: Phase 1's settings at 6,000 users per PC, node 1 silenced for 20 s, 3 runs
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The spec asks for failover and recovery under different loads. With Phase 2 on they were measured at
+  100, 1,000 and 1,750 users per PC, at most about 5,300 operations a second, far below the 26,000 peak.
+- **Options considered.**
+  1. The failure at the peak, 9,000 users per PC. That is where the strict pace rule already falls, so a failure could
+     not be told apart from the overload.
+  2. At 6,000 users per PC with Phase 1's settings, the last step that holds by the strict rule, 3 runs.
+- **Decision.** Option 2. The cell is a copy of `ph2tuned-6000` with `victim=leader silence_ms=20000`. In rotating
+  rounds, `leader` stands for the first peer, node 1. The runs are in `runs/ph2tfault/6000`.
+- **Why.** It is the heaviest load that holds, so what the failure costs is visible on its own. Three runs give an
+  interval.
+- **Consequences.**
+  - Detection was 1.03 s, Phase 1's timer, and recovery 4.0 s.
+  - Client PCs 1 and 3 gave up no report.
+  - Client PC 2's slower Wi-Fi route that afternoon cost 291 to 542 reports a run. The report gives the p99 of client
+    PCs 1 and 3 for that reason.
+- **Where.** The `tab:faultload` row; scratchpad `tfault_read.py`, with `analyze.fault_metrics`' definitions.
+
+### D523 · The end-to-end session and repeated use cases run on the six PCs, the page driven through its own API
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided, run 2026-12-03 · **Decided by:** Noor Emam, on the agent's
+  recommendation
+- **Context.** The end-to-end session (D451, D453) and the deliberate conflict had been rehearsed on one PC only.
+  Noor drives the lab through the agent alone, so nobody can click the page there.
+- **Options considered.**
+  1. Leave them for the demonstration. The report would then show no lab result for scenario 8's staged conflict.
+  2. Run the session on the six PCs, with the page started by a script and driven through the same routes its buttons
+     call, beside a runner run of a series cell for the load.
+- **Decision.** Option 2:
+  - `ph2session-100`: 10 minutes, every scenario in the demo's order.
+  - `ph2repeat-1000`: about 5.5 minutes at the series' main load. It runs 20 staged conflicts, alternating the winner;
+    10 offline report cycles; and 12 directory asks, with nodes silenced in some. Every PC's programs are sampled for
+    memory and CPU.
+  Neither cell file is kept in `experiments/`. The run's `config.toml` keeps its settings.
+- **Why.** A use case shown once proves it can happen, and one repeated twenty times shows it always does. The page's
+  API is the page's own path, so nothing is staged differently from the demonstration.
+- **Consequences.**
+  - `tab:usecases` gives what each step showed, and `tab:repeat` the repetitions.
+  - The repetitions: 20 of 20 stagings opened an entry, and all 20 resolves committed; 10 of 10 offline reports were
+    answered on return; all 13 directory asks got the same answer from every node that answered.
+  - The process samples gave `tab:procs`, and showed a node's memory growing about 0.9 MB a second at 1,000 users per
+    PC.
+  - A click by a person is still the demonstration's to show.
+- **Where.** `runs/ph2session/100/run-1` and `runs/ph2repeat/1000/run-1`; scratchpad `session.sh` and `repeat.sh`;
+  `docs/demo.md`.
+
+### D524 · The report says no delegated decision was changed after the team's review
+
+- **Date:** 2026-12-03 · **Part:** L, for G, K and L · **Status:** Decided · **Decided by:** Noor Emam
+- **Context.** Parts G, K and L delegated decisions to the agent's recommendations, to be reviewed by the team at the
+  end of the phase (D430). The report left a sentence open on what that review changed.
+- **Decision.** Noor, on 2026-12-03: the team changed nothing. The report says that no decision was changed afterwards,
+  and that every delegated decision stands as recommended, with its options and reasons in this log.
+- **Where.** `docs/report/phase2/sections/12-closing.tex`, "AI and open source".
+
+### D525 · The Phase 2 report is checked against the instructor's rubric, criteria A to G, and every gap found is closed from the lab data
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided · **Decided by:** Noor Emam ("fix all", on the agent's
+  recommendation)
+- **Context.** The instructor showed the grading rubric in class: A, the three-peer cloud and incident processing (3);
+  B, work election and load balancing (4); C, client and cloud parallelization (2); D, fault injection and transparent
+  failover (3); E, state recovery and convergence (3); F, stress and experimental analysis (4); G, design, decisions and
+  contributions (1). Full marks need complete coverage with strong direct evidence and no material unresolved gap. The
+  report had been checked against the spec (D520), not against this rubric.
+- **Options considered.**
+  1. *Four independent read-only audits, two criteria each, every finding checked by the agent in the code and the raw
+     logs before the report changes; gaps closed from existing logs, plus one new lab series where only the lab can
+     answer (chosen).*
+  2. *Report fixes only, pointing at Phase 1 for the election's comparison.* No lab time, but criterion B's "measured
+     adaptive choice" would rest on the Phase 1 build.
+  3. *Leave the report as it is.* The audits predicted about 13 to 16 of 20.
+- **Decision.** Option 1. What the audits found, and what each fix is:
+  - B: the report said the losing nodes "stay quiet", but the logs show split rounds (more than one node believed it
+    won) in 28% of rounds at 1,000 users per PC and about 27% of reports planned twice. Counted and explained (D528);
+    the score compared again on the Phase 2 build (D527).
+  - D: the faults were elected with random lengths, and survivors answered the requests the silent node had in hand,
+    but the report showed neither. A row per fault and the interrupted requests per cell (D529).
+  - E: the replay scope and readiness were stated, not shown. Entries replayed and work done before being current, per
+    fault (D529).
+  - F: the stress comparison called a peak rule "Phase 1's rule"; Phase 1's rule asked for 99% of the offered rate
+    (D530). Client-side timeouts of offers, releases and claims, a table of every measure's raw definition, the clock
+    skew, and intervals missing from tables s7 and s8.
+  - A: one report traced through every log; the planner's priority table and its measured Phase 2 rows; a table of who
+    owns which state; the planner's tests in the test table.
+  - C: a table of every task, pool and bound in a node and a program; refusals counted as load grows.
+  - G: design-log IDs in the decision tables (D526); a paragraph per member; the library table with the team's own
+    transport and ordering; the missing D378 to D382 row.
+- **Why.** The rubric is what the report is graded on, and every gap had its evidence already in the logs.
+- **Consequences.** No code changes. Two analysis scripts join `analysis/` (D528, D529). The one-off readers and lab
+  drivers that D520 to D524 call scratchpad scripts now live in `analysis/phase2_extra/`, with a README naming the table
+  each one makes, so every table can be reproduced. Each member still confirms their own paragraph.
+- **Where.** `docs/report/phase2/sections/*.tex`, `analysis/phase2_races.py`, `analysis/phase2_failover.py`,
+  `docs/phase2-results.md`. Audit scripts and notes are in the agent's scratchpad, not in git.
+- **How we check it.** Every new number is read back from the per-run JSON or the raw logs; the report's static check
+  and the analysis tests pass.
+
+### D526 · The Phase 2 report names design-log IDs in its decision tables, and log event names in its table of measures
+
+- **Date:** 2026-12-03 · **Part:** L, amends D266 · **Status:** Decided · **Decided by:** Noor Emam, on the agent's
+  recommendation ("fix all")
+- **Context.** D266 kept design-log IDs, source files, functions and commits out of the report, on Omar's request, so it
+  reads on its own. The rubric's criterion G asks for traceable rationale and decisions, and criterion F for raw
+  definitions. With no IDs, a reader cannot get from a changed decision in the report to its record.
+- **Options considered.**
+  1. *IDs in one column of the two decision tables and a paragraph naming the design log; the log's event and field
+     names in the table of measures; still no source files, functions or commits (chosen).*
+  2. *IDs everywhere a decision is described.* Most traceable, but every section would read as a list of references.
+  3. *No IDs, as D266.* Leaves G's traceability to the reader's search.
+- **Decision.** Option 1.
+- **Why.** The decision tables are where a reader asks "why did this change", and the IDs answer it in the record. Event
+  names are the raw data, not the code, and they are how a reader checks a definition against a log.
+- **Where.** `sections/10-decisions.tex` (tab:changed, tab:changed2, the closing paragraph), `sections/09-results.tex`
+  (tab:metrics).
+
+### D527 · The election's score compared under imbalance on the Phase 2 build: expected wait, queue only and CPU only, 5 runs each, interleaved
+
+- **Date:** 2026-12-03 · **Part:** L, measuring B's election · **Status:** Decided, run 2026-12-03 evening ·
+  **Decided by:** Noor Emam ("do the optional hour of lab time"), on the agent's recommendation
+- **Context.** The rubric's B asks for a measured adaptive choice. Phase 1 compared the scores under imbalance (E6:
+  queue only gave the slowed node 25.2% of the work, expected wait 4.9%) and leader dispatch against bidding (E1), on
+  the Phase 1 build. The Phase 2 report had only the expected-wait score's shares, and pointed at Phase 1 for the rest.
+- **Options considered.**
+  1. *The imbalance cell (node 1's planning five times the others', 1,000 users per client PC, every Phase 2
+     operation on) with each score the code has: expected wait, the chosen one; queue only, a count of jobs; and CPU
+     only, the node's CPU use. Five runs each, interleaved run by run (expected wait, queue only, CPU only; then run 2),
+     so each score meets the same lab hour; the same seeds per run number (chosen).*
+  2. *Leader dispatch against bidding, as Phase 1's E1.* Not possible on this build: the rotating rounds have no
+     leader (`consensus.status().leader` is always `None`), so leader dispatch would plan nothing.
+  3. *Round robin or random.* Not in the code; adding a policy two days before the deadline is a code change in Part
+     B's file.
+- **Decision.** Option 1. Temporary cells `ph2polwait-1000`, `ph2polqueue-1000` and `ph2polcpu-1000`, each a copy of
+  `ph2skew-1000` with only `score` changed (`expected-wait`, `queue-only`, `cpu-only`), copied into `experiments/` for
+  the series and removed after (the cell count test), driver `analysis/phase2_extra/policy.sh`, runs in
+  `runs/ph2pol*/1000/run-1..5`, full profile, on the six PCs at 3fa4013 (the lab build; the branch differs only in
+  docs). Read with `analysis/phase2_races.py` (shares believed won and committed first, splits) and
+  `analysis/phase2_extra/policy_summary.py` (reports a second, p50, p99, refusals). Latency is read on client PCs 1 and
+  3: client PC 2's route was slow again that evening (its p99 about 2 s in every run, against about 230 ms).
+- **Why.** The three scores differ only in what each node measures of itself, which is what "adaptive" means here, and
+  the imbalance cell is where the difference shows.
+- **Results.** 15 runs, 22:37 to 00:00, all complete: 2,837,454 reports, all answered, none given up or unaccounted;
+  13,256 state checkpoints compared, none differing. Node 1's own measure was about 18 ms a plan against 2.7 ms.
+  Expected wait: node 1 believed it won 4.8 ± 0.2% of the rounds and planned 2.8 ± 0.2% first; split 13.4%, planned
+  twice 12.0%; 123 plans refused a run; 1,289 reports a second; p99 on client PCs 1 and 3 235 ± 8 ms. Queue only:
+  18.4% and 6.9%; split 22.9%, planned twice 22.4%; none refused; 1,286; 249 ± 6 ms. CPU only: 15.7% and 5.6%; split
+  19.9%, planned twice 17.5%; about 5,500 refused a run, almost all on node 1 (6,129 of 6,344 in run 1); 1,275; p99
+  1,688 ± 10 ms. Client PC 2's p99 was about 2.2 s under every score (its route). Phase 1's E6 had queue only at 25.2%
+  and expected wait at 4.9%. The imbalance cell's splits were 13.4% that night against 49.2% on 1 December: the races
+  follow the state of the lab Wi-Fi as much as the load (D528).
+- **Where.** Report sec:races (tab:policy), `docs/phase2-results.md`.
+
+### D528 · Races in the election counted from the nodes' logs: bids seen, split rounds, reports planned twice, takeovers
+
+- **Date:** 2026-12-03 · **Part:** L, measuring B's election · **Status:** Decided · **Decided by:** Noor Emam, on the
+  agent's recommendation ("fix all")
+- **Context.** The rubric's B asks that races, missing bids and winner disagreement be accounted for. D43 accepted
+  split decisions as harmless, since the first commit wins (D27), and planned to measure them (P-2, a window with split
+  decisions under 1%). The Phase 2 report said the losing nodes "stay quiet" and that a report is "never planned
+  twice", and gave only `bid_split_decisions` in the cached figures, unreported.
+- **Options considered.**
+  1. *A streaming script over the nodes' logs, every run: `bid_round_closed` (bids seen, `i_won`, `winner`, window),
+     `commit` results committed or `duplicate`, `takeover_started` by reason, and `propose_failed` by kind (chosen).*
+  2. *Only the cached split count.* No bids seen, no cost, no takeovers.
+  3. *Change the window and rerun.* A code default of Part B, and the deadline is two days off; Phase 1's settings
+     runs already show the 60 ms window.
+- **Decision.** Option 1, `analysis/phase2_races.py`, with tests on synthetic events. Over whole runs, warm-up
+  included, so only each node's own clock is read. The report's wording is corrected: the losers stand by, and a split
+  round plans twice with only the first commit counting.
+- **Results.** With the cells' 20 ms window: all three bids heard in 76% of closings at 100 users per PC, 58% at 1,000,
+  45% at 5,000; split rounds 12.8%, 28.5%, 49.8%; planned twice 12.7%, 27.9%, 18.3% (at 5,000 many second plans were
+  refused by full planners instead). Evening runs (imbalance cell, sweeps, Phase 1's pool) split about half their
+  rounds. With Phase 1's timers (60 ms window, 1 s drop): 92.8% heard every bid and 3.9% split at 5,000 users per PC,
+  9.8% at 9,000; the two timers changed together. No run lost a report or had nodes' states differ. Shares believed
+  won against committed first, at 1,000 users per PC: node 1 15.6/12.3%, node 2 (the wired one) 41.4/49.3%, node 3
+  43.0/38.3%. Node 1 plans more slowly on the same processor model (6.5 against 2.7 ms a plan at 1,000 users per PC,
+  from `bid_sent.service_us`), which is why it bids high and wins little, not the Wi-Fi as the report had said.
+  Proposals that failed their 3 s deadline, a run at 1,000 users per PC: about 3,300 on node 1, 10,700 on node 3, 900
+  on node 2, of which 143 offers, 294 claims and 163 releases, matching the clients' 113 to 131 offer and release
+  timeouts and 244 claims queued a run.
+- **Consequences.** The 20 ms window misses D43's under-1% rule at the lab's loads; it is reported, not changed.
+- **Where.** `analysis/phase2_races.py`, `analysis/phase2_extra/races_table.py`, report sec:races (tab:races,
+  tab:wonshare), the election paragraph, `sections/02a-phase1-changes.tex` and `sections/07-offline.tex` wording.
+
+### D529 · Each fault followed: elected or scripted, the requests it interrupted and who answered them, readiness and replay
+
+- **Date:** 2026-12-03 · **Part:** L · **Status:** Decided · **Decided by:** Noor Emam, on the agent's recommendation
+  ("fix all")
+- **Context.** The rubric's D asks for an actual elected random-duration fault and survivor continuation tied to the
+  interrupted IDs; its E for the replay and copy scope, strict readiness, and agreement under fault and load. The report
+  gave detection, recovery and digests per cell, but showed neither the election behind each fault nor which requests
+  each fault cut off, and stated readiness without lab evidence. Phase 1 counted interrupted requests with the runner's
+  fault time against other machines' clocks.
+- **Options considered.**
+  1. *Per fault, from the logs: the election (round, tickets, victim, length) from `fault_election`; the interrupted
+     requests as those the silenced node had won a bid round for in the 5 s before `silenced`, on its own clock, with no
+     `replied` from any node by then; each followed by its ID to the client's `client_done` (`from`, `executor`,
+     `attempts`) or `client_gave_up`; readiness as the silenced node's `bid_sent`, `replied`, `commit` and
+     `takeover_started` between `restored` and `rejoined`; replay as `rejoined.applied` less `rejoin_started.applied`
+     (chosen).*
+  2. *Phase 1's method, the runner's fault time.* Compares the runner's clock with the nodes'.
+  3. *Requests in flight at the client when the fault began.* Needs the client's clock against the node's, and counts
+     requests the silent node had no part in.
+- **Decision.** Option 1, in `analysis/phase2_failover.py`, with tests on synthetic events. The "no node had replied"
+  check compares the nodes' clocks, which were 1.6 to 7.1 ms apart; nothing subtracts two machines' clocks.
+- **Results.** 52 faults in 21 runs (the scripted cells at 100, 1,000 and 1,750 users per PC, 5 runs each; the elected
+  faults, 3 runs; the stress-load fault, 3 runs). All 34 elected faults: the same three tickets on all three nodes, the
+  highest ticket silenced, lengths 1.6 to 19.8 s, elections 23 to 44 s apart (20 to 30 s after the previous silence
+  ended). Interrupted: 2, 65 and 337 in the scripted cells, 1,329 for the elected faults (31 under load; the last of
+  each run came after the load), 403 at the stress load. None answered by the silent node; about half carried the
+  silent node's own plan from the log, half planned again by a survivor; none gave up but 4 at the stress load, all on
+  client PC 2. Every fault suspected by both other nodes, first suspicion 176 to 187 ms at 150 ms timers and 1,031 ms
+  at 1 s. 51 returns: none did any work before it was current, and every one reached at least the highest index another
+  member had reported; the 52nd fault outlasted its run. Replayed 649 to 8,185 entries; no snapshot in any of the 106
+  cached runs. The scripted cells silence node 1, the node that wins the fewest reports, so they interrupt few.
+- **Where.** `analysis/phase2_failover.py`, `analysis/out/phase2-failover/` (not in git), report tab:interrupted,
+  tab:faultfaults and the replay paragraph in `sections/09-results.tex`.
+
+### D530 · The stress comparison with Phase 1 uses Phase 1's own kind of rule; the peak is reported apart
+
+- **Date:** 2026-12-03 · **Part:** L, amends the report text of D455 and D456 · **Status:** Decided · **Decided by:**
+  Noor Emam, on the agent's recommendation ("fix all")
+- **Context.** D455 judged each stress step by two rules: a strict one, every program's p99 under 1 s, nothing given up,
+  and the answers at least 95% of the users' pace; and a looser one without the pace, which the report called "Phase 1's
+  rule" and said Phase 1 had used. The rubric audit (D525) found Phase 1's report says otherwise: a rate held there only
+  if at least 99% of the offered rate was answered, nobody gave up and the p99 stayed under 3 s, in 5 runs of 5. So the
+  steps from 6,000 users per PC with Phase 1's settings, at 88.5 to 94.8% of the pace, were labelled as holding by a rule
+  Phase 1 never used, and the report's "about twice what Phase 1 held" rested on them.
+- **Options considered.**
+  1. *Call the looser rule the peak rule; set the strict rule beside Phase 1's; lead with what Phase 2 keeps pace with,
+     in operations and reports, and give the peak as the most it answered, not a rate it held (chosen).*
+  2. *Rerun the edges open loop at a set rate, as Phase 1 did.* Closest to Phase 1, but the Phase 2 workload is closed
+     loop by design (D430) and the lab time was spent on D527.
+  3. *Keep the text.* It misstates Phase 1.
+- **Decision.** Option 1. By the strict rule Phase 1's settings hold 5,000 users per client PC: 15,171 operations a
+  second, 6,386 of them reports (95.8% of the pace); about half Phase 1's 12,000 reports and about a quarter more than
+  its operations. With no planning work, 6,000: 18,317 operations, 7,729 reports, about three fifths of Phase 1's
+  30,000. The peak is 26,165 operations at 9,000 users per PC, at 88.5% of the pace. The pace is printed to one decimal
+  near the 95% line, since 94.8% rounds to 95%. The three limits of the comparison are stated: operations include reads,
+  the loop is closed, and the edges are single runs.
+- **Also in this entry.** Client-side outcomes of offers, releases and claims that got no answer within the call's
+  budget (2 to 3% of them at 1,000 and 5,000 users per PC, none at 100), the node-side "under 170 ms" qualified; a table
+  of every measure's raw definition (tab:metrics) with the measured clock skew; the reconciliation delay defined as what
+  the tables show, return to the end of the last flush, reports and claims; intervals for tables s7 and s8; the planner's
+  refusals counted from 1,500 users per PC, where the report had said they began at 1,850.
+- **Why.** The comparison is graded as fair inference. The numbers were all in the programs' summaries; only the rule
+  was misnamed.
+- **Where.** `sections/09-results.tex` (method, tab:stress, the stress paragraphs, tab:edges caption, tab:metrics,
+  tab:s7, tab:s8, the operation latencies), `sections/01-introduction.tex`, `sections/12-closing.tex` (limits,
+  conclusion), `main.tex` (abstract); `analysis/phase2_stress_check.py` gives the pace per run.

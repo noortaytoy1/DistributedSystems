@@ -1,0 +1,228 @@
+% ==============================================================================================
+\section{Changes to the Phase 1 architecture: how and why}
+\label{sec:p1changes}
+% Written by the agent for Noor (D459), from a read of every Phase 1 source file at the Phase 1 build (ef89b56,
+% 2026-11-05 19:19, which the Phase 1 report describes) against the final Phase 2 build (main 3fa4013), and the
+% design-log entries D267 onwards. Third person and stand-alone (D266): IDs and file names only in comments.
+
+Phase~2 was built on top of the Phase~1 cloud, and most of it is new parts. This section is about the other kind of change: what Phase~2 did to the parts that already existed. For each, it says what Phase~1 had, what it has now, how the change was made, and why. The baseline is the build the Phase~1 report describes \cite{phase1}. The work of 4 and 5 November, before that report was written, is Phase~1's, not a Phase~2 change. That work includes the rotating rounds that replaced the elected leader, grouped and compressed messages, a plan chosen again at apply, and recovery when two or three nodes are killed. Section~\ref{sec:changed} lists the decisions that changed during Phase~2 itself. This section covers the changes to Phase~1's parts.
+
+% Baseline: the Phase 1 report's LaTeX (D266, 4151774) came after the last Phase 1 src commit (b6221c5); no src commit
+% lands between ef89b56 and 8855249 (2026-11-21, D400-D406). Late Phase 1 work: D234-D265.
+
+\textbf{The rule that shaped every change.} A Phase~2 mechanism goes in a part of its own, and a Phase~1 part \emph{holds} it. Phase~1 parts gain fields, cases and calls, but no new logic of their own. The state machine holds the presence directory, the claims state and the Phase~2 rows of the responder table. The client middleware holds the presence agent, the peer link, the zone gossip and the outboxes. Each new part has an owner. The owner of each Phase~1 part reviewed every change to it.
+% D267 (owners), D289, D326, D370, D491; AGENTS.md parts table "with A", "with F", "with C", "with E".
+
+\textbf{How much changed.} Of the 40 Phase~1 source files, 19 are byte for byte as Phase~1 left them, about 7,000 lines. They include the bidding election, the worker pool, failure detection, takeover, the fault election, rejoin, the responder release and the node-to-node transport. The other 21 gained 12,266 lines with the nine new files, and lost 110. No Phase~1 setting, default, message or event was removed or changed. Phase~2 added only new optional settings sections, new messages and new events, and no library. Figure~\ref{fig:p1changes} maps each part, and Table~\ref{tab:p1changes} lists the changes.
+% git diff --stat ef89b56 HEAD -- src/: 30 files, +12,266/-110; Cargo.toml and Cargo.lock no diff; config.rs 0 lines removed.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/ph2_phase1_changes.png}
+\caption{The Phase~1 architecture after Phase~2, part by part. Grey: the same code as in Phase~1. Blue: a Phase~1 part that gained cases, fields or calls and keeps its Phase~1 behaviour. Green: a Phase~2 part, held by a Phase~1 part. Statuses come from comparing every Phase~1 source file at the Phase~1 build with the final Phase~2 build.}
+\label{fig:p1changes}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Every change to a Phase~1 part, with the reason and where the report describes the new part.}
+\label{tab:p1changes}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}P{2.2cm}P{3.2cm}LP{1.3cm}@{}}
+\toprule
+Phase~1 part & What changed & Why & See \\
+\midrule
+State machine & two more state machines on the same log, and 8 new commands & presence and claims must be the same on every node, and the log already gives that & \ref{sec:statemachines} \\
+State machine & a clock in the log, stamped by the proposing node & a lease must run out the same way on every node, and the state machine may read no clock & \ref{sec:logclock} \\
+Responder table & volunteers and offer units become rows, from ID $2^{31}$, and can be removed & the planner can only send a row of this table, and many Phase~1 paths already handle a row & \ref{sec:dissem} \\
+Apply rule for a taken responder & also covers a Phase~2 row that went, or an offer unit claimed meanwhile & one rule, so a plan never sends what is no longer there & \ref{sec:p1log} \\
+Election & presence and claims writes are proposed by one node chosen by a hash, not by a bid & a bid per lease renewal would cost more than the write & \ref{sec:p1elect} \\
+Planner & the free list adds Phase~2 rows in their own sample; a person counts once & resources and volunteers become real, and Phase~1's plans must not change & \ref{sec:p1plan} \\
+Fault gate, serving rule, lone node & cover the 8 new client calls; a lone node takes no presence or claims write & a silenced node must look failed for every call, as for reports & \ref{sec:p1faults} \\
+Sockets rule & every client program now listens, on a UDP peer port & peers talk directly, with the cloud out of the path & \ref{sec:p1sockets} \\
+Client middleware & an offline switch, outboxes, a presence agent, a peer link, zone gossip & the application still makes one call and names no node & \ref{sec:p1client} \\
+Client datagram end & an offline gate, Phase~1's fault gate one layer out & an offline client must hear nothing, not even an answer already on its way & \ref{sec:p1client} \\
+Messages, settings, events & 8 more client calls, a peer service; 4 optional settings sections; 35 events & each new part needs its contract, its settings and its measurements & \ref{sec:p1contract} \\
+Measurement & Phase~1's runner gains a regression mode; throughput counted in operations & to show Phase~1 still holds, and to count all the work the cloud now does & \ref{sec:p1measure} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The shared log and its state machine}
+\label{sec:p1log}
+
+\textbf{One log, three state machines.} In Phase~1 the shared log fed one state machine, which held the responders and each report's result. The Phase~1 report said presence and leases belonged to Phase~2 \cite{phase1}. Now the same state machine holds two more beside it: the presence directory and the claims state. It applies their commands in log order, like the incidents. Neither ordering protocol changed. The rotating rounds and Raft carry the new commands in the same batches and to the same group limit, with no new message between nodes. Each protocol's own file changed by one line, so that the commit event logs the position of every committed command, not only a report's.
+% A1, A9: D69, D280, D289, D370. rounds.rs and raft/mod.rs one hunk each (commit event log_index).
+
+The alternative was a second state machine beside the first, applied separately. Both ordering protocols and the snapshot would then have had to know about two states, which would have changed much more of the log's code. Putting all of presence into the incident state machine would have mixed two parts' rules in one place. Holding the new parts as fields keeps each part's rules in its own place, and the log stays the one source of order. The Phase~1 report had planned this: the directory would be a second state machine on the same shared log, with no new replication protocol \cite{phase1}.
+% D289 options; D69.
+
+\textbf{Eight new commands.} Phase~1 had three commands: register the responders, commit a result, and release a responder. Each was safe to apply twice. Phase~2 adds four presence commands: register, renew, deregister and a clock tick. It adds four claims commands: offer, claim, release and resolve. Every one is again safe to apply twice. Two new answer kinds, one for presence and one for claims, carry the log position of the write. A node learns that position only from the answer, because the state's last position can already include someone else's entry. A zone move is a new registration, not a fifth command. The new commands are not keyed by a report, so they never enter the results table or its duplicate check. Phase~1 code that reads answers needed one new case each. Degraded mode treats a presence or claims answer as unexpected, as it already did for a release.
+% A2: D280, D282, D283, D370-D376, D378, D382.
+
+\textbf{Time in the log.} Phase~1's consistency model has the rule that no clock decides anything replicated \cite{phase1}. For incidents and responders this still holds. For the new state it holds only in part. The state machine still reads no clock. But a lease must run out at the same log position on every node, so the proposing node stamps its own time into each presence command. The directory keeps the highest time applied as its log clock. Leases, offers' end times and the Phase~2 rows' liveness are judged by it. The Phase~2 plan had counted a lease in rounds of the log. That did not fit, for three reasons. Rounds exist in only one of the two ordering modes. A round with nothing in it is never logged, so rounds do not measure time. And the state machine sees a log position, never a round. Section~\ref{sec:logclock} gives the tick and the lease values. The cost is stated openly: a node whose clock runs ahead moves the log clock ahead, and shortens every lease by its error. While the cloud cannot commit, the clock stops, so nothing expires during an outage either.
+% A3: D281 (amended by D454), D284, D285, D371. 10-decisions.tex row 1 covers the rounds-to-clock change.
+
+\textbf{The responder table.} The Phase~1 planner sends a responder from one replicated table, and about forty places across six parts read a plan's responder: the hold, the release, the choice made again at apply, an incident's status, degraded mode, the gossip of an assignment and the measurements. Online volunteers and offered resources therefore become rows of the same table, from ID $2^{31}$, in log order so that every node gives them the same IDs. A volunteer is one row with all of its capabilities, at its zone's centre, and an offer gives one row per unit, up to 16. Two other designs were turned down. A new field in the plan would have changed the wire format and every reader of the plan. A responder that could be one of several kinds was the cleanest model, but the largest change, ten days before the deadline. Unlike the campus, these rows can leave: a row whose user or offer is gone is hidden, kept while it is held, and removed once free. Without that, the table would grow with every volunteer who ever joined. Every Phase~1 read of the table stops below $2^{31}$, so the campus count, the free list and every Phase~1 report give what they gave before. A test pins this. It replays a Phase~1 log of 600 responders and 400 reports on the Phase~2 build and checks the digest, the answers and the table against the values from before the change.
+% A4: D352, D491-D495, D499; guard phase2::tests::a_phase1_log_gives_what_it_gave_before_phase2_rows.
+
+\textbf{The apply rule for a taken responder.} In Phase~1, a plan whose responder was taken while the plan travelled through the log is chosen again at apply, the same way on every node. Phase~2 widens what counts as taken. A Phase~2 row whose source has gone at the log clock counts, and so does an offer with no unit left after its claims and the planner's holds. One unit can be wanted by both a claim and a plan. Each checks the other's use in log order, so the two together never commit more units than were offered. For a campus row the rule is exactly Phase~1's.
+% A5, A6: D241 (Phase 1), D494, D495, D382.
+
+\textbf{Digests and stored state.} The state digest chains every command and its answer, so it covers the new state with no new code. Each node also logs a digest of the directory and one of the claims once a second, so the three state machines can be compared one by one at the same position. They caught one case in the stress runs. A node in the run that collapsed had applied two positions that the others then cut differently. It found that its copy was not the log, and rebuilt it from the log. After that, its directory and claims matched the others' at the same positions (Section~\ref{sec:stress}). That repair is Phase~1's, and it repaired the new state machines with no new code. The stored state's format did change, so a node's saved state from Phase~1 does not load, and the lab wiped it before the first Phase~2 run.
+% A7, A8: D280, D289, D294, D380, D455, D491.
+
+\subsection{Who handles a request: the election and the new writes}
+\label{sec:p1elect}
+
+In Phase~1 every report is assigned by its own bidding round: each serving node bids its expected wait, the lowest bid plans, and the others stand by to take over if it falls silent. That has not changed. A node closes its round when its 20~ms window ends, with the bids it has heard by then, so a node that missed a lower bid can believe it won while the node that made that bid does too. Both then plan, the first commit wins, and the second is answered with the first one's result. Section~\ref{sec:races} counts how often this happened in the lab, and what it cost. Every report in Phase~2 is still bid for. But the cloud now answers many more requests than reports. At 1,000 users per client PC, reports are about two in five of its operations (Section~\ref{sec:across}). A lease renewal or a claim is a short write with no planning. A bidding round for each would cost more messages than the write itself. And if all three nodes proposed each write, the log would carry three copies of every renewal. So each presence write is proposed by one node, chosen by hashing the user over the nodes the proposing node can currently see. Each claims write is chosen the same way by hashing the resource. The other nodes stay quiet, as in Phase~1, and the client keeps the one answer. The clock tick is proposed by the lowest-numbered node in view. Two nodes whose views differ for a moment can both propose a write, and that is harmless, since every command is safe to apply twice. When a node leaves the view, its users and resources move to the others by the same hash. A discovery is a read, which every serving node answers from its own copy, labelled with its log position.
+% B1, B2: D287, D376, D281/D454 (tick proposer). Tests: users spread over the members, 800-1,200 of 3,000 per node.
+
+One consequence was not discussed when the design was made. The bid and the worker pool's refusal at the door see only planning work. A presence or claims write goes straight to the log and never enters the pool, so a node's bid does not count the renewals and claims it proposes. Placing these writes by hash keeps the three nodes' shares of them about equal, whatever each node's planning load is. So the election balances the reports, and the hash balances the rest. The election was measured again with Phase~2 on. At 1,000 users per client PC the nodes won 12\%, 49\% and 38\% of the reports. At 5,000 users per client PC they won 33\%, 36\% and 32\%. With one node slowed fivefold, its share fell from 12\% to 5\% (Table~\ref{tab:election}).
+% B3: code fact (node/directory.rs and node/claims.rs call group.send_ordered; bidding.rs, node/bids.rs, node/workers.rs
+% byte-identical); no design-log entry states it (D459 records it). B4: tab:election.
+
+\subsection{The planner and the worker pool}
+\label{sec:p1plan}
+
+The planner's rules are unchanged: the nearest free responder with the needed skill, 200\,m more for another zone, a fallback for severe or old reports, and the priority points. Two of its inputs changed. First, the free list a plan sees now adds Phase~2 rows. In Phase~1, a plan looked at a run of 512 rows that starts where the report's salt lands in the table, so that different plans look at different rows. A single range from the campus to $2^{31}$ would land nearly every start in the empty gap between them, so the Phase~2 rows get their own sample, with the same salt. With no Phase~2 rows the list is exactly Phase~1's. Second, the availability count in the priority counts distinct rows, not list entries. A volunteer with three skills is three entries, so that each skill can be matched, but one person, with one hold. Campus IDs never repeat, so for Phase~1 the count is the same as before. A lone node in degraded mode plans with the Phase~2 rows too, and its answer is checked against the units left when it is replayed through the log.
+% C1-C3, C6: D352, D491-D493, D496. C4 events: D497 (phase2_assigned, phase2_rows).
+
+\textbf{What the planner computes.} The planner is deterministic and has no clock: the node passes in the report's age. Among the free responders with the needed skill it picks the lowest score, the Manhattan distance in metres plus 200~m for another zone, with ties going to the report's zone and then to the lowest ID. If none is free and the report is severe, severity 4 or 5, or at least 5~s old, it sends the nearest free responder of any skill; otherwise the plan sends nobody. Each plan also carries a priority in points, the sum of the five factors the spec names (Table~\ref{tab:priority}). Priority never changes who is sent; it is an answer the plan carries. The planning work of the cells, 1000 units, is a cost knob that runs extra integer work, about 3.9~ms a plan in the lab, so that the nodes carry a real computing load; it never changes a plan.
+
+\begin{table}[!htb]
+\centering\small
+\caption{A plan's priority, in points: the sum of five factors. Higher is more urgent; one step of severity is worth 100 points.}
+\label{tab:priority}
+\begin{tabularx}{\linewidth}{@{}P{2.2cm}LR{2.0cm}@{}}
+\toprule
+Factor & Points & Range \\
+\midrule
+Severity & 100 per point of severity & 100 to 500 \\
+Age & 1 per 50~ms waited, so 5~s, when a report counts as old, is one severity step & 0 to 400 \\
+Distance & 1 per 10~m to the responder sent; nobody sent counts as the top & 0 to 100 \\
+Availability & 100 over the free responders plus one, of any skill & 0 to 100 \\
+Skill & 100 if no free responder has the skill needed & 0 or 100 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{The Phase~2 rows in the lab.} With every Phase~2 operation on, about one plan in ten sent a Phase~2 row at 1,000 users per client PC: 10.7\% and 10.4\% in the two runs counted, about half online volunteers and half offer units. At 100 users per PC it was 6.2\%, and at 5,000, where the campus responders were more often held, 21.1\%, two thirds of them volunteers. No plan in any users cell sent nobody, and the mean priority was 306 to 309 points at 100 and 1,000 users per PC and 350 at 5,000, where reports waited longer and their age added points.
+% planner.rs header (D49, D93, D94, D101, D148); phase2_assigned per request over commit_result committed,
+% ph2users-100/1000/5000 run-1 and 1000 run-2 (analysis/phase2_extra/p2_rows.py); priority_mean, no_responder_share (cached JSON).
+
+The worker pool is byte for byte Phase~1's. It is the first limit Phase~2 reaches. With the pool settings of the Phase~2 cells, 4 threads a node, the cloud holds 1,750 users per client PC. With Phase~1's stress pool of 20 threads it holds 4,500 (Section~\ref{sec:stress}).
+% C5: D455.
+
+\textbf{Concurrency in a node and in a program.} Phase~1's report gives the concurrency model in full \cite{phase1}; Table~\ref{tab:concurrency} gives it as Phase~2 runs, with every bound that turns load away. Each bound answers at once rather than letting work pile up, and Section~\ref{sec:stress} shows which one each stress sweep reached first: with the cells' pool, the planners' 64 waiting places; with Phase~1's pool, the planners' queue as it grows towards its 4,096; with no planning work, the nodes' client sockets.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Concurrency and its bounds, in a node and in a client program, as the lab ran them. Every bound refuses at once when it is full, and the caller's retry or resend is the backpressure.}
+\label{tab:concurrency}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{2.9cm}LP{4.2cm}@{}}
+\toprule
+Part & How it runs at once & Its bound, and what happens past it \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{A node}} \\
+Client port & one UDP socket read by one task; each call then runs as its own async task & 16,000 reports worked on at once; past it a report is refused and the client resends \\
+Bid rounds & a round per report, as async tasks; a node's bids to a peer go out together, each waiting up to 10~ms & none of their own; each lasts its 20~ms window \\
+Planner pool & 4 threads a node in the cells, 20 in Phase~1's stress settings, off the async runtime & 64 waiting places in the cells, 4,096 with Phase~1's; a full queue refuses the plan, and another node's plan or the client's resend answers the report \\
+Shared log & a round every 5~ms per node, each carrying its waiting commands & 60,000 commands waiting; past it a write is refused at once \\
+Heartbeats and saves & their own tasks, ahead of requests & never crowded out by requests, Phase~1's rule \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{A client program}} \\
+Users & each simulated user an async task: 10 to 500 a program in the cells & the program's 20,000 open reports \\
+Calls to the cloud & one stub per node, each on its own UDP socket; every call sent to all three & 130,000 calls open per stub \\
+Peer endpoint & one UDP port per program; arriving updates wait in an inbox for the application & 1,024 updates; past it the endpoint answers \emph{busy}, and the sender holds the update for later \\
+Zone gossip & each copy sent as its own task & 256 sends in flight; past it a copy is not sent \\
+Presence agent & one task per program, renewing each user at a third of its lease & none \\
+Outboxes & one file each on disk, for reports and for claims; emptied on return, reports 16 at a time, claims one at a time & 10,000 reports; past it a new report is refused \\
+Held updates & kept by the sender for absent peers & 100 per peer and 10,000 in all; past them the oldest is dropped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% node/bids.rs MAX_IN_PROGRESS (D250); datagram.rs COMBINE_WAIT (D236); workers.rs (D73); rounds.rs MAX_WAITING; D133;
+% loadgen.rs OPEN_LOOP_MAX_IN_FLIGHT; transport.rs MAX_IN_FLIGHT_CALLS (D263); p2p.rs INBOX_CAPACITY (D460);
+% gossip.rs DEFAULT_MAX_IN_FLIGHT (D363); offline.rs OUTBOX_CAP (D405), HOLD_PER_PEER, HOLD_TOTAL (D408).
+
+\textbf{Backpressure as the load grew.} The bounds above turned load away in the lab, in proportion to it. At 1,000 users per client PC no node refused a plan in four of five runs, and 7 in the fifth; at 5,000 about 800,000 plans a run were refused and 37\% of reports were sent more than once, and the reports answered a second stayed at what the planners carry. In the stress sweep with the cells' pool, the refusals grew from 47 to 1,313 a run at 1,500 users per PC to over 100,000 at 2,500 (Section~\ref{sec:stress}). Between the peers, the inboxes answered busy to about 2.2 million copies a run at 1,000 users per PC and 6.4 million at 5,000, and those copies were held and sent again or dropped as Section~\ref{sec:s7} counts.
+% plans_refused, retried_share, p2p_refused in analysis/out/phase2/runs/ph2users-*.json.
+
+\subsection{Faults and recovery}
+\label{sec:p1faults}
+
+\textbf{The fault gate.} A silenced node in Phase~1 drops all client traffic and peer traffic, and lets only the operator's control calls through. Phase~2's eight new client calls are client traffic, not control, so the gate covers them. It is checked before each call's work and again after it, because the gate can close while the work runs. A silenced node therefore looks failed for presence and claims as it does for reports, and the operator's directory query gets no answer from it either.
+% D1: D290, D324, D375.
+
+\textbf{Serving and degraded nodes.} The Phase~1 rule that a returning node answers nothing until it is current applies to the new calls too. A node alone, in degraded mode, still gives provisional answers to reports, as in Phase~1. It takes no presence or claims write, since such a write could not commit, and there are no provisional leases or claims. It still answers discoveries, because a read labelled with its log position is true whatever the other nodes do.
+% D2: D287, D288, D290, D376.
+
+\textbf{Recovery.} Nothing in rejoin, catch-up or restart from a node's own file changed. A returning node rebuilds the directory, the claims and the Phase~2 rows by replaying their commands, as it rebuilds the incidents. A user whose lease ran out while the cloud could not commit registers again. Measured with Phase~2 on, a silenced node was detected in 176 to 179\,ms and was a full member again within 80\,ms to 1.25\,s, at three loads. No state, directory or claims copy differed (Table~\ref{tab:faultload}).
+% D3: D281, D289, D416, D452, D456.
+
+\textbf{The detection setting.} The detection code and its defaults are unchanged, but the Phase~2 cells run it under a different setting from the Phase~1 report's runs. The code's default drops a silent peer after three missed heartbeats, about 150\,ms, and closes a bid round after 20\,ms. The Phase~1 lab runs raised these to 1\,s and 60\,ms, because 150\,ms dropped healthy nodes on the lab's Wi-Fi \cite{phase1}. The Phase~2 cells were built from the general experiment cells, which leave the timers at the defaults, and no decision raised them again. That explains three differences. Detection takes about 175\,ms here against Phase~1's 1.04\,s. The bid window measures 21\,ms against 61\,ms. And the two nodes on Wi-Fi were dropped and came back about every 10\,s at every load, as Phase~1 had seen. The two stress sweeps that take Phase~1's settings run with 1\,s and 60\,ms, and in those no node was dropped (Section~\ref{sec:stress}). This is a difference in settings, not in the architecture. It matters whenever the two phases' detection or latency figures are compared.
+% D4, H5: experiments/ph2*.toml set no [timers] (only ph2tuned-*/ph2light-* do); config.rs defaults 50 ms x 3, 20 ms.
+% No design-log entry decided this for Phase 2 (D459 records it). Phase 1 report 10-decisions.tex rows on 150 ms and 20 ms.
+
+\textbf{Phase~1's open limits.} None of the limits the Phase~1 report left open was addressed \cite{phase1}. With all three nodes killed, a few answers can still be lost. A failure costs at least the detection time. And the log is never trimmed. Phase~2 adds a store that also never shrinks: the claims state keeps every offer ever made. The directory and the Phase~2 rows do shrink, by expiry and by removal.
+% D5: D454.
+
+\subsection{Sockets and transport}
+\label{sec:p1sockets}
+
+\textbf{Client programs now listen.} Phase~1's rule was that only the nodes open sockets, with one exception: the web page's server, which listens only for the browser on its own PC. A client program only called out. In Phase~2 every program also serves its peers. Each binds a UDP port from a configured range, 20000 to 20999 by default, and advertises the address in its users' presence records. That is a second, named exception to the rule. The socket code still sits in the transport module, with the nodes' socket code, its counters and the offline gate, so all of it stays in one place. A program's port was first meant to be a base port plus its client ID. Client IDs run past the last port number, and the page's programs could collide with the load programs on one PC, so a program takes the first free port of the range instead. The client PCs' firewalls must open that range.
+% E1: D311, D312, D313, D336, D337, D463. AGENTS.md sockets rule now names two exceptions.
+
+\textbf{The same remote-call stack.} Peer messages use the same remote-call library and the same datagram adapter as the calls to the cloud, with the same compression, and each message fits one datagram. The largest peer update and the largest discovery answer, 16 records, are tested to fit. The node-to-node protocol is unchanged: no message between nodes was added or changed. The nodes' client port gained two handlers beside the report and control handlers, one for presence and one for claims. Each call runs in its own task, so a client's cancel cannot cut off a commit, as Phase~1 required.
+% E2, E3: D290, D312, D339, D376, D460.
+
+\subsection{The client middleware}
+\label{sec:p1client}
+
+In Phase~1 a user submits a report with one call and names no node. The middleware copies it to all three nodes, resends it with the same ID if no answer comes, and keeps the first answer. That call and its retry schedule are unchanged, and so is the middleware line: the application makes one call, and the middleware does the rest. Table~\ref{tab:clientparts} lists what each program gained. The changes to the Phase~1 middleware itself are these.
+
+\textbf{An offline switch.} Phase~1 had no notion of a client being offline. Phase~2's switch closes one gate shared by every socket the program has: its stubs to the three nodes, its presence sender, its peer endpoint and its peer stubs. The gate drops a message before it is counted, and drops every arriving packet, so an answer already on its way is lost, as it would be for a real disconnected client. This is Phase~1's fault gate for nodes, one layer out, so a lost answer is tested rather than assumed away. While offline, a report fails at once instead of running its retries to the deadline.
+% F1, E4: D400, D402, D338.
+
+\textbf{Submit or queue.} A second call, submit or queue, is the first call while the client is online. While offline, it writes the report to an outbox on disk under the ID it already has, and sends it on return through the normal path. Because the ID is kept, the Phase~1 rule that the first committed result wins makes a resend harmless. The cloud, not the client, judges whether a queued report is too old, by Phase~1's rule. Phase~1's load program now calls submit or queue in Phase~1 mode too. Online it is the same call, so every Phase~1 cell repeats unchanged. The first call was not changed instead, because every caller would then have had to handle a new kind of result.
+% F2: D400, D401, D403, D404, D430.
+
+\textbf{Presence shares the report path.} The presence agent sends each call to all three nodes with the report's retry schedule and the report's retry budget. That is the delivery the report path proved on the lab PCs, so one failed node costs nothing while another answers. The budget is one budget per program for both, so presence retries and report retries draw on it together.
+% F3: D326, D327.
+
+\textbf{Every committed answer is published.} In Phase~1, a committed answer ended the call. Now the program that made the report also publishes it into the incident's zone. That is the program, not the cloud, because the cloud has no program identity to publish from, and the cloud must stay out of the peer data path. The hand-off is queued, so the report call never waits for it. To find the zone's programs, the program asks the directory at most once every 10\,s per zone. This adds discovery requests to every program, even in Phase~1 mode. With no users joined, those answers list no one, and no peer message is sent. One Phase~1 test counted the requests a single report causes, and it now counts three discoveries beside the three report copies. The test's expected count was changed, not the code, and the decision was recorded.
+% F5: D351, D355, D356, D360, D366.
+
+\textbf{Claims calls go in one round.} A claims call goes to every node once and keeps the first real answer, with no retry loop. Only one node answers, and a command is safe to repeat, so a caller that times out can simply call again. A claim made offline waits in a second outbox on disk, and is sent as speculative on return.
+% F6: D376, D377, D414.
+
+\subsection{Messages, settings and events}
+\label{sec:p1contract}
+
+The client-to-cloud service grew from five calls to thirteen: register, renew, deregister and discover, and offer, claim, release and resolve. A new service between programs has one call, which delivers a peer update. The report's request, answer, incident and plan messages are unchanged, and so is every message between nodes. The settings gained four optional sections: the peer link, gossip, presence, and the workload's Phase~2 lifecycle. Each has defaults, so a Phase~1 settings file still loads unchanged, and no Phase~1 key or default changed. The event logs gained 35 kinds of event, and none was removed or reshaped. The operator tool gained a directory query that asks every node and says whether the answers agree. The web page shows Phase~2, and Phase~1's page is still served in its own look.
+% G1-G4: D280-D283, D291, D295, D310-D323, D336, D364, D370-D378, D430, D437-D444, D453. G5: no new library.
+
+\subsection{How Phase~1's behaviour is measured on the Phase~2 build}
+\label{sec:p1measure}
+
+\textbf{Phase~1's own runner, run again.} Phase~1's numbers came from its own experiment runner, not from the general cells. That runner gained a regression mode, which runs the report's cells and fault lines on the Phase~2 build with the Phase~2 lifecycle off, into a separate folder so no Phase~1 log is touched. Its 15 runs are in Section~\ref{sec:regression}: no report gave up or went unaccounted, and the digests never differed. Failure detection, recovery and the throughput at the rates rerun matched Phase~1. The work was shared less evenly between the nodes.
+% H1: D449.
+
+\textbf{What the analysis counts.} The Phase~1 measures keep their meanings. Two were guarded against Phase~2 traffic. The outbox files are not event logs. And the clock-skew check matches a report resent from the outbox to its first send, so an outage does not read as skew between the machines' clocks. Throughput is now led by \emph{operations}: every request the cloud answers, which means reports, registrations and zone moves, renewals, discoveries, offers, claims and releases. Reports are given beside it. Reports alone undersell a cloud whose other requests are most of its work, and operations keep the comparison with Phase~1 like for like (Section~\ref{sec:stress}).
+% H3, H4: D447, D448, D455 (Noor's call). H2: users_per_pc, FIRST_REP (D446, D455).
+
+\subsection{What this review found}
+\label{sec:p1found}
+
+Reading every Phase~1 file against the final build found four things that no design document recorded. None of them changes a measured result.
+
+\begin{itemize}
+  \item \textbf{The bid does not count presence and claims writes.} As Section~\ref{sec:p1elect} explains, the bid sees only planning work. The design log did not state this. It does now, with the reason.
+  \item \textbf{The Phase~2 cells use the default detection timers.} They run with 150\,ms detection and a 20\,ms bid window, the values Phase~1 had replaced for the lab (Section~\ref{sec:p1faults}). No decision chose that for Phase~2. Two of the stress sweeps use Phase~1's values.
+  \item \textbf{Under the rotating rounds, the zone count of the Phase~2 rows is the default.} A volunteer's zone centre depends on the campus's zone count, which each node takes from its settings. Only the Raft start-up passes that count in, so under the rotating rounds, used in every lab run, the state uses the default of six zones. Every settings file in the lab also uses six, so no run is affected. A campus with another zone count would place volunteers wrongly under the rounds.
+  \item \textbf{A silenced node parks claims calls instead of dropping them.} Its datagram reader drops reports and presence calls before the remote-call layer. The four claims calls get past the reader, and their handler then waits with no answer until the client's deadline. The client sees the same thing either way, which is no answer, so the fault behaviour holds. Only the node's own bookkeeping differs.
+\end{itemize}
+% Recorded in D459. Code: src/raft/mod.rs:241 sets campus zones, src/rounds.rs:246 builds StateReader::default();
+% node/transport.rs serve_datagrams keep filter lists Submit, Register, Renew, Deregister, Discover only.

@@ -59,6 +59,93 @@ left out of the client lines: with `users_per_pc` the others keep the cell's loa
 `python3 analysis/phase2_stream.py runs --out analysis/out/phase2` (a run is too big for `analyze.py`'s memory, D448) and check
 every report with `python3 analysis/phase2_requests.py runs`.
 
+### Four extra Phase 2 cells (D456)
+
+The spec's measurements that the ten cells left to Phase 1's runs, now with the Phase 2 lifecycle on, listed in
+`experiments/phase2-extra.list`. Each is one change from a cell above.
+
+| Cell | Base | The one change | Answers |
+|------|------|----------------|---------|
+| `ph2fault-100`, `ph2fault-1750` | `ph2fault-1000` | 100 or 1,750 users per PC | failover and recovery at three loads (the spec: "under different loads") |
+| `ph2skew-1000` | `ph2users-1000` | node 1 plans with 5 times the work (`skew_work=5000`, as `e2e6-skew-*`) | load imbalance, scenario 2 |
+| `ph2random-1000` | `ph2users-1000` | the fault election on: a node elected every 20 to 30 s, silent for 1 to 20 s (as `ft8-random-faults`) | the spec's fault model with every Phase 2 operation running |
+
+```bash
+REPS=5 scripts/run-experiments.sh experiments/hosts-ph2 full ph2fault-100 ph2fault-1750 ph2skew-1000
+MEASURED=300 REPS=3 scripts/run-experiments.sh experiments/hosts-ph2 full ph2random-1000
+```
+
+### Phase 2 parameter sweeps (D457)
+
+Each Phase 2 setting the design chose, tried in the lab: one setting changed from `ph2users-1000` or `ph2offline-30`,
+1,000 users per client PC, full profile, on all six PCs. Each sweep's baseline, the cell with the chosen value, runs in
+the same session, so every point of a sweep shares the network and the build. The cells are listed in
+`experiments/phase2-sweeps.list`, and `tests/experiment_cells.rs` checks each is its base with one change.
+
+| Sweep | Cells | Base | The one change | Answers |
+|-------|-------|------|----------------|---------|
+| Fan-out | `ph2fanout-1`, `-2`, `-3`, `-5` | `ph2users-1000` | `[gossip] fanout` (3 chosen, D345) | coverage against sends and duplicates |
+| Hop limit | `ph2hops-1`, `-3`, `-12` | `ph2users-1000` | `[gossip] hop_cap` (7 chosen, D346) | how far a copy must travel |
+| Lease | `ph2lease-5000`, `-20000`, `-40000` | `ph2users-1000` | `[presence] lease_ms` (10 s chosen, D320) | renewal load against how soon a gone user is seen |
+| Programs | `ph2procs-5`, `-20`, `-40` | `ph2users-1000` | `programs=` on the run line (10 chosen, D181) | the same users in more processes |
+| Outage | `ph2outage-5000`, `-20000`, `-45000` | `ph2offline-30` | `[workload] offline_for_ms` (20 s in the series) | reconciliation and held updates against outage length |
+| Tries | `ph2tries-1`, `-5` | `ph2offline-30` | `[p2p] tries` (3 chosen, D339) | delivery against resends under outages |
+
+```bash
+REMOTE_DIR=distributedddd/DIstributedSYstems REPS=5 scripts/run-experiments.sh experiments/hosts-ph2 full $(cat experiments/phase2-sweeps.list)
+```
+
+A run's raw logs are 6 to 7 GB on client PC 1, about 600 GB for all 90, and the runner copies them uncompressed: on
+2 December 2026 they filled its disk at the 20th run (D457), so check its free space first. The analysis reads
+`.jsonl.gz` as well, so run one run at a time and compress each before the next, about 0.55 GB a run:
+
+```bash
+for cell in $(cat experiments/phase2-sweeps.list); do for rep in 1 2 3 4 5; do
+  FIRST_REP=$rep REPS=$rep REMOTE_DIR=distributedddd/DIstributedSYstems scripts/run-experiments.sh experiments/hosts-ph2 full "$cell"
+  find "runs/${cell%-*}/${cell##*-}/run-$rep" -name '*.jsonl' -print0 | xargs -0 -r -P 16 -n 2 gzip -6
+done; done
+```
+
+### Phase 2 stress sweeps (D455)
+
+Scenario 9 as a stress test, as Phase 1's was: `ph2users-1000` with only the users per client PC raised, step by step,
+until the system falls. `scripts/phase2-stress.sh` makes each step's cell, runs it under the full profile, and judges it
+with `analysis/phase2_stress_check.py` from the programs' own summaries. A step **holds** when every one of the 30
+programs reports, none of their reports gives up, every program's p99 stays under 1 s, and the answers keep pace with
+the users: at least 95% of the 1,000-users cell's rate per user (0.444 reports a second). The script goes up until two
+steps in a row fall, halves the gap between the last that held and the first that fell twice, and holds the last
+that held for 5 minutes (`MEASURED=300`). The cells it made are listed in `experiments/phase2-stress.list`.
+
+| Sweep | Cells | Planner pool | Result |
+|-------|-------|--------------|--------|
+| `STRESS=ph2stress` | `ph2stress-1500` to `-2500`, `ph2stress-hold1750` | the cells' own: 4 threads a node, 64 jobs waiting | holds 1,750 users per PC, also for 5 minutes; falls from 1,850 |
+| `STRESS=ph2pool` | `ph2pool-3000` to `-7000`, `ph2pool-hold4500`, `ph2pool-hold4000` | Phase 1's stress pool (`scripts/phase1/base-cell.toml`): 20 threads, 4,096 waiting | holds 4,500 for 2 minutes (5,850 reports a second); falls from 5,000; both 5-minute holds, at 4,500 and 4,000, lost a node to a restart from the log and answered 93 to 95% |
+| `STRESS=ph2tuned` | `ph2tuned-5000` to `-13000`, `ph2tuned-hold7000` | Phase 1's stress settings: that pool, 60,000 responders and Phase 1's stress timers (a silent node dropped after 1 s, not 150 ms) | holds 6,000 by the pace rule; by Phase 1's rule (`STRESS_RULE=peak`) up to 9,000, 10,619 reports and 26,165 operations a second, and falls at 11,000; 21,000 users held 5 minutes on client PCs 1 and 3 (`ph2tuned-hold10500` on `experiments/hosts-ph2-two`), 21,294 operations a second |
+| `STRESS=ph2light` | `ph2light-6000` to `-12000` | the same with no planning work, as Phase 1's 20,000 to 30,000 a second | holds 8,000, 10,124 reports a second, by both rules; collapses from 8,500 |
+
+```bash
+export REMOTE_DIR=distributedddd/DIstributedSYstems
+scripts/lab-build.sh experiments/hosts-ph2 <commit>
+scripts/phase2-stress.sh experiments/hosts-ph2                         # 3 runs a step
+STRESS=ph2pool STEP_REPS=1 scripts/phase2-stress.sh experiments/hosts-ph2   # 1 run a step; the two around the edge get 3
+STRESS=ph2tuned STEP_REPS=1 FINISH=0 scripts/phase2-stress.sh experiments/hosts-ph2
+STRESS=ph2tuned STRESS_RULE=peak STEP_REPS=1 FINISH=0 scripts/phase2-stress.sh experiments/hosts-ph2 11000 13000
+STRESS=ph2light STEP_REPS=1 FINISH=0 scripts/phase2-stress.sh experiments/hosts-ph2         # STRESS_RULE=peak by default
+MEASURED=300 REPS=1 scripts/run-experiments.sh experiments/hosts-ph2 full ph2tuned-hold7000
+MEASURED=300 REPS=1 scripts/run-experiments.sh experiments/hosts-ph2-two full ph2tuned-hold10500   # client PCs 1 and 3 only
+.venv/bin/python analysis/phase2_ops.py runs/ph2tuned/9000/run-1                              # operations a second, any run
+.venv/bin/python analysis/phase2_stress_timeline.py runs/ph2stress/hold1750/run-1 runs/ph2pool/hold4500/run-1
+```
+
+The `ph2tuned` and `ph2light` checks run 1 run a step with `FINISH=0` (no top-up, no hold). `ph2light` and the `ph2tuned` steps
+past 9,000 are judged by the peak rule, `STRESS_RULE=peak`: a step falls on a report given up, a p99 of 1 s or a missing
+program, not on falling behind the users' pace, since in a closed loop a slower answer slows every user. It is not
+Phase 1's rule, which asked for 99% of the offered rate; the pace rule is the one of that kind (D530).
+
+`FIRST_REP=n` makes the runner start at run n, so runs can be added to a cell without moving its first ones aside. Analyse
+the runs as the other Phase 2 runs; above 4,000 users per PC a run needs up to 12 GB with `P2_DROP` (D452), so give each its
+own PC.
+
 ## 1. How long
 
 **No document sets a required duration.** The spec, the class notes and Lectures 8 and 9 give no number of minutes.

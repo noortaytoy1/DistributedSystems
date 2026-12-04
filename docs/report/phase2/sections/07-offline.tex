@@ -15,8 +15,6 @@ A client program goes offline when its middleware closes one gate that sits insi
 % D402 (client sockets), D338 (peer endpoint and stubs behind the same gate), D13/D74 (Phase 1 gate).
 
 The load programs use this switch for their scheduled outages (Section~\ref{sec:workload}), and the demonstration page offers it as a button for its own client (Section~\ref{sec:page}).
-% CHECK: docs/offline-policy.md section 9 still lists the page's offline toggle as not built; it is
-% built (Part L, docs/architecture.md section 13.7), so the text follows the built page.
 
 \subsection{What a user may do while offline}
 \label{sec:offallowed}
@@ -44,6 +42,18 @@ Change another user's item & never & No such operation exists, online or offline
 
 The rule \emph{add only} is what keeps the conflict rule small. A new report or a new peer update cannot overrule anything someone else did. The cloud keeps the first committed result for each request ID, and peers drop an update ID they have already taken, so these two need no merge rule at all. A claim is different: two users can claim the last unit of the same resource. That is why a claim made offline is marked speculative, and why a conflict is surfaced to the offer's owner and never dropped (Section~\ref{sec:claims}). The queued state of a report is its own label: the user sees that the report is waiting, not that it was planned.
 % D27 (first commit wins), D461 (peer seen-set), D376, D378, D412.
+
+\subsection{What others may do while an owner is offline}
+\label{sec:owneroff}
+
+The spec also asks what other clients may do while the owner of an incident or of a resource is offline. The rule is the same from the other side: no one ever changes another user's item, so the owner's absence takes nothing away from the others except what only the owner could do.
+\begin{itemize}
+  \item \textbf{An incident whose reporter is offline.} A report made offline is not in the cloud yet, so no one else can see or act on it; it is planned when its program returns. A report already committed stays on record on all three nodes with its plan and its responders, whether its reporter is there or not, and no other user can change it. Its zone hears of its assignment when the reporter's program has the answer and publishes it, so if the answer was lost at the gate, the zone hears of it after the reporter returns.
+  \item \textbf{An offer whose provider is offline.} The committed offer stays in the cloud until its end time, and the others go on claiming and releasing it online, each decided by the log as always: the provider is needed for none of it. What waits for the provider is what only the owner may do. It cannot renew or change the offer while away, so the offer ends at its end time, and it cannot resolve a reconciliation entry on it until it returns, though a release can still grant one.
+  \item \textbf{A peer that is offline.} Its directory record stays live until its lease and grace run out, 15~s with the chosen lease, and is then removed, so discovery stops returning it. Updates for it are held by their senders, within the retention limits.
+\end{itemize}
+The only speculative action is a claim made offline. It is labelled twice: the claim carries the mark speculative in the log, and if it no longer fits, its answer, reconciling with a token, labels the entry it opened. The claimant's program keeps the open entries it was told of, and the entry stays in the claims state, visible in every node's count, until a release or the owner settles it.
+% D376-D378, D382, D441 (offer renewal), D329 (renewals pause offline), D320 (lease and grace), D412.
 
 \subsection{The outboxes: reports and claims made offline}
 \label{sec:outbox}
@@ -107,8 +117,6 @@ An update can also become \emph{obsolete} while it waits. Each update counts the
 \end{itemize}
 An assignment never replaces a summary of the same incident, because they are different kinds. Two offers from the same provider never replace each other either, because each offer is its own resource with its own versions.
 % D409, amended by D490: an offer's subject is its ResourceId (offline.rs Subject::Offer).
-% CHECK: docs/offline-policy.md section 4 still keys an offer's versions by provider and
-% capability; the code (offline.rs subject()) keys them by the resource ID, so the text follows it.
 
 \subsection{Reconnection, in order}
 \label{sec:reconnect}
@@ -119,7 +127,9 @@ When the gate opens, the program reconciles in a fixed order, shown in Figure~\r
   \item \textbf{The outbox.} Every queued report is sent, oldest first and 16 at a time, each with the ID it was given when it was made. Each goes through the normal path of Phase 1, with its copies to all three nodes, its retries and its budget.
   \item \textbf{Claims.} Every claim made offline is resent marked speculative, one at a time, in the order they were made. It is answered either as claimed or as a reconciliation entry left for the offer's owner. The program remembers each open entry, so its user can see it.
   \item \textbf{Held updates for others.} One redelivery round runs at once. Peers that are still away wait for the next round, 2\,s later.
-  \item \textbf{Missed updates from others.} The updates that other programs could not deliver to this one, zone gossip copies among them, were held by their senders. They arrive with each sender's next redelivery round, so within about 2\,s, for outages of up to 300\,s.
+  \item \textbf{Missed updates from others.} The updates that other programs could not deliver to this one, zone gossip copies among them, were held by their senders. They arrive with each sender's next redelivery round, so within about 2\,s, for outages of up to 300\,s. Measured on the six PCs: while the demonstration page was offline for 10\,s, 29 programs held 1,033 updates for it, and all 1,033 reached it after it returned, the first 0.4\,s after, half within 2.0\,s and the last within 5.4\,s (Table~\ref{tab:usecases}).
+% runs/ph2session/100/run-1: peer_update_held to 10.7.57.193:20010 between the page's client_offline and client_online,
+% matched by sender and update to peer_update_forwarded after client_online.
 \end{enumerate}
 % D329 (presence again, same incarnation), D416 (checked end to end against the directory), D403,
 % D404, D414, D410, D415. Order from client.rs go_online: gate.restore, presence.back_online,
@@ -157,11 +167,36 @@ When the gate opens, the program reconciles in a fixed order, shown in Figure~\r
 A program cannot know whether a message sent just before the cut got through, so every resend must be harmless. Three rules make it so.
 \begin{itemize}
   \item \textbf{IDs that never change.} A report has its request ID from the moment it is made, and a peer update its update ID. Neither changes on any resend, whether from the outbox, a redelivery round or a retry.
-  \item \textbf{First commit wins.} The cloud keeps the first committed result for each request ID. A later copy of the same report gets that result back and is never planned again. The same holds for a claim: a resend of a claim the cloud already took is harmless.
+  \item \textbf{First commit wins.} The cloud keeps the first committed result for each request ID. A later copy of the same report gets that result back and is never planned again. A claim has no request ID of its own; it is named by its resource and its claimant, who holds at most one claim on a resource. A resend of a claim the cloud already took therefore replaces the claimant's own claim, with a new token, and never counts twice.
   \item \textbf{Seen caches.} A peer keeps the update IDs it has taken for 300\,s and answers a repeat as a duplicate, which the sender takes as delivered. Held updates are never resent after that time.
 \end{itemize}
 % D113, D315 (IDs), D27 (first commit wins), D461 (seen-set), D408 (age matches SEEN_FOR).
-% Claims: flush_pending_claims doc comment ("a Command is idempotent").
+% Claims: flush_pending_claims doc comment ("a Command is idempotent"); claims.rs claim(): active and
+% reconciling are maps keyed by claimant, so a second claim or entry replaces the first.
+
+Table~\ref{tab:opnames} lists every operation that changes replicated state, or a peer's, with the name that makes a repeat of it harmless. No name is handed out by a node: each comes from the client that makes the operation, from its unique client ID and a counter of its own, or from the user, or from a log index the client was already given.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Every state-changing operation, what names it, and what a repeat of it does.}
+\label{tab:opnames}
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}P{4.4cm}L@{}}
+\toprule
+Operation & Named by & A repeat \\
+\midrule
+Report & its request ID: the client ID and the client's counter & gets the first committed result back; only the first commit counts, even when a split bid round planned the report twice (Section~\ref{sec:races}) \\
+Register, or move zone & the user, its program's client ID and a number within it, and the program's incarnation & with the same incarnation, replaces the record and keeps the later lease end; with a lower one, refused \\
+Renew, deregister & the user and its incarnation & the same lease end, or unknown once the record is gone \\
+Offer & its resource ID: the provider's client ID and its counter & replaces the offer's own terms; one record \\
+Claim & the resource and the claimant, one claim per claimant on a resource & replaces the claimant's own claim, with a new token, or its own reconciliation entry; never counts twice \\
+Release & the resource, the claimant and the token it holds & the token is no longer current: refused as already released, and nothing changes \\
+Resolve & the resource and the entry's token, by the offer's owner & the entry is gone: no such entry, and nothing changes \\
+Peer update & its update ID, the origin's client ID and counter, and a version per subject & answered as a duplicate for 300~s; an older version of a subject held is dropped as obsolete \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% proto.rs RequestId, UpdateId, ResourceId {client|origin|provider, seq}; presence incarnation (D284);
+% claims.rs release (token match, D375) and resolve (no such entry); p2p seen-set (D461).
 
 The case of an answer lost at the cut is covered by these rules. A report sent just before the gate closes may be planned and committed while the program is away. Its answer is dropped at the gate, so the report stays queued under its ID. On return the resend is answered from the record, with the same result and no second plan.
 % D402: tests/offline.rs::an_answer_on_its_way_is_lost_while_offline.

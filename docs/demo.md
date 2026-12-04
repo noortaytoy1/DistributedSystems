@@ -553,6 +553,24 @@ event logs. What must hold in every run, as in Phase 1: 0 unaccounted and 0 dige
 runner shares `users` over the client PCs, 10 programs each (D181). Peers talk on the client PCs only, so the nodes' bytes are all
 the cloud carries (D435).
 
+### Where Phase 2 breaks (the stress sweeps, D455)
+
+The users cells stop at 5,000 per PC, which is already past what the cells' planners carry. The stress sweeps find where it
+falls, and why, as Phase 1's stress test did. They take hours on the lab, so show their results, not a live run:
+`experiments/README.md` has the commands and the rules a step must meet. Give throughput in **operations**: every request
+the cloud answers (reports, registrations, renewals, discoveries, offers, claims, releases), with reports beside it.
+
+- **With all of Phase 1's stress settings** (20 planner threads, 60,000 responders, a silent node dropped after 1 s) and
+  the same planning work as Phase 1's 12,000 reports a second, the cloud peaks at 9,000 users per PC: **26,165 operations
+  a second**, 10,619 of them reports, p99 under 1 s, nothing given up. With no planning work it holds 25,165 at 8,000 per
+  PC and collapses from 8,500, as Phase 1 also did above 20,000 a second on this network.
+- With the cells' own 4 planner threads it holds 1,750 users per PC (about 5,500 operations a second): the planners are
+  full while the nodes use 3 of their 24 cores. With Phase 1's 20 threads but the cells' 150 ms drop timer it holds
+  4,500 (about 14,000), and over 5 minutes a node on the Wi-Fi falls behind and starts again from the log.
+
+*Point at* `ph2stress_breaking.png` (all four sweeps on one axis) and `ph2stress_holds.png` (the 5-minute holds, 10 s at a
+time), and say that no report went unaccounted for in any run: every one was answered or given up.
+
 ### Phase 1 still passes (scenarios 1 to 4 and 9)
 
 The plan asks to show that Phase 2 broke nothing (section 8). Run the Phase 1 series again on the final build, with the Phase 1
@@ -574,8 +592,11 @@ Phase 1 report. Beside each figure, say that the Phase 2 build logs two more lin
 
 ## End to end: every scenario in one session (Part L)
 
-*The whole table on the six PCs in one session, with Phase 2's users running throughout (plan section 8).* Not rehearsed yet:
-integration day, 2026-12-02, is its first run.
+*The whole table on the six PCs in one session, with Phase 2's users running throughout (plan section 8).* Run on the six PCs
+on 2026-12-03, 13:47 to 13:58, with the page driven through its API in the order below (a copy of `ph2users-100` named `ph2session-100`,
+run by the runner with `WARMUP=30 MEASURED=600 REPS=1`, 10 minutes at 100 users per client PC; the copy is not kept in
+`experiments/`, whose cells are the measured ones, but the run's `config.toml` is; logs in `runs/ph2session/100/run-1`). Every step showed
+what it says; `docs/phase2-results.md` has what each one printed. The page's buttons call the same routes.
 
 **Before.** Everything in "Before you start", and:
 
