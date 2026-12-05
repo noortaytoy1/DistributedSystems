@@ -67,6 +67,7 @@ Scenario & Measured & Verdict \\
   % Parameter sweeps: main 3fa4013 on the five other PCs, 2026-12-02 18:47 to 2026-12-03 04:54 (D457); run again with
   % ph2fault-100, ph2fault-1750 and ph2random-1000, 2026-12-04 20:42 to 2026-12-05 01:49 (D531).
   \item \textbf{Numbers.} Every result comes from the event logs that each program writes, processed by the team's analysis scripts. A value written as $a \pm b$ is a mean across runs with its 95\% confidence interval by Student's $t$. Section~\ref{sec:method} gives the method.
+  \item \textbf{Decisions.} Section~\ref{sec:tradeoffs} gathers the fourteen major design decisions of Phase~2 in one place: for each, what was chosen, the options weighed, why, what it costs and what the lab measured, with two diagrams that follow one report end to end and map which state is consistent in which way. Sections~\ref{sec:directory} to~\ref{sec:offline} then describe each part in full.
   \item \textbf{Words.} A \emph{node} is one of the three cloud machines, and a \emph{client PC} one of the three machines that run users. A \emph{program} is one load program, or the web page, on a client PC; it holds many simulated \emph{users}. A \emph{peer} is another program, as one program sees it. An \emph{update} is a message between peers: an incident's summary, its assignment, or a resource offer. A \emph{zone} is a part of the campus, and also the topic its programs follow. An \emph{offer} makes some units of a resource available until a set time, and a \emph{claim} holds some of those units.
 \end{itemize}
 
@@ -88,14 +89,14 @@ Direct P2P communication after discovery, with the cloud out of the data path & 
 Zone subscriptions; dissemination with duplicate suppression and bounded forwarding & \ref{sec:dissem}, \ref{sec:s6} \\
 Planner that combines severity, age, distance, resource availability and capability & \ref{sec:dissem} \\
 Pending updates for offline peers, with retention limits and obsolescence & \ref{sec:offline}, \ref{sec:s7} \\
-Client disconnection and reconnection; the documented best-effort offline policy & \ref{sec:offline} \\
+Client disconnection and reconnection; the documented best-effort offline policy & \ref{sec:offline}, \ref{sec:tradeoffs} \\
 Owner offline: only permitted operations; speculative actions labelled and reconciled & \ref{sec:offline}, \ref{sec:claims} \\
 Leases and reservations; a deliberate conflict, detected and resolved or surfaced & \ref{sec:claims}, \ref{sec:s8} \\
 Response assignments with created and expiry times & \ref{sec:claims} \\
 Integrated end to end with the Phase 1 cloud & \ref{sec:arch}, \ref{sec:session}, \ref{sec:regression} \\
-Directory design and the consistency model for presence & \ref{sec:directory} \\
-Peer protocol and message formats, timeouts, retries and duplicates & \ref{sec:peerproto} \\
-Consistency model for resources, leases and claims & \ref{sec:claims} \\
+Directory design and the consistency model for presence & \ref{sec:directory}, \ref{sec:tradeoffs} \\
+Peer protocol and message formats, timeouts, retries and duplicates & \ref{sec:peerproto}, \ref{sec:tradeoffs} \\
+Consistency model for resources, leases and claims & \ref{sec:claims}, \ref{sec:tradeoffs} \\
 Discovery latency, presence convergence, P2P latency, duplicate rate, forwarding overhead, reconciliation delay, conflicts & \ref{sec:s5} to \ref{sec:s8} \\
 Throughput and latency as users grow, with P2P on; CPU, memory, network and queues & \ref{sec:s9} \\
 Phase 1 scenarios still pass & \ref{sec:regression} \\
@@ -107,6 +108,7 @@ Each measurement the spec lists, and where it is reported; every experiment, and
 Methodology, raw data, plots and tables, analysis and limits & \ref{sec:method}, \ref{sec:results}, \ref{sec:limits} \\
 The workload and the demonstration & \ref{sec:workload} \\
 Changes to the Phase~1 architecture, how and why & \ref{sec:p1changes} \\
+Design decisions, the alternatives weighed, the reasons and the trade-offs; where state is consistent & \ref{sec:tradeoffs} \\
 Decisions changed during development, with reasons & \ref{sec:changed} \\
 Test plan and use cases & \ref{sec:testing} \\
 Which functions are libraries and which are the team's own & \ref{sec:library} \\
