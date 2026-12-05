@@ -11,25 +11,25 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs, the failure cells at 100 and 1,750 users per PC and the elected faults run 3 times each on 4 and 5 December; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build, 3 runs a cell on 4 and 5 December; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November, the 15 runs of the election's score on the evening of 3 December, the 90 runs of the parameter sweeps of 2 and 3 December and the 13 runs of the failure cells at 100 and 1,750 users per PC and the elected faults of 1 December, kept as the earlier record; and the Phase~1 scenarios run again. The stress and extra column also holds the slowed-node cell's earlier 5 runs, of 1 December. Requests are counted over whole runs, warm-up included. The stress and extra runs' digests are those of the 52 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions are those of 29 November, the sweeps and the failure cells, and their directory and claims digests those of 29 November and the sweeps.}
+\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs, the failure cells at 100 and 1,750 users per PC and the elected faults run 3 times each on 4 and 5 December; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build, 3 runs a cell on 4 and 5 December; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November, the 15 runs of the election's score on the evening of 3 December, the 90 runs of the parameter sweeps of 2 and 3 December and the 13 runs of the failure cells at 100 and 1,750 users per PC and the elected faults of 1 December, kept as the earlier record; and the runs of 5 December, with every PC on the performance power setting: the Phase~1 scenarios run again, 15 runs, and the end-to-end session, the repeated use cases and the 1,000-users network run, run again (their runs of 3 December stay in the afternoon column as the earlier record). The stress and extra column also holds the slowed-node cell's earlier 5 runs, of 1 December. Requests are counted over whole runs, warm-up included. The stress and extra runs' digests are those of the 52 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions are those of 29 November, the sweeps and the failure cells, and their directory and claims digests those of 29 November and the sweeps.}
 \label{tab:totals}
 \begin{tabular}{@{}P{3.4cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}@{}}
 \toprule
- & Phase 2 cells, 4 December & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Earlier runs, run again & Phase 1 scenarios again \\
+ & Phase 2 cells, 4 December & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Earlier runs, run again & 5 December: Phase 1 scenarios and three runs \\
 \midrule
 % D531: columns 2, 3 and 5 changed with batch 2 (see the comment below the table).
-Runs & 42 & 57 & 54 & 9 & 168 & 15 \\
-Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 15,000 & -- \\
-Requests sent & 8,649,332 & 39,011,825 & 10,696,908 & 5,357,083 & 33,655,965 & 14,742,164 \\
-Answered & 8,648,187 & 38,809,131 & 10,696,875 & 5,320,910 & 33,653,740 & 14,742,164 \\
+Runs & 42 & 57 & 54 & 9 & 168 & 18 \\
+Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 15,000 & 3,000 \\
+Requests sent & 8,649,332 & 39,011,825 & 10,696,908 & 5,357,083 & 33,655,965 & 15,512,565 \\
+Answered & 8,648,187 & 38,809,131 & 10,696,875 & 5,320,910 & 33,653,740 & 15,512,565 \\
 Gave up after all retries & 1,145 & 202,694 & 0 & 36,173 & 2,195 & 0 \\
-Still in an outbox when the run ended & 0 & 0 & 33 & 0 & 30 & -- \\
+Still in an outbox when the run ended & 0 & 0 & 33 & 0 & 30 & 0 \\
 Unaccounted for & 0 & 0 & 0 & 0 & 0 & 0 \\
-Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & -- \\
-Digest checkpoints compared & 36,067 & 43,659 & 48,002 & 8,812 & 149,518 & 8,514 \\
+Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & 1,425,850 \\
+Digest checkpoints compared & 36,067 & 43,659 & 48,002 & 8,812 & 149,518 & 12,507 \\
 Digest mismatches & 0 & 0 & 0 & 0 & 0 & 0 \\
-Directory digest mismatches & 0 & 2 & 0 & 0 & 0 & -- \\
-Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & -- \\
+Directory digest mismatches & 0 & 2 & 0 & 0 & 0 & 0 \\
+Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -38,7 +38,10 @@ Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & -- \\
 % program's workload_done counts; digest checkpoints and mismatches: digest_checkpoints_compared,
 % digest_mismatches; directory_digest_mismatches; claims: claims_state digests at equal last_applied
 % (to add). Unaccounted: analysis/phase2_requests.py checks every request ID, sent against answered or
-% given up, per run. D531: column 1 is the 42 runs of 2026-12-04 13:41-17:23 (analysis/out/phase2/summary.csv
+% given up, per run. Column 6 (D531, batch 4, 2026-12-05 13:41-14:51): the 15 p2regress runs (analysis/out/p2regress/runs.csv:
+% sent, done, checkpoints) plus ph2session/100, ph2repeat/1000 and ph2bw/users1000 run-1 (phase2_requests: 85,034 + 484,452
+% + 200,905 sent, all answered; checkpoints 1,426 + 1,931 + 820; directory and claims digests 3 positions each, 0 mismatches;
+% actions from workload_done without peer_received: 168,215 + 918,890 + 338,745). D531: column 1 is the 42 runs of 2026-12-04 13:41-17:23 (analysis/out/phase2/summary.csv
 % workload_actions and digest_checkpoints_compared summed over runs; requests from phase2_requests, perf/requests.log);
 % column 5 is the old column 1 (50 runs of 2026-11-29) plus the old evening column (15 score runs of 2026-12-03).
 % Batch 2 (D531): column 3 is the 54 sweep reruns of 2026-12-04/05 (analysis/out/phase2-sweeps/summary.csv, workload_actions
@@ -173,7 +176,7 @@ Measurements tied to the design's choices & the six parameter sweeps, each setti
 % D456: the list read line by line against the spec; the four extra cells cover what only Phase 1's runs had.
 
 
-\textbf{The processors' power setting.} The three node PCs have the same processor, yet in the earlier runs node~1 planned about three times more slowly than the other two below stress load, and so won few reports. The cause was a setting, not the machine. Node~1, and client PCs 2 and 3, were on the operating system's balanced power profile, which keeps a lightly loaded processor at a low clock, while nodes 2 and 3 were on its performance profile; no document had set it. Under stress load a busy processor speeds up under either profile, so there the three nodes planned alike. Each node bids its own measured time per plan, so at light load the election measured the setting more than the load. On 4 December 2026 all six PCs were set to the performance profile, checked on every PC before each round of runs. The ten Phase~2 cells, the imbalance cell, the election's three scores, the six parameter sweeps and the three extra failure cells were then run again, 3 runs each, on 4 and 5 December, and their earlier runs are kept as the record. The stress sweeps, the Phase~1 scenarios on the Phase~2 build, the network runs, the repeated use cases and the end-to-end session are the runs of 29 November to 3 December. Table~\ref{tab:powermode} sets the two side by side. Each node now takes about 2.7~ms a plan below stress load, and node~1 believes it won about a third of the rounds at every load, against 6\% and 16\% before at 100 and 1,000 users per client PC. The reports' latency did not change beyond the runs' spread, since the other two nodes had carried the light load at full speed. The tables of this section give the runs of 4 and 5 December wherever a cell ran again.
+\textbf{The processors' power setting.} The three node PCs have the same processor, yet in the earlier runs node~1 planned about three times more slowly than the other two below stress load, and so won few reports. The cause was a setting, not the machine. Node~1, and client PCs 2 and 3, were on the operating system's balanced power profile, which keeps a lightly loaded processor at a low clock, while nodes 2 and 3 were on its performance profile; no document had set it. Under stress load a busy processor speeds up under either profile, so there the three nodes planned alike. Each node bids its own measured time per plan, so at light load the election measured the setting more than the load. On 4 December 2026 all six PCs were set to the performance profile, checked on every PC before each round of runs. The ten Phase~2 cells, the imbalance cell, the election's three scores, the six parameter sweeps and the three extra failure cells were then run again, 3 runs each, on 4 and 5 December, and their earlier runs are kept as the record. On 5 December the Phase~1 scenarios on the Phase~2 build, the end-to-end session, the repeated use cases and the 1,000-users network run were run again the same way, after one client PC was replaced (Section~\ref{sec:labwork}). The stress sweeps and the other network runs are those of 1 to 3 December. Table~\ref{tab:powermode} sets the two side by side. Each node now takes about 2.7~ms a plan below stress load, and node~1 believes it won about a third of the rounds at every load, against 6\% and 16\% before at 100 and 1,000 users per client PC. The reports' latency did not change beyond the runs' spread, since the other two nodes had carried the light load at full speed. The tables of this section give the runs of 4 and 5 December wherever a cell ran again.
 % D531. Before: bid_sent.service_us medians per node in the runs of 2026-11-29 (ph2users), won shares from the old tab:wonshare
 % (analysis/out/powersave/phase2-races), p50_ms and p99_ms from analysis/out/powersave/phase2/summary.csv. After: service_us
 % medians over the 3 runs of 2026-12-04 (analysis/out/perf/service.log), won shares from perf/races_table.log, latency from
@@ -728,24 +731,26 @@ No planning & 8,000 & 1 & 4.0 & 1 & 0 & 0\% & 2.27 \\
 % analysis/out/phase2/runs/<cell>-run-*.json: cpu_cores_mean, queued_max, udp_drops_nodes, udp_request_loss_share,
 % net_bytes_per_s_mean, degraded_entered (18 at ph2light-8500), udp_drops_client_pc_max (0 in every step).
 
-\textbf{The network on every PC.} The programs do not log their peer-to-peer bytes, and the client PCs log no network gauge of their own, so four runs were made again on 3 December with every PC's network interfaces read once a second (Table~\ref{tab:network}): the 1,000- and 5,000-users cells, the peak with Phase~1's settings at 9,000 users per PC, and the collapse with no planning work at 8,500. A client PC's traffic is its programs' cloud calls and their peer-to-peer messages to programs on the other PCs; copies between programs on the same PC never reach the wire. The busiest PC moved 4.0~MB/s, in and out together, at the peak, 32~Mbit/s, about 3\% of its 1~Gbit/s cable, and no PC passed 4.5~MB/s in any second. The nodes on the Wi-Fi moved 2.4~MB/s each, under 4\% of their 540~Mbit/s. A client PC's traffic levels off at 3 to 4~MB/s as its users grow, because each program keeps at most 256 gossip copies in flight. Client PC~3 carried least at 1,000 users per PC, 0.8~MB/s, since its programs are on no zone's peer list. At the collapse the traffic fell, as the nodes stopped answering. Bandwidth was never the limit.
+\textbf{The network on every PC.} The programs do not log their peer-to-peer bytes, and the client PCs log no network gauge of their own, so four runs were made again with every PC's network interfaces read once a second, the 1,000-users run on 5 December and the other three on 3 December (Table~\ref{tab:network}): the 1,000- and 5,000-users cells, the peak with Phase~1's settings at 9,000 users per PC, and the collapse with no planning work at 8,500. A client PC's traffic is its programs' cloud calls and their peer-to-peer messages to programs on the other PCs; copies between programs on the same PC never reach the wire. The busiest PC moved 4.8~MB/s, in and out together, at 1,000 users per PC, 38~Mbit/s, about 4\% of its 1~Gbit/s cable, and no PC passed 5.1~MB/s in any second. The nodes on the Wi-Fi moved at most 2.4~MB/s each, at the peak, under 4\% of their 540~Mbit/s. A client PC's traffic stays between 2 and 5~MB/s as its users grow, because each program keeps at most 256 gossip copies in flight, so the zone traffic does not grow with the users. Client PC~3 carried least at 1,000 users per PC, 0.8~MB/s, since its programs are on no zone's peer list. At the collapse the traffic fell, as the nodes stopped answering. Bandwidth was never the limit.
 
 \begin{table}[!htb]
 \centering\small
-\caption{The network traffic of each PC, in and out together, in MB/s: the mean over the 2 measured minutes and, in brackets, the busiest second. One run each, on 3 December 2026, with every PC's network interfaces read once a second. Client PC~2 and nodes 1 and 3 reach the others over the Wi-Fi at 540~Mbit/s, about 67~MB/s; the rest over 1~Gbit/s cable, about 125~MB/s.}
+\caption{The network traffic of each PC, in and out together, in MB/s: the mean over the 2 measured minutes and, in brackets, the busiest second. One run each, with every PC's network interfaces read once a second: the 1,000-users run on 5 December 2026, the other three on 3 December. Nodes 1 and 3 reach the others over the Wi-Fi at 540~Mbit/s, about 67~MB/s, and so did client PC~2 on 3 December; the rest over 1~Gbit/s cable, about 125~MB/s, and client PC~2 too on 5 December (Section~\ref{sec:labwork}).}
 \label{tab:network}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lR{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}@{}}
 \toprule
 Run & Client PC 1 & Client PC 2 & Client PC 3 & Node 1 & Node 2 & Node 3 \\
 \midrule
-1,000 users per PC & 2.8 (4.1) & 2.7 (4.0) & 0.8 (0.8) & 0.6 (0.7) & 0.7 (0.8) & 0.7 (0.8) \\
+1,000 users per PC & 4.8 (5.1) & 4.6 (4.7) & 0.8 (0.9) & 0.8 (0.8) & 0.8 (0.8) & 0.8 (0.9) \\
 5,000 users per PC & 3.1 (4.1) & 2.4 (3.9) & 1.7 (2.0) & 1.3 (1.5) & 1.4 (1.6) & 1.4 (1.6) \\
 Peak, Phase~1's settings, 9,000 & 4.0 (4.5) & 2.1 (2.7) & 3.5 (3.9) & 2.3 (2.6) & 2.4 (2.7) & 2.4 (2.5) \\
 Collapse, no planning, 8,500 & 0.6 (1.4) & 0.5 (1.4) & 0.5 (1.4) & 0.5 (1.8) & 0.8 (4.4) & 0.5 (2.5) \\
 \bottomrule
 \end{tabular}
 \end{table}
+% users1000 run again 2026-12-05 14:27-14:31 (D531 batch 4, bw-users1000.sh; bw_read.py: client 1 4.80 (peak rx+tx 5.05),
+% client 2 4.56 (4.73) on the replacement PC's cable, client 3 0.82 (0.89), nodes 0.77-0.78 (0.82-0.85)).
 % runs/ph2bw/{users1000,users5000,tuned9000,light8500}/run-1: copies of ph2users-1000, ph2users-5000, ph2tuned-9000 and
 % ph2light-8500, one run each (2026-12-03 14:50-15:14), with bw-<pc>.log = /proc/net/dev each second; the interface
 % that carried the traffic (enp0s31f6 cabled, wlp0s20f3 Wi-Fi). Client PC 2's programs gave up 3,176 reports at 9,000,
@@ -1370,7 +1375,8 @@ Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no 
 
 Phase 2 must not break Phase 1. The five Phase 1 scenarios are run again on the final Phase 2 build, with the lifecycle switched off. They are run the same way as in Phase 1, so the two builds are compared like with like (Table~\ref{tab:regression}).
 They are a shorter pass of the Phase 1 series, run with the same runner, the same cells and the same faults: each cell at one or two of the Phase 1 loads, twice, and the random-fault run once, 15 runs in all.
-% The regress mode of the Phase 1 runner (D449), repeats 21 and 22, on lab-final 450e6a9, 2026-11-29;
+% The regress mode of the Phase 1 runner (D449), repeats 21 and 22, run again 2026-12-05 13:41-14:27 on the performance
+% profile (D531 batch 4; the 2026-11-29 pass on lab-final 450e6a9 is in analysis/out/p2regress-old and archived on client PC 3);
 % figures from analysis/phase1/phase1_analyze.py over runs/p2regress (analysis/out/p2regress/cells.csv).
 
 \begin{table}[!htb]
@@ -1381,11 +1387,11 @@ They are a shorter pass of the Phase 1 series, run with the same runner, the sam
 \toprule
 Scenario & Phase 1 build \cite{phase1} & Phase 2 build & Consistent \\
 \midrule
-1. Normal cloud operation & Each node won 31.4\% to 34.5\% of the work at every load from 1,000 to 9,000 reports a second & Each node won 20\% to 42\% over load steps up to 4,200 reports a second, and 25\% to 40\% at 10,000; node 1 the least in every run & Partly: work is shared by all three, less evenly \\
-2. Load imbalance & The slowed node's share fell from 33.4\% to 4.9\% and came back to 33.3\% & The slowed node's share fell from 24\% to 12\% and came back to 30\% & Consistent, by less: it started lower \\
-3. Server failure & The others went on without the silent node in about 1.04 s; nobody gave up up to 20,000 a second & The others went on without the silent node in about 1.03 s; nobody gave up at 5,000 and 10,000 a second, silenced or killed & Consistent \\
-4. Server recovery & A full member again 0.8 s to 10.5 s after the fault, up to 20,000 a second; one digest at the end in all 45 runs & A full member again 1.6 s to 5.5 s after the fault, means per cell; one digest at the end in all 15 runs; 9 random faults in 315 s, each recovered within 0.7 s & Consistent \\
-9. Scale and stress & Held 12,000 reports a second with the planning load, and 30,000 with almost none & Held 12,000 reports a second with the planning load (p99 279 ms) and 10,000 with none (p99 164 ms), the rates rerun & Consistent, at the rates rerun \\
+1. Normal cloud operation & Each node won 31.4\% to 34.5\% of the work at every load from 1,000 to 9,000 reports a second & Each node won 31.8\% to 34.4\% of the work over load steps up to 4,200 reports a second, 30.8\% to 35.3\% at 10,000 and 30.0\% to 35.2\% at 12,000 & Consistent \\
+2. Load imbalance & The slowed node's share fell from 33.4\% to 4.9\% and came back to 33.3\% & The slowed node's share fell from 27\% to 13\% and came back to 34\% & Consistent, by less \\
+3. Server failure & The others went on without the silent node in about 1.04 s; nobody gave up up to 20,000 a second & The others went on without the silent node in about 1.02 s when it was silenced and 1.24 s when it was killed; nobody gave up at 5,000 and 10,000 a second & Consistent \\
+4. Server recovery & A full member again 0.8 s to 10.5 s after the fault, up to 20,000 a second; one digest at the end in all 45 runs & A full member again 1.4 s to 4.1 s after the fault, means per cell; one digest at the end in all 15 runs; 9 random faults in 315 s, each recovered within 0.5 s & Consistent \\
+9. Scale and stress & Held 12,000 reports a second with the planning load, and 30,000 with almost none & Held 12,000 reports a second with the planning load (p99 219 ms) and 10,000 with none (p99 155 ms), the rates rerun & Consistent, at the rates rerun \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1393,4 +1399,4 @@ Scenario & Phase 1 build \cite{phase1} & Phase 2 build & Consistent \\
 % others_dropped_it_ms, gave_up (3: f1-5000, f0-10000, k0-10000); member_again_ms, digest_mismatches,
 % recovery_ms_max, fault_elections (4: f*, k0, r1-3000); answered_per_s, p99_ms (9: s1-12000, s0-10000).
 
-Every scenario behaved as in Phase 1 but one: in normal operation the work was shared less evenly, and node 1 won the least in every run. The two series ran on different days, on a different network (here node 2 was wired, nodes 1 and 3 on the lab Wi-Fi), and these runs came before the power setting of 4 December (Section~\ref{sec:method}); bidding gives each plan to the node that bids best, so the shares follow the machines as they were that day. The difference cost nothing: no report was lost and the nodes always agreed.
+Every scenario behaved as in Phase 1. In normal operation each node won 30\% to 35\% of the work in every run, as in Phase~1, and the three nodes planned at the same speed, about 3.5~ms a plan each. The 15 runs were made on 5 December, with every PC on the performance power setting (Section~\ref{sec:method}). Their first pass, on 29 November, before the power setting was fixed, had shared the work less evenly, node~1 winning 13\% to 32\%, which is the same cause as Table~\ref{tab:powermode} shows for the Phase~2 cells. No report was lost and the nodes always agreed in either pass.

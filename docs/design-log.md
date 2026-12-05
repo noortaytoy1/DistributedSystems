@@ -12166,3 +12166,18 @@ These add to older entries without changing their text. An entry can have more t
   the series driver `analysis/phase2_extra/perf-series.sh`; the report's results section, abstract and limits.
 - **How we check it.** Each round of the series prints the six profiles; `bid_sent.service_us` per node in the new
   runs must be within a few percent of each other at every load.
+- **Outcome, 2026-12-05.** Batches 1 and 2 ran in full (42 and 63 runs). Batch 3 (stress) ran 25 of 46 runs
+  before client PC 2 (cse-p07-2167-24) lost its link and then froze with SSD read errors; Noor decided the report keeps
+  the stress series of 1 December, in which the three nodes planned alike, and the 25 new runs are not used. Client PC 2
+  was replaced by cse-p07-2167-23 (i7-13700 like the others, cabled at 10.7.57.140; `experiments/hosts-ph2`): PC 1's key
+  in `authorized_keys`, the repo and the release binaries copied from PC 1, the performance profile, lingering, and
+  `net.core.rmem_max` 8,388,608 (client PC 3 was also raised to it, by Noor, during the Phase 1 scenarios, before the network run; it had
+  logged 0 `UdpRcvbufErrors` since its boot of 24 November). A 25 s smoke run gave 945 / 934 / 872 reports per client
+  PC, none given up. Batch 4 (`analysis/phase2_extra/perf-series4.sh`) then ran 13:41-14:51: the Phase 1 scenarios
+  (15 runs, `runs/p2regress`, analysed into `analysis/out/p2regress`; the 29 Nov pass kept in `p2regress-old`), the
+  1,000-users network run, the repeated use cases and the end-to-end session, one run each; a watcher checked the six
+  profiles and buffers every 2 minutes and found no change. Every request was accounted for (770,391 in the three
+  Phase 2 runs), and `bid_sent.service_us` medians were equal across nodes (about 2.7 ms Phase 2, 3.5 ms Phase 1). The
+  Phase 1 scenarios now share the work 30-35% a node, as in Phase 1 (node 1 had won 13-32% on 29 Nov).
+  `session_facts.py` takes `SESSION_DAY` for the session's date. The report's regression, network, use-case and
+  repeat tables, the totals, the series table and the lab-week figure give batch 4's runs.

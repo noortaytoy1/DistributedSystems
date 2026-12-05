@@ -44,12 +44,15 @@ The results of Section~\ref{sec:results} come from one lab week, 29 November to 
   \draw[runbar] (\lwx{5}{13}{41},\by-0.13) rectangle (\lwx{5}{17}{23},\by+0.13);
   \draw[runbar] (\lwx{5}{20}{42},\by-0.13) rectangle (\lwx{6}{1}{49},\by+0.13);
   \draw[oldbar] (\lwx{6}{2}{0},\by-0.13) rectangle (\lwx{6}{4}{50},\by+0.13);
+  \draw[runbar] (\lwx{6}{13}{41},\by-0.13) rectangle (\lwx{6}{14}{51},\by+0.13);
   % below
   \node[ev, anchor=north] (s1) at (\lwx{0}{16}{0},-2.35) {ten Phase~2 cells, 50 runs; Phase~1 scenarios, 15};
   \node[ev, anchor=north] (s2) at (\lwx{2}{16}{0},-2.35) {stress sweeps and extra cells, 61 runs};
   \node[ev, anchor=north] (s3) at (\lwx{3}{23}{50},-2.35) {parameter sweeps, 90 runs, overnight};
   \node[ev=1.55cm, anchor=north] (s5) at (\lwx{4}{23}{18},-2.35) {score comparison, 15 runs};
   \node[ev=1.55cm, anchor=north] (s7) at (\lwx{5}{23}{15},-2.35) {reruns, batch~2, 63 runs};
+  \node[ev=1.3cm, anchor=north east] (s9) at (16.75,-2.35) {reruns, batch~4, 18 runs};
+  \draw[lead] (\lwx{6}{14}{16},\by-0.13) -- (\lwx{6}{14}{16},-2.25) -| (s9.north);
   \foreach \x/\n in {{\lwx{0}{16}{0}}/s1,{\lwx{2}{16}{0}}/s2,{\lwx{3}{23}{50}}/s3,{\lwx{4}{23}{18}}/s5,{\lwx{5}{23}{15}}/s7}
     \draw[lead] (\x,\by-0.13) -- (\n.north);
   % above
@@ -109,7 +112,7 @@ The results of Section~\ref{sec:results} come from one lab week, 29 November to 
 
 \subsection{The series}
 
-Table~\ref{tab:series} lists every series in the order it ran. Each series is a list of cells that the runner works through on its own, one run at a time; the earlier ones went cell by cell, and the reruns of 4 and 5 December in rounds, each round running every cell of the batch once. In all, the Phase~2 runs of the report are 330, with about 97.4 million reports sent, none unaccounted for, besides the 15 runs of the Phase~1 scenarios (Table~\ref{tab:totals}).
+Table~\ref{tab:series} lists every series in the order it ran. Each series is a list of cells that the runner works through on its own, one run at a time; the earlier ones went cell by cell, and the reruns of 4 and 5 December in rounds, each round running every cell of the batch once. In all, the Phase~2 runs of the report are 333, with about 98.1 million reports sent, none unaccounted for, besides the 15 runs of the Phase~1 scenarios (Table~\ref{tab:totals}).
 
 \begin{table}[!htb]
 \centering\small
@@ -121,22 +124,24 @@ Table~\ref{tab:series} lists every series in the order it ran. Each series is a 
 When & What ran & Runs & Reports sent & In the report \\
 \midrule
 29 Nov, 13:16--17:49 & the ten Phase~2 cells, 5 runs each, cell by cell & 50 & 10,433,376 & earlier record \\
-29 Nov, 17:49--18:36 & the Phase~1 scenarios on the Phase~2 build & 15 & 14,742,164 & results (Section~\ref{sec:regression}) \\
+29 Nov, 17:49--18:36 & the Phase~1 scenarios on the Phase~2 build & 15 & 14,742,164 & earlier record \\
 1 Dec, 11:21--20:30 & the four stress sweeps and their 5-minute holds; the four extra cells: the failure at 100 and 1,750 users per PC, the elected faults and the slowed node & 61 & 40,387,304 & results, but for the 13 runs of the failure cells and elected faults, kept as the earlier record \\
 2 Dec, 18:47 to 3 Dec, 04:54 & the six parameter sweeps, 18 cells, 5 runs each & 90 & 17,369,170 & earlier record \\
-3 Dec, 13:47--16:39 & the end-to-end session, the four network runs, the failure at stress load (3 runs) and the repeated use cases & 9 & 5,357,083 & results \\
+3 Dec, 13:47--16:39 & the end-to-end session, the four network runs, the failure at stress load (3 runs) and the repeated use cases & 9 & 5,357,083 & results, but for the session, the repeated use cases and the 1,000-users network run, kept as the earlier record \\
 3 Dec, 22:37 to 4 Dec, 00:00 & the election's three scores, 5 runs each, interleaved & 15 & 2,837,454 & earlier record \\
 4 Dec, 13:41--17:23 & reruns, batch~1: the ten cells, the slowed node and the three scores, 3 runs a cell, in rounds & 42 & 8,649,332 & results \\
 4 Dec, 20:42 to 5 Dec, 01:49 & reruns, batch~2: the six sweeps, the failure at 100 and 1,750 users per PC and the elected faults, 3 runs a cell, in rounds & 63 & 12,337,394 & results \\
 5 Dec, 02:00--04:50 & the stress series again & 25 of 46 & -- & not used \\
+5 Dec, 13:41--14:51 & reruns, batch~4: the Phase~1 scenarios on the Phase~2 build, the 1,000-users network run, the repeated use cases and the end-to-end session, with client PC~2 replaced & 18 & 15,512,565 & results \\
 \midrule
-In all & the Phase~2 runs of Table~\ref{tab:totals} & 330 & 97.4 million & \\
+In all & the Phase~2 runs of Table~\ref{tab:totals} & 333 & 98.1 million & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 % Reports: docs/phase2-results.md Totals and D455, D457, D527. Batch 2 = 10,696,908 (sweeps, requests-sweeps.log)
 % + 1,640,486 (the 9 extra reruns, requests-extra.log). Times: run.json mtimes and the series' .out files under runs/.
-% The 330 = 50 + 61 + 90 + 9 + 15 + 42 + 63; the 97,371,113 = the column sums of tab:totals (abstract comment, D531).
+% The 333 = 50 + 61 + 90 + 9 + 15 + 42 + 63 + 3 (batch 4's Phase 2 runs; its 15 Phase 1 runs replace those of 29 Nov in the
+% 15 named apart); the 98,141,504 = the column sums of tab:totals but the Phase 1 scenarios (abstract comment, D531).
 
 \subsection{The problems, and how each was handled}
 
@@ -154,4 +159,9 @@ In all & the Phase~2 runs of Table~\ref{tab:totals} & 330 & 97.4 million & \\
 
 \textbf{Jobs that outlive their session.} A series runs for hours, and its analysis after it, longer than the login session that starts them can be counted on to last. The series and the analysis were therefore moved to user services, which keep running whatever happens to the session that started them.
 
-\textbf{Client PC~2's failure (5 December).} The stress series ran again from 02:00, with every PC on the performance profile, and 25 of its 46 runs were complete by 04:50. From 04:50 to 05:06 client PC~2's Wi-Fi link dropped. The run under way, a 5-minute hold, lost client PC~2's logs, and the runner stopped the series, since a client PC had ended with an error. The series was resumed to run it again, and at about 06:31 client PC~2 froze. On restart its root file system could not be mounted: its SSD returned an input/output error on one block, and the file system needed a check by hand. The series were changed to wait until every PC answers before a run starts, and to run again a run broken by a PC that vanished. The report keeps the stress series of 1 December. In it the three nodes planned at the same speed, since under stress load a busy processor speeds up under either profile (Section~\ref{sec:method}); the 25 new runs are not used. The rest of that series did not run, nor the series after it, so the Phase~1 scenarios on the Phase~2 build, the network runs, the repeated use cases and the end-to-end session also keep their earlier runs.
+\textbf{Client PC~2's failure (5 December).} The stress series ran again from 02:00, with every PC on the performance profile, and 25 of its 46 runs were complete by 04:50. From 04:50 to 05:06 client PC~2's Wi-Fi link dropped. The run under way, a 5-minute hold, lost client PC~2's logs, and the runner stopped the series, since a client PC had ended with an error. The series was resumed to run it again, and at about 06:31 client PC~2 froze. On restart its root file system could not be mounted: its SSD returned an input/output error on one block, and the file system needed a check by hand. The series were changed to wait until every PC answers before a run starts, and to run again a run broken by a PC that vanished. The report keeps the stress series of 1 December. In it the three nodes planned at the same speed, since under stress load a busy processor speeds up under either profile (Section~\ref{sec:method}); the 25 new runs are not used. The rest of that series did not run.
+
+\textbf{A new client PC~2 (5 December).} Client PC~2's SSD did not recover: after the check its root file system mounted, but its desktop and its programs failed on read errors. Another PC of the same lab, with the same processor, took its place. It was given client PC~1's key for SSH, the build and the experiment programs, the performance power profile and the same network buffer size as the others, and it joined the lab's cable, not the Wi-Fi. A 25-second run on all six PCs checked it before any series: its programs answered as many reports as the other client PCs', and none gave up. The fourth batch of reruns then ran from 13:41 to 14:51: the Phase~1 scenarios on the Phase~2 build, the 1,000-users network run, the repeated use cases and the end-to-end session, with every PC checked on the performance profile every 2 minutes throughout. None of its 18 runs lost a report, and in every run the three nodes took the same time to plan, about 2.7~ms a plan in the Phase~2 runs.
+% D531 batch 4: replacement cse-p07-2167-23 (10.7.57.140, cabled; experiments/hosts-ph2); smoke run ph2smoke-100 at 25 s, client
+% PCs 945 / 934 / 872 reports, 0 gave up (not kept). bid_sent.service_us medians: p2regress e1-steps 3,565 / 3,590 / 3,517 us;
+% ph2session 2,695 / 2,722 / 2,689; ph2repeat 2,686 / 2,752 / 2,689.

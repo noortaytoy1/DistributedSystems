@@ -128,10 +128,10 @@ The web page from Phase 1 runs on a client PC and holds its own client middlewar
 
 \subsection{One session, end to end}
 \label{sec:session}
-% The order of docs/demo.md's end-to-end session; run on 2026-12-03 (runs/ph2session/100/run-1), what each
+% The order of docs/demo.md's end-to-end session; run on 2026-12-03 and again 2026-12-05 (runs/ph2session/100/run-1), what each
 % step showed is in tab:usecases.
 
-The demonstration runs every scenario in one session, on the six PCs, with the Phase 1 cloud underneath. Table~\ref{tab:session} gives the order. The session was run in full on the six PCs on 3 December 2026, with 100 users on each client PC throughout, and every step showed what it was meant to; Table~\ref{tab:usecases} gives what each showed.
+The demonstration runs every scenario in one session, on the six PCs, with the Phase 1 cloud underneath. Table~\ref{tab:session} gives the order. The session was run in full on the six PCs on 3 December 2026, and again on 5 December with every PC on the performance power setting, with 100 users on each client PC throughout, and every step showed what it was meant to both times; Table~\ref{tab:usecases} gives what each showed.
 
 \begin{table}[!htb]
 \centering\small
@@ -156,7 +156,7 @@ Step & What is done & Scenarios \\
 \subsection{One report, traced through the system}
 \label{sec:trace}
 
-Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it, which makes the incident service traceable request by request. Table~\ref{tab:trace} follows one report of the session: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
+Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it, which makes the incident service traceable request by request. Table~\ref{tab:trace} follows one report of the session's first run, on 3 December: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
 
 \begin{table}[!htb]
 \centering\small
@@ -179,7 +179,7 @@ Time, ms & Where & What happened \\
 \bottomrule
 \end{tabularx}
 \end{table}
-% runs/ph2session/100/run-1: request {client 11, seq 1796298483086800} in frontend-11 and node-1..3 logs (client_sent,
+% The 2026-12-03 session (archived on client PC 3, rescuemesh-archive/pc1-runs-old/ph2session-powersave): request {client 11, seq 1796298483086800} in frontend-11 and node-1..3 logs (client_sent,
 % request_received, bid_sent, bid_round_closed, commit, replied, client_done, release_proposed); the update
 % {origin 11, seq 1796298483086792} (gossip_published, gossip_received in client-*.jsonl.gz); state_checkpoint at 7700.
 

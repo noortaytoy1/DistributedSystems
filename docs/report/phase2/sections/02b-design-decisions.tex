@@ -143,7 +143,7 @@ Three of Phase~1's decisions carry Phase~2 so directly that they belong in this 
 
 \textbf{What it costs.} A silent node holds up every round until the others drop it, so every failure costs at least the detection time. Every member sends in every round, even when it has nothing to say, and every answer waits for a round. With the cells' 150~ms timer the two node PCs on the lab Wi-Fi were dropped and readmitted every few seconds, which is the tail of the slowest reports (Section~\ref{sec:limits}).
 
-\textbf{What the lab measured.} The Phase~1 scenarios, run again on the Phase~2 build, held 12,000 reports a second with the planning work on, as in Phase~1, and the others went on without a silenced node in about 1.03~s (Table~\ref{tab:regression}). With Phase~2 on and the cells' timers, a silenced node was left behind in 176 to 184~ms at every load, and no report gave up (Table~\ref{tab:faultload}). With Phase~1's stress settings Phase~2 kept pace with 15,171 operations a second and answered 26,165 at its peak (Table~\ref{tab:stress}). Across every run in this report, no request went unaccounted for and the nodes' state never differed at a checkpoint, but in one run past the breaking point, where one node found its copy was not the log and rebuilt it (Table~\ref{tab:totals}).
+\textbf{What the lab measured.} The Phase~1 scenarios, run again on the Phase~2 build, held 12,000 reports a second with the planning work on, as in Phase~1, and the others went on without a silenced node in about 1.02~s (Table~\ref{tab:regression}). With Phase~2 on and the cells' timers, a silenced node was left behind in 176 to 184~ms at every load, and no report gave up (Table~\ref{tab:faultload}). With Phase~1's stress settings Phase~2 kept pace with 15,171 operations a second and answered 26,165 at its peak (Table~\ref{tab:stress}). Across every run in this report, no request went unaccounted for and the nodes' state never differed at a checkpoint, but in one run past the breaking point, where one node found its copy was not the log and rebuilt it (Table~\ref{tab:totals}).
 
 \subsubsection{A load-based election for every report}
 % D2 (per-request bidding, Contract Net), D33 (no leader dispatch), D110 (takeover), D45 (score).
@@ -337,7 +337,7 @@ Three of Phase~1's decisions carry Phase~2 so directly that they belong in this 
 
 \textbf{What it costs.} Interactions between the variables are not measured: no cell has both outages and 5,000 users per client PC. Three runs a point leave some steps within the runs' spread, as for the peer tries. The logs of the largest runs did not fit one lab PC's memory, so some of their figures were left out of the analysis (Section~\ref{sec:limits}).
 
-\textbf{What the lab measured.} Over 330 Phase~2 runs and 97.4 million reports, no request went unaccounted for (Table~\ref{tab:totals}). Every experiment, with its settings and runs, is in Table~\ref{tab:catalogue}.
+\textbf{What the lab measured.} Over 333 Phase~2 runs and 98.1 million reports, no request went unaccounted for (Table~\ref{tab:totals}). Every experiment, with its settings and runs, is in Table~\ref{tab:catalogue}.
 
 % ----------------------------------------------------------------------------------------------
 \subsection{The decisions in one table}
