@@ -112,7 +112,7 @@ The results of Section~\ref{sec:results} come from one lab week, 29 November to 
 
 \subsection{The series}
 
-Table~\ref{tab:series} lists every series in the order it ran. Each series is a list of cells that the runner works through on its own, one run at a time; the earlier ones went cell by cell, and the reruns of 4 and 5 December in rounds, each round running every cell of the batch once. In all, the Phase~2 runs of the report are 334, with about 98.2 million reports sent, none unaccounted for, besides the 15 runs of the Phase~1 scenarios (Table~\ref{tab:totals}).
+Table~\ref{tab:series} lists every series in the order it ran. Each series is a list of cells that the runner works through on its own, one run at a time; the earlier ones went cell by cell, and the reruns of 4 and 5 December in rounds, each round running every cell of the batch once. In all, the Phase~2 runs of the report are 337, with about 98.8 million reports sent, none unaccounted for, besides the 15 runs of the Phase~1 scenarios (Table~\ref{tab:totals}).
 
 \begin{table}[!htb]
 \centering\small
@@ -134,15 +134,16 @@ When & What ran & Runs & Reports sent & In the report \\
 5 Dec, 02:00--04:50 & the stress series again & 25 of 46 & -- & not used \\
 5 Dec, 13:41--14:51 & reruns, batch~4: the Phase~1 scenarios on the Phase~2 build, the 1,000-users network run, the repeated use cases and the end-to-end session, with client PC~2 replaced & 18 & 15,512,565 & results \\
 5 Dec, 15:19--15:24 & the whole cloud off for 20~s, with 100 users per client PC & 1 & 29,906 & results (Section~\ref{sec:p2more}) \\
+5 Dec, 15:31--15:42 & the 1,000-users cell with Phase~1's timers, 3 runs & 3 & 589,869 & results (Table~\ref{tab:timers}) \\
 \midrule
-In all & the Phase~2 runs of Table~\ref{tab:totals} & 334 & 98.2 million & \\
+In all & the Phase~2 runs of Table~\ref{tab:totals} & 337 & 98.8 million & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 % Reports: docs/phase2-results.md Totals and D455, D457, D527. Batch 2 = 10,696,908 (sweeps, requests-sweeps.log)
 % + 1,640,486 (the 9 extra reruns, requests-extra.log). Times: run.json mtimes and the series' .out files under runs/.
-% The 334 = 50 + 61 + 90 + 9 + 15 + 42 + 63 + 3 + 1 (batch 4's Phase 2 runs and the cloud-off run, D532; its 15 Phase 1 runs replace those of 29 Nov in the
-% 15 named apart); the 98,171,410 = the column sums of tab:totals but the Phase 1 scenarios (abstract comment, D531).
+% The 337 = 50 + 61 + 90 + 9 + 15 + 42 + 63 + 3 + 1 + 3 (batch 4's Phase 2 runs, the cloud-off run, D532, and the timers, D533; its 15 Phase 1 runs replace those of 29 Nov in the
+% 15 named apart); the 98,761,279 = the column sums of tab:totals but the Phase 1 scenarios (abstract comment, D531).
 
 \subsection{The problems, and how each was handled}
 

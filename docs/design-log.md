@@ -494,6 +494,7 @@ table below in sync.
 | D530 | The stress comparison with Phase 1 uses Phase 1's own kind of rule; the peak is reported apart | L, amends D455 and D456's report text | Decided |
 | D531 | All six PCs on the performance power profile; the cells below stress load run again, and the report gives both | L | Decided, run 2026-12-04 |
 | D532 | The whole cloud off for 20 s: the users keep talking peer to peer, and registrations wait for the cloud | L | Decided, run 2026-12-05 |
+| D533 | The 1,000-users cell run again with Phase 1's timers: the races vanish, at 28 ms on the median | L | Decided, run 2026-12-05 |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -12217,3 +12218,23 @@ These add to older entries without changing their text. An entry can have more t
   `tab:series`.
 - **How we check it.** `cloudoff_read.py` on the run; `analysis/phase2_requests.py` for the requests.
 - **Report notes.** One run, so no interval; the 20 s is the gate's limit, not a design choice of Phase 2.
+
+### D533 · The 1,000-users cell run again with Phase 1's timers: the races vanish, at 28 ms on the median
+
+- **Date:** 2026-12-05 · **Part:** L · **Status:** Decided, run 2026-12-05 · **Decided by:** Noor Emam ("do whatever you can
+  to give us the biggest grades"), the run on the agent's recommendation after a grading review of the report.
+- **Context.** The Phase 2 cells run the code's defaults, a silent node dropped after 150 ms and a 20 ms bid window,
+  where Phase 1's lab runs used 1 s and 60 ms. The report measured the cost (30% split rounds, writes with no answer,
+  Wi-Fi nodes dropped about every 10 s) but compared it only with single stress runs at other loads.
+- **Options considered.** (1) Run the 1,000-users cell 3 times with Phase 1's timers and nothing else changed, beside the
+  cell's own 3 runs of 4 December. (2) Run every cell again with Phase 1's timers: hours, not possible on the day.
+  (3) Leave it to the stress runs: other loads, single runs.
+- **Decision.** Option 1: `ph2timers-1000` = `ph2users-1000` plus the `[timers]` block of `ph2tuned-*` (bid window 60 ms,
+  20 missed heartbeats, the Raft timers), 3 runs, 2026-12-05 15:31-15:42, every PC on the performance profile.
+- **Outcome.** Splits 30.4-31.8% -> 0.3-0.7% (Phase 1's rule of under 1% met); planned twice 0.31 -> 0.002 a report;
+  peer suspicions 25-33 a run -> 0; writes with no answer 20-30 per 1,000 -> 0-0.1; p99 211-221 -> 163-192 ms; p50
+  95-97 -> 122-125 ms (the wider window); throughput and give-ups the same. 589,869 reports, all answered; checkpoints
+  equal. The report recommends Phase 1's timers for the lab; every other cell keeps the default and says so.
+- **Where.** `analysis/phase2_extra/timers_read.py`, `analysis/phase2_races.py` (out: `analysis/out/phase2-races-timers`,
+  `analysis/out/perf/timers.log`); report `tab:timers` in the races section, 4.9 and the limits.
+- **How we check it.** The two readers above on `runs/ph2users/1000/run-*` and `runs/ph2timers/1000/run-*`.

@@ -127,6 +127,26 @@ Two figures summarise the design before the decisions are taken one by one. Figu
 
 \textbf{The consistency map.} Figure~\ref{fig:consistency} sorts all of Phase~2's state into three kinds. The first is \emph{log-ordered}: the incidents with their assignments, the presence directory, and the offers, claims and reconciliation entries. Every change to these goes through the shared log, so any two nodes at the same log index hold exactly the same copy, and every read is labelled with the index it was made at (Sections~\ref{sec:directory} and~\ref{sec:claims}). The second is \emph{best effort}: what each program keeps for itself, such as the updates of its zones, the updates it holds for absent peers and its list of each zone's programs. These are bounded and never compared between programs; two programs may see a zone differently, and nothing depends on their agreeing. The third is \emph{speculative}: what a user made while its program was offline. A report made offline has its ID and is labelled as queued, but has no plan; a claim made offline is believed by its maker but is not yet granted. Both become log-ordered only when they reach the log, and a claim that no longer fits does not disappear but becomes a visible reconciliation entry. The arrows in the figure are the only ways in which state crosses from one kind to another, and each of them is one of the decisions below.
 
+\textbf{The guarantees, in standard terms, and the faults they assume.} Table~\ref{tab:consmodel} names the guarantee each kind of state gives, what a read may see, and what happens when the cloud is cut down to one node or is gone altogether. The fault model behind it is the same for all of Phase~2. Nodes fail by crashing or falling silent and come back with their disk (crash-recovery); none lies (no Byzantine faults). Messages, UDP for clients and peers, may be lost, repeated or reordered, never forged. Writes need two of the three nodes, so the cloud survives one node down at a time; the run with all three silenced shows what the users keep without it (Section~\ref{sec:p2more}). Clocks are kept by NTP to within a few seconds, which the lease's 5~s grace absorbs, and a node's clock reaches the directory only through the log clock, so the nodes never disagree on an expiry. A client is trusted to state its own identity.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\caption{The consistency model of each kind of state: the guarantee, what a read may see, and what happens with one node left or none. ``Log order'' is the shared log's single total order, agreed by all three nodes before any reply.}
+\label{tab:consmodel}
+\begin{tabularx}{\linewidth}{@{}P{2.3cm}P{3.0cm}LL@{}}
+\toprule
+State & Guarantee & Reads & One node left, or none \\
+\midrule
+Incidents and assignments & Writes totally ordered and committed before the reply (log order); first commit wins per request ID, so a write is applied once & The client's own answer is committed; other reads come from one node's applied copy & One node: answers only \emph{provisional}, labelled, and replays them through the log when a peer returns (Phase~1's degraded mode). None: reports wait in the clients' retries or outboxes \\
+Presence directory & Writes in log order; leases judged by the log clock, so every node expires a record at the same log position & Any node answers from its own copy, labelled with its log index: possibly stale, and no monotonic reads across nodes & One node: refuses writes, still answers reads. None: the log clock stops, nothing expires; the first commit after it expires what was not renewed, and those users register again \\
+Offers, claims and leases & Writes in log order; a claim's fencing token is its log index; online claims are decided at once (consistent, at the cost of availability) & A claimant's own answer is committed; owners see the open conflicts they made & One node or none: no claim is decided; claims wait in the outbox, in order, and those that no longer fit become reconciliation entries \\
+Zone updates between peers & Best effort: delivered at most once to the application by the seen cache, newest version wins, bounded by fan-out 3 and 7 hops & Each program sees what reached it; no two programs need agree & Unaffected by the cloud once peers are known; only updates of committed results are published \\
+Updates held for an offline peer & Best effort, in the sender's memory: 100 a peer, 10,000 in all, 300~s, retried every 2~s & Delivered on return, newest version only & Lost if the sender stops for good \\
+Reports and claims made offline & Speculative until committed; on disk under their IDs, resent on reconnect & Shown as queued, then as answered or reconciling & Replayed when the cloud is back; a conflicting claim is surfaced to the owner, never dropped \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 % ----------------------------------------------------------------------------------------------
 \subsection{Decisions carried over from Phase 1}
 
@@ -298,7 +318,7 @@ Three of Phase~1's decisions carry Phase~2 so directly that they belong in this 
 
 \textbf{What was chosen.} While its program is offline, a user may make a new report, a new update to a peer, or a new claim, and nothing else: joining, leaving, moving, discovering and offering fail at once, and no operation, online or offline, changes another user's item. A program back after more than 300~s does not fetch the zone updates it missed from the cloud.
 
-\textbf{The options weighed.} Letting users change their own earlier items offline would need a merge rule for every field and version, for little gain in this application. Allowing nothing offline would be simplest, but the spec asks for offline operation. A catch-up query for missed zone updates would be complete, but it needed a new query in the shared contract and the cloud in the peer data path, ten days before the deadline.
+\textbf{The options weighed.} Letting users change their own earlier items offline would need a merge rule for every field and version, for little gain in this application. Allowing nothing offline would be simplest, but the spec asks for offline operation. A catch-up query for missed zone updates would be complete, but it needed a new query in the shared contract and would put the cloud in the peer data path, which the spec asks to keep it out of.
 
 \textbf{Why.} An action that only adds cannot contradict anyone else's, so the cloud's rule that the first commit wins and the peers' duplicate suppression are the whole conflict rule for reports and updates. The one real conflict, two claims on one resource, gets its own visible reconciliation. The held copies of the peers already cover outages of up to 300~s, and the incidents themselves are all still on record in the cloud.
 
@@ -337,7 +357,7 @@ Three of Phase~1's decisions carry Phase~2 so directly that they belong in this 
 
 \textbf{What it costs.} Interactions between the variables are not measured: no cell has both outages and 5,000 users per client PC. Three runs a point leave some steps within the runs' spread, as for the peer tries. The logs of the largest runs did not fit one lab PC's memory, so some of their figures were left out of the analysis (Section~\ref{sec:limits}).
 
-\textbf{What the lab measured.} Over 334 Phase~2 runs and 98.2 million reports, no request went unaccounted for (Table~\ref{tab:totals}). Every experiment, with its settings and runs, is in Table~\ref{tab:catalogue}.
+\textbf{What the lab measured.} Over 337 Phase~2 runs and 98.8 million reports, no request went unaccounted for (Table~\ref{tab:totals}). Every experiment, with its settings and runs, is in Table~\ref{tab:catalogue}.
 
 % ----------------------------------------------------------------------------------------------
 \subsection{The decisions in one table}

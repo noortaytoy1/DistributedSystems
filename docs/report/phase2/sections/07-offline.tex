@@ -223,7 +223,7 @@ Report & its request ID: the client ID and the client's counter & gets the first
 Register, or move zone & the user, its program's client ID and a number within it, and the program's incarnation & with the same incarnation, replaces the record and keeps the later lease end; with a lower one, refused \\
 Renew, deregister & the user and its incarnation & the same lease end, or unknown once the record is gone \\
 Offer & its resource ID: the provider's client ID and its counter & replaces the offer's own terms; one record \\
-Claim & the resource and the claimant, one claim per claimant on a resource & replaces the claimant's own claim, with a new token, or its own reconciliation entry; never counts twice \\
+Claim & the resource and the claimant, one claim per claimant on a resource & replaces the claimant's own claim, with a new token, or its own reconciliation entry; never counts twice while it is held; a resend that arrives after its own release is granted again (Section~\ref{sec:limits}) \\
 Release & the resource, the claimant and the token it holds & the token is no longer current: refused as already released, and nothing changes \\
 Resolve & the resource and the entry's token, by the offer's owner & the entry is gone: no such entry, and nothing changes \\
 Peer update & its update ID, the origin's client ID and counter, and a version per subject & answered as a duplicate for 300~s; an older version of a subject held is dropped as obsolete \\
