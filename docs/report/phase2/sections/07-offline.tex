@@ -202,7 +202,7 @@ When the gate opens, the program reconciles in a fixed order, shown in Figure~\r
 A program cannot know whether a message sent just before the cut got through, so every resend must be harmless. Three rules make it so.
 \begin{itemize}
   \item \textbf{IDs that never change.} A report has its request ID from the moment it is made, and a peer update its update ID. Neither changes on any resend, whether from the outbox, a redelivery round or a retry.
-  \item \textbf{First commit wins.} The cloud keeps the first committed result for each request ID. A later copy of the same report gets that result back and is never planned again. A claim has no request ID of its own; it is named by its resource and its claimant, who holds at most one claim on a resource. A resend of a claim the cloud already took therefore replaces the claimant's own claim, with a new token, and never counts twice.
+  \item \textbf{First commit wins.} This gives a resent report the course's at-most-once invocation semantics (Section~\ref{sec:remoteinv}). The cloud keeps the first committed result for each request ID. A later copy of the same report gets that result back and is never planned again. A claim has no request ID of its own; it is named by its resource and its claimant, who holds at most one claim on a resource. A resend of a claim the cloud already took therefore replaces the claimant's own claim, with a new token, and never counts twice.
   \item \textbf{Seen caches.} A peer keeps the update IDs it has taken for 300\,s and answers a repeat as a duplicate, which the sender takes as delivered. Held updates are never resent after that time.
 \end{itemize}
 % D113, D315 (IDs), D27 (first commit wins), D461 (seen-set), D408 (age matches SEEN_FOR).

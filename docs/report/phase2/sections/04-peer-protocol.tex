@@ -161,7 +161,7 @@ A program and the cloud & A remote procedure call (tarpc over UDP) sent to all t
 
 \subsection{The peer update and its acknowledgement}
 
-All peer traffic uses one message, the peer update (Table~\ref{tab:p2pupdate}). It goes from one program to one other program and is answered by an acknowledgement. The acknowledgement is the call's reply, not a second kind of message, so the sender can time the round trip on its own clock. It covers one hop only: a program that forwards an update gets its own acknowledgement from the next one.
+All peer traffic uses one message, the peer update (Table~\ref{tab:p2pupdate}), in the course's request-reply protocol in its RR form: a request answered by an acknowledgement, retransmitted on timeout under the same ID, with duplicates filtered at the receiver (Section~\ref{sec:remoteinv}). It goes from one program to one other program and is answered by an acknowledgement. The acknowledgement is the call's reply, not a second kind of message, so the sender can time the round trip on its own clock. It covers one hop only: a program that forwards an update gets its own acknowledgement from the next one.
 % D310, D314, D322.
 
 \begin{table}[!htb]

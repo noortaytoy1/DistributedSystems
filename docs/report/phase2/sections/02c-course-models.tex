@@ -1,0 +1,142 @@
+% ==============================================================================================
+\section{Phase 2 in the course's models}
+\label{sec:coursemodels}
+
+This section reads the whole system, Phase~1's cloud and Phase~2's peers, through the four models the course gives for a distributed system: its characterization and challenges, its system models, its interprocess communication, and its remote invocation. Each concept is named in the course's words and tied to the mechanism that realizes it and to where it is measured.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Characterization: the challenges and the forms of transparency}
+\label{sec:challenges}
+
+RescueMesh is a distributed system in the course's sense: components on six networked computers that communicate and coordinate only by passing messages, with no shared memory and no global clock, and with independent failures. Its purpose is resource sharing: the cloud shares one incident service, one directory and one record of resources among every user, and the peers share zone news among themselves. Table~\ref{tab:challenges} takes the course's challenges one by one.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The course's challenges of distributed systems, and how RescueMesh meets each.}
+\label{tab:challenges}
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}L@{}}
+\toprule
+Challenge & How RescueMesh meets it \\
+\midrule
+Heterogeneity & Programs on different PCs, cabled or on the Wi-Fi, agree on one external data representation: every message is a Rust type marshalled to binary by one library (bincode through serde), so both ends read the same bytes the same way. The middleware hides the networks and the PCs from the application. \\
+Openness & The interfaces are published: every message and its fields are in one shared contract file and the protocol document, every timer and limit in one configuration file read by all six PCs, and a new client needs only that contract to take part. \\
+Security & The security model is the lab's: a closed network of trusted PCs, with the client, peer and node ports opened by firewall rules. Authentication and encryption of channels are outside the project's suggested scope and are left to a deployment. \\
+Scalability & No central bottleneck in the data path: every report is bid for and planned by whichever node is least loaded, zone news is spread by the peers and not by the cloud, and every queue and retry is bounded. Measured from 300 to 39,000 simulated users (Section~\ref{sec:stress}). \\
+Failure handling & Detection by heartbeats and timeouts; masking by replication on three nodes and by retransmission with duplicate filtering; tolerance by offline outboxes and held updates; recovery by replaying the shared log; and a node rejoins only once it is current (Section~\ref{sec:fundamental}). \\
+Concurrency & Thousands of users act at once; every write that must agree is serialized by the shared log, so concurrent claims on one resource are decided in one order on every node, and the planners run in a bounded pool of threads beside the network tasks. \\
+Transparency & Eight forms, in Table~\ref{tab:transparency}. \\
+Quality of service & Latency and throughput are measured for every operation, with p50, p95 and p99 (Section~\ref{sec:results}); bounded queues refuse work rather than slow everyone. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{The eight forms of transparency, and where RescueMesh provides each.}
+\label{tab:transparency}
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}L@{}}
+\toprule
+Transparency & In RescueMesh \\
+\midrule
+Access & One call, \texttt{submit}, whether a report goes to the cloud, waits in the outbox offline, or is answered from a resend; one send call for a peer, whether the peer is in the same process, on the same PC or on another PC (Section~\ref{sec:localremote}). \\
+Location & The application names no node and no address: the middleware sends to all three nodes, and peer addresses come from the directory, not from the user. \\
+Concurrency & Many users claim the same resource at once without knowing of each other; the shared log orders their claims and the counted capacity decides, the same on every node. \\
+Replication & The cloud keeps three copies of every incident, record and claim; a client sees one service and one answer, the first committed one. \\
+Failure & A node that fails mid-request is covered by takeover and by the client's resend with the same request ID; a peer that does not answer is retried and then held for; a user notices only a longer wait (Tables~\ref{tab:faultload} and~\ref{tab:cloudoff}). \\
+Mobility & A user who moves zone registers again with the new zone, and is found there by the next discovery; peers address the program, not a fixed place. \\
+Performance & The bidding moves work to the least-loaded node as the load changes, with no reconfiguration (Figure~\ref{fig:winnertime}). \\
+Scaling & Users, programs and client PCs are added without any change to the application or the cloud; the cloud's own size, three nodes, is fixed by the design. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ----------------------------------------------------------------------------------------------
+\subsection{System models: physical, architectural and fundamental}
+\label{sec:sysmodels}
+
+\textbf{Physical model.} Six Ubuntu PCs of one lab, each with 24 cores: three run the cloud nodes and three run the simulated users. Node~2 and the client PCs are cabled at 1~Gbit/s, and nodes 1 and 3 reach them over the lab Wi-Fi at 540~Mbit/s (Figure~\ref{fig:deploy}).
+
+\textbf{Architectural model: entities and communication paradigms.} The communicating entities are processes: three node processes, ten user programs on each client PC, and one web-page program. A simulated user is not a process but a task inside its program, so a program is the unit that has an address. The system uses all three of the course's communication paradigms: interprocess communication by UDP datagrams and TCP streams (Section~\ref{sec:ipc}), remote invocation by remote procedure calls (Section~\ref{sec:remoteinv}), and indirect communication by publish-subscribe, the zone topics, in which a publisher does not know who receives its update (Section~\ref{sec:dissem}).
+
+\textbf{Roles and responsibilities.} Two architectural patterns are combined. Between a user and the cloud the roles are client and server, with the service replicated over three servers that are themselves peers: none is a leader, and client and server are the roles of a call, never of a machine. Between users the architecture is peer-to-peer: every program is both the sender and the receiver of zone news, and once the directory has introduced them, no server is involved (Section~\ref{sec:p2ponly}).
+
+\textbf{Placement.} The cloud service is mapped onto multiple servers, all three holding the whole state, so any one can answer and any one can fail. Caching is used where staleness is safe: each node answers a discovery from its own copy, labelled with the log index it read at, and each program caches a zone's member list for 10~s. The application is a thin client of its own middleware, which carries the retries, the outboxes and the peer endpoint.
+
+\textbf{Layering.} Figure~\ref{fig:layers} draws the layers of every RescueMesh process, in the course's software and hardware service layers. The application on either side sees only the layer below it: the incident service sees the shared log and the bidding through their interfaces, and the user's application sees one client object.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \tikzset{lay/.style={draw=black!60, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, text width=7.2cm, minimum height=0.9cm}}
+  \node[font=\footnotesize\bfseries] at (3.9,6.1) {A client program (user's side)};
+  \node[lay, fill=apppurple!10] (ca) at (3.9,5.3) {\textbf{\footnotesize Applications}: the simulated users, or the web page:\\ report, discover, follow a zone, offer, claim, go offline};
+  \node[lay, fill=mwgreen!14] (cm) at (3.9,4.05) {\textbf{\footnotesize Middleware}: \texttt{MeshClient}: group send to the 3 nodes,\\ resend under one ID, outboxes, presence agent,\\ peer endpoint with acks and held updates, zone gossip};
+  \node[lay, fill=libgray!14] (cl) at (3.9,2.8) {\textbf{\footnotesize Libraries}: tarpc stubs, bincode marshalling, tokio};
+  \node[lay, fill=black!6] (co) at (3.9,1.75) {\textbf{\footnotesize OS and network}: UDP sockets, Linux, the lab LAN};
+  \node[font=\footnotesize\bfseries] at (12.4,6.1) {A cloud node (server's side)};
+  \node[lay, fill=apppurple!10] (na) at (12.4,5.3) {\textbf{\footnotesize Applications}: the incident service and its planner;\\ the directory and the claims as state machines};
+  \node[lay, fill=mwgreen!14] (nm) at (12.4,4.05) {\textbf{\footnotesize Middleware}: the cloud group: bidding election,\\ shared log in rotating rounds, failure detector,\\ takeover, rejoin and catch-up, fault election};
+  \node[lay, fill=libgray!14] (nl) at (12.4,2.8) {\textbf{\footnotesize Libraries}: tarpc server, bincode, tokio; openraft behind a setting};
+  \node[lay, fill=black!6] (no) at (12.4,1.75) {\textbf{\footnotesize OS and network}: UDP for clients, TCP between nodes};
+  \draw[flow, <->] (co.east) -- node[font=\scriptsize, above=1pt] {RPC} node[font=\scriptsize, below=1pt] {UDP} (no.west);
+  \draw[flow, <->, densely dashed] (co.south) -- ++(0,-0.55) node[elabel, below] {peer updates over UDP, to other programs};
+\end{tikzpicture}
+\caption{The layers of a client program and of a cloud node, in the course's model of software and hardware service layers. The applications sit on RescueMesh's own middleware, which the team built; the libraries below it (grey) do the marshalling, the remote calls and the asynchronous runtime, and none of them makes a distributed decision.}
+\label{fig:layers}
+\end{figure}
+
+\textbf{Fundamental models: interaction.}\label{sec:fundamental} RescueMesh assumes an asynchronous distributed system: no bound on message delay, on process speed or on clock drift is assumed for correctness. Timeouts are used only to suspect, so the failure detector is unreliable: a slow node on the Wi-Fi can be suspected while alive, which costs time, never safety (Table~\ref{tab:timers}). Event ordering does not rely on physical clocks. The shared log gives one total order of every write, agreed by all three nodes, and its index is the system's logical clock: tokens, read labels and the directory's expiry are all stated in log positions or in the log's own clock, the highest time a proposing node stamped, so every node orders and expires the same events identically.
+
+\textbf{Fundamental models: failure.} Table~\ref{tab:failmodel} sets the course's failure classes against the system. Every failure the system masks is an omission or a timing failure; arbitrary failures are detected, not masked.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The course's failure model, class by class: what can fail, how RescueMesh detects it and how it masks or tolerates it.}
+\label{tab:failmodel}
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}LL@{}}
+\toprule
+Failure class & Where it occurs here & Detected and handled by \\
+\midrule
+Process omission: crash & A node process killed, or a client program stopped & Heartbeats and timeouts (150~ms, or 1~s with Phase~1's timers); the other two nodes take over its rounds and its users; on restart it replays the log and serves only once current (crash-recovery, with its disk) \\
+Process omission: silent & A node whose fault gate drops all traffic for 1 to 20~s; all three at once in the cloud-off run & The same detection; clients resend; peers keep talking directly (Table~\ref{tab:cloudoff}) \\
+Communication omission & A lost UDP datagram, client to node or peer to peer & Retransmission under one ID: up to 5 resends of a report, 3 tries of 500~ms of a peer update, held updates retried every 2~s; duplicates filtered by ID \\
+Timing & A delayed Wi-Fi link; a node that falls behind & A late heartbeat makes a node suspected, then readmitted; a late renewal is forgiven within the lease's 5~s grace; a late report past its validity is refused, the same way on every node \\
+Arbitrary (Byzantine) & A node whose state diverged & Not masked: the state digest, chained over every command, is compared at fixed log positions, and a node that differs is detected; none ever did (Table~\ref{tab:totals}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Fundamental models: security.} The threats of the course's security model, an enemy that reads, alters or replays messages, are not countered; the lab network is trusted, and every process's identity is the one it states. Section~\ref{sec:limits} lists this beside the other limits.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Interprocess communication: the API of the Internet protocols}
+\label{sec:ipc}
+
+\textbf{UDP datagram communication} carries everything a user sends: its calls to the cloud and its peer updates. The course's issues of datagram communication are each settled explicitly. \emph{Message size}: every message must fit one datagram of 1,400 bytes after marshalling, which a test checks for the largest of each kind, and a discovery answer is capped at 16 records for that reason. \emph{Blocking}: sends do not block, and receives run as asynchronous tasks, so a program never waits on a socket while it has other work. \emph{Timeouts}: every receive that awaits an answer has one, 500~ms for a peer try and the call's budget for a cloud call. \emph{Receive from any}: a program's one peer socket receives from any peer, and the update itself names its origin and its ID. UDP's own failure model, \emph{omission} and \emph{ordering}, is handled above it: omission by acknowledgements and retransmission, ordering by versions, so a late old update is dropped as obsolete rather than delivered over a newer one.
+
+\textbf{TCP stream communication} links the three nodes to one another, for the shared log's rounds, the bids and the heartbeats, where a reliable ordered stream between a fixed set of three peers is worth its connection state. Users never open a stream: thousands of programs keeping connections to each other would cost state for nothing, and a program that goes away simply stops answering datagrams.
+
+\textbf{Sockets.} Each program has one socket per cloud node and one peer socket, bound to the first free port of a configured range (Section~\ref{sec:peerproto}); the port is advertised in the directory, which plays the part of a name service for the peers. Each node has one UDP socket for clients' calls and one TCP listener for the other nodes.
+
+\textbf{External data representation and marshalling.} Both ends of every message are Rust programs built from one commit, sharing one set of message types; marshalling flattens a value to a compact binary form (bincode through serde) and unmarshalling rebuilds it, with a version of the format pinned for the whole system. The event logs, which people and the analysis read, use JSON instead.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Remote invocation: request-reply, invocation semantics and RPC}
+\label{sec:remoteinv}
+
+\textbf{The request-reply protocol.} Every call to the cloud and every peer update is a request-reply exchange in the course's sense: the sender's \emph{doOperation} sends a request with a unique ID and waits for a reply with a timeout; the receiver's \emph{getRequest} takes it, executes it, and its \emph{sendReply} answers. The request ID is the client's own ID and its own counter, unique without coordination. Peer updates use the RR protocol, a request answered by an acknowledgement; a report uses RR towards all three nodes at once, with the first committed reply taken.
+
+\textbf{The failure model of request-reply}, as the course poses it, and the answer for each case:
+\begin{itemize}
+  \item \emph{Timeouts}: the client does not give up after one timeout; it retransmits the request under the same ID, up to its retry budget, and only then reports a failure.
+  \item \emph{Duplicate request messages}: the server recognises them by ID and does not execute twice. For a report, the shared log keeps the first committed result per request ID and every later copy gets that result back; for a peer update, the receiver's seen cache answers ``duplicate''.
+  \item \emph{Lost reply messages}: the operation is not executed again; the stored result is the history the course describes, kept in the replicated state rather than in a per-server table, so any node can resend the reply after a takeover or a failure.
+  \item \emph{Idempotent operations}: every command in the shared log is idempotent by design, so applying it twice equals applying it once; a registration with the same incarnation, a renewal and a release are idempotent in themselves.
+\end{itemize}
+
+\textbf{Invocation semantics.} With retransmission, duplicate filtering and the history of results, a report has \emph{at-most-once} invocation semantics in the course's taxonomy, and because the client retries until it is answered or its budget ends, its effect is applied exactly once in every run measured: across 98.8 million reports, every report answered was committed once, a second plan from a bid race was discarded at commit, and none went unaccounted for (Table~\ref{tab:totals}). A peer update is delivered to the application at most once, by the seen cache, and retried until acknowledged or held. A claim is the one call keyed by resource and claimant instead of by an ID of its own, which Section~\ref{sec:limits} records.
+
+\textbf{Remote procedure call.} Calls to the cloud are remote procedure calls through the tarpc library. The service interface is written once as a Rust trait, which plays the part of the course's interface definition language; the library generates the client stub and the server skeleton, and marshals the arguments and the result. The RPC is not fully transparent, as the course says it should not be: the middleware adds the group send to three nodes, the resend under one ID and the outbox, so the application sees one local call while the call's remote nature, its delay and its possible failure, is handled explicitly below it. The libraries move the bytes; every distributed decision, from the election to the semantics above, is the team's own code (Section~\ref{sec:library}).
+% Sources: course chapters 1, 2, 4 and 5 (characterization, system models, interprocess communication, remote
+% invocation). Facts: Cargo.toml (tarpc serde-transport-bincode, bincode 1.3, serde); node/transport.rs (TCP between
+% nodes, UDP for clients); proto.rs MAX_DATAGRAM_BYTES 1,400 and MAX_DISCOVER_RECORDS 16; config.rs client_max_retries 5.
