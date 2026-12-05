@@ -1,7 +1,7 @@
 """Peer-to-peer round trips of one run by sending and receiving client PC: p50, p99 and resent share."""
 import gzip, re, sys, glob
 from multiprocessing import Pool
-PC = {"10.7.57.193": 1, "10.7.16.246": 2, "10.40.1.240": 2, "10.7.57.129": 3}
+PC = {"10.7.57.193": 1, "10.7.16.246": 2, "10.40.1.240": 2, "10.7.57.140": 2, "10.7.57.129": 3}
 pat = re.compile(rb'"to_addr":"([0-9.]+):\d+","ack":"(\w+)","tries":(\d+),"latency_us":(\d+)')
 def one(path):
     src = int(path.split("client-")[1][0])

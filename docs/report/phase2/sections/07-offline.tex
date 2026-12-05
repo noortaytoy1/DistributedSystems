@@ -16,6 +16,41 @@ A client program goes offline when its middleware closes one gate that sits insi
 
 The load programs use this switch for their scheduled outages (Section~\ref{sec:workload}), and the demonstration page offers it as a button for its own client (Section~\ref{sec:page}).
 
+Figure~\ref{fig:offstates} shows the client program's three states, what each allows, and the fixed order of the steps on return, with the limits on what is kept meanwhile. The rest of this section explains each part.
+
+% D400-D417; client.rs go_offline / go_online (gate.restore, presence.back_online, flush_outbox, flush_pending_claims,
+% redeliver_held); offline.rs OUTBOX_CAP, FLUSH_IN_FLIGHT, HOLD_PER_PEER, HOLD_TOTAL, HOLD_FOR_MS; client_retry_ms 2000.
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    st/.style={state, font=\scriptsize, align=left, text width=#1, inner sep=4pt}]
+  \node[sinit] (i) at (-3.2,1.25) {};
+  \node[st=5.0cm, fill=mwgreen!12] (on) at (0,0) {\textbf{Online}\\[1pt]
+    Every call goes to the cloud or to the peer. A claim that gets no answer waits in the claims outbox. Updates held for absent peers are tried again every 2\,s.};
+  \node[st=5.9cm, fill=badred!8] (off) at (10.1,0) {\textbf{Offline}: one gate is closed in every socket, so nothing leaves and nothing arrives.\\[2pt]
+    \textit{Allowed:} a report, written to the outbox under its own ID; a claim, written to the claims outbox; an update to a peer, held by this program.\\[2pt]
+    \textit{Refused at once:} offer, join, leave, move zone, discover. Lease renewals pause.};
+  \node[st=11.0cm, fill=notefill] (rec) at (5.6,-4.3) {\textbf{Reconnecting}: the gate is open, so new calls already go online\\[2pt]
+    1\; register every joined user again, with the same incarnation\\
+    2\; send the report outbox, oldest first, 16 at a time\\
+    3\; resend the claims one at a time, in the order they were made, marked speculative\\
+    4\; run one redelivery round of the updates held for others; then one every 2\,s\\
+    5\; receive what other programs held for this one, at their next round, within about 2\,s\\[2pt]
+    An entry leaves an outbox only when it is answered; the rest wait for the next return.};
+  \node[snote, text width=15.0cm, align=left, anchor=north] (lim) at ([yshift=-0.3cm]rec.south) {\textbf{Limits.}
+    Report outbox: 10,000 reports, on disk. Claims outbox: 10,000 claims, on disk. Updates held for others:
+    100 per peer and 10,000 in all, the oldest dropped first, and none older than 300\,s from when it was made;
+    in the sender's memory only.};
+  \draw[flow] (i) |- (on.west);
+  \draw[flow] (on.east) -- node[elabel, above]{go offline: the gate closes} (off.west);
+  \draw[flow] ([xshift=0.6cm]off.south) -- node[elabel, right, align=left]{go online:\\ the gate opens} ([xshift=0.6cm]off.south |- rec.north);
+  \draw[flow] ([xshift=-1.0cm]off.south |- rec.north) -- node[elabel, left, align=right]{goes offline again: the\\ round ends; what is not\\ answered stays queued} ([xshift=-1.0cm]off.south);
+  \draw[flow] ([xshift=-3.6cm]rec.north) -- node[elabel, right, align=left]{steps 1 to 4\\ have run} ([xshift=-3.6cm]rec.north |- on.south);
+\end{tikzpicture}
+\caption{The offline states of one client program. The whole program, with all its users, changes state at once. Offline, a user may only add: a report, a claim or a peer update, each kept for later. On return the steps run in the order shown; the reports go 16 at a time because they are independent, and the claims one at a time so that their order in the log is the order in which they were made.}
+\label{fig:offstates}
+\end{figure}
+
 \subsection{What a user may do while offline}
 \label{sec:offallowed}
 

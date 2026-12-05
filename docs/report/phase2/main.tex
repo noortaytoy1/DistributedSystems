@@ -173,7 +173,9 @@
   \vspace{0.3cm}
   \begin{minipage}{0.88\linewidth}
   % DRAFT (Noor): reword once the results exist; the last sentence takes the headline numbers.
-  RescueMesh is a three-node cloud of equal peers that plans responses to campus incidents. Phase 1 built the cloud: an election for every report, a shared log with no leader, and recovery from failed nodes. Phase 2 adds what happens between the users. The cloud now also keeps a presence directory and a record of resource offers and claims, as two more state machines on the same shared log, so all three nodes hold the same copies with no new replication protocol, and leases run out by a clock carried in the log rather than by each node's own clock. Client programs register their users, find each other through the directory, and then exchange updates directly, peer to peer, while the cloud stays out of that traffic. Updates about a zone spread among its programs by gossip, with duplicates dropped and a limit on how far a copy travels. A client can go offline: what its users make meanwhile waits under its own IDs and is sent when it returns, peers hold for a while what they could not deliver to it, and a claim made offline that turns out to conflict is surfaced for the resource's owner to resolve instead of being dropped. The system was measured on six lab PCs with simulated users who live this whole lifecycle: 225 runs and 76.4 million reports, with up to 39,000 users at once, no report went unaccounted for, and the nodes' state, directory and claims agreed wherever they were compared but in one run past the breaking point, where a node found its copy was not the log and rebuilt it. Discovery took about 33 ms and a peer update about 38 ms at the median, and with Phase~1's stress settings the cloud kept pace up to about 15,000 operations a second on all three client PCs by a rule of Phase~1's kind, held 21,000 for five minutes on two of them with a p99 under 0.4 s, and answered up to about 26,000 at its peak. Six parameter sweeps tried five Phase~2 settings and the outage length on either side of their chosen values: four of the choices held, and in the lab a gossip fan-out of 2 reached as much of a zone as the chosen 3 with fewer copies, and more while one client PC's link was slow.
+  % D531: tab:totals counts 333 Phase 2 runs (42 + 57 + 54 + 9 + 168 + the 3 Phase 2 runs of 2026-12-05) and 98,141,504 reports
+  % sent (8,649,332 + 39,011,825 + 10,696,908 + 5,357,083 + 33,655,965 + 770,391), none unaccounted.
+  RescueMesh is a three-node cloud of equal peers that plans responses to campus incidents. Phase 1 built the cloud: an election for every report, a shared log with no leader, and recovery from failed nodes. Phase 2 adds what happens between the users. The cloud now also keeps a presence directory and a record of resource offers and claims, as two more state machines on the same shared log, so all three nodes hold the same copies with no new replication protocol, and leases run out by a clock carried in the log rather than by each node's own clock. Client programs register their users, find each other through the directory, and then exchange updates directly, peer to peer, while the cloud stays out of that traffic. Updates about a zone spread among its programs by gossip, with duplicates dropped and a limit on how far a copy travels. A client can go offline: what its users make meanwhile waits under its own IDs and is sent when it returns, peers hold for a while what they could not deliver to it, and a claim made offline that turns out to conflict is surfaced for the resource's owner to resolve instead of being dropped. The system was measured on six lab PCs with simulated users who live this whole lifecycle: 330 runs and 97.4 million reports, with up to 39,000 users at once, no report went unaccounted for, and the nodes' state, directory and claims agreed wherever they were compared but in one run past the breaking point, where a node found its copy was not the log and rebuilt it. Discovery took about 33 ms and a peer update about 37 ms at the median, and with Phase~1's stress settings the cloud kept pace up to about 15,000 operations a second on all three client PCs by a rule of Phase~1's kind, held 21,000 for five minutes on two of them with a p99 under 0.4 s, and answered up to about 26,000 at its peak. Six parameter sweeps tried five Phase~2 settings and the outage length on either side of their chosen values: the lease, the peer tries and the programs per PC held, and a gossip fan-out of 2 or a hop limit of 3 reached about as much of a zone as the chosen 3 and 7, with fewer copies and far less delay.
   \end{minipage}
   \vfill
   {\small Source code and results: \url{https://github.com/noortaytoy1/DistributedSystems}\par}
@@ -186,6 +188,7 @@
 % Noor writes 01, 02 and 08 to 12; each owner writes their own section, 03 to 07 (README.md).
 \input{sections/01-introduction}
 \input{sections/02-architecture}
+\input{sections/02b-design-decisions}
 \input{sections/02a-phase1-changes}
 \input{sections/03-directory}
 \input{sections/04-peer-protocol}
@@ -196,6 +199,7 @@
 \input{sections/09-results}
 \input{sections/10-decisions}
 \input{sections/11-testing}
+\input{sections/11b-labwork}
 \input{sections/12-closing}
 
 \newpage

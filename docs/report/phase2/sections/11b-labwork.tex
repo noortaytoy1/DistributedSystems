@@ -1,0 +1,167 @@
+% ==============================================================================================
+\section{The lab work, and what went wrong}
+\label{sec:labwork}
+% Noor. Sources: the run folders and series logs on client PC 1 (runs/*.out, run.json times), docs/phase2-results.md
+% (Totals), docs/design-log.md D452, D455-D457, D521-D523, D527, D531, and Section 9's method and limits.
+
+The results of Section~\ref{sec:results} come from one lab week, 29 November to 5 December 2026, on the six lab PCs: three node PCs and three client PCs. Every run was started by the runner on client PC~1, which reached the other five over SSH, and its logs were collected there (Figure~\ref{fig:pipeline}). This section records how the series were run over that week, what went wrong, and how each problem was handled. Figure~\ref{fig:labweek} sets the week out by kind of work, and Table~\ref{tab:series} lists every series.
+
+% x of a time: day 0 is 29 November; \lwx{day}{hour}{minute}.
+\newcommand*{\lwx}[3]{{2.0+2.1*(#1+(#2+#3/60)/24)}}
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    lane/.style={font=\scriptsize\bfseries, anchor=west, align=left, inner sep=0pt},
+    runbar/.style={draw=black!60, fill=mwgreen!45},
+    oldbar/.style={draw=black!60, fill=libgray!35, densely dashed},
+    anbar/.style={draw=black!60, fill=apppurple!40},
+    probbar/.style={draw=badred!80, fill=badred!25},
+    probmark/.style={diamond, draw=badred!90, fill=badred!60, inner sep=0pt, minimum size=2.4mm},
+    anmark/.style={circle, draw=black!60, fill=apppurple!40, inner sep=0pt, minimum size=2.0mm},
+    ev/.style={font=\scriptsize, align=center, inner sep=1pt, text width=#1},
+    ev/.default=1.85cm,
+    lead/.style={black!45, thin}]
+  % Days, with each day's noon ticked
+  \foreach \d/\name in {0/Sun 29 Nov,1/Mon 30 Nov,2/Tue 1 Dec,3/Wed 2 Dec,4/Thu 3 Dec,5/Fri 4 Dec,6/Sat 5 Dec} {
+    \fill[black!4] ({2.0+2.1*\d+0.02},-7.95) rectangle ({2.0+2.1*\d+2.08},0.15);
+    \node[font=\scriptsize\bfseries] at ({2.0+2.1*\d+1.05},0.42) {\name};
+    \draw[black!30] ({2.0+2.1*\d+1.05},0.15) -- ({2.0+2.1*\d+1.05},0.02);
+  }
+  % Lane rules and names
+  \draw[black!35] (0,-3.6) -- (16.75,-3.6);
+  \draw[black!35] (0,-5.2) -- (16.75,-5.2);
+  \node[lane] at (0.05,-1.9) {Series run};
+  \node[lane] at (0.05,-3.9) {Analysis};
+  \node[lane] at (0.05,-6.6) {Problems};
+
+  % ---- Series run: bars at y -1.6, labels above and below
+  \def\by{-1.9}
+  \draw[runbar] (\lwx{0}{13}{16},\by-0.13) rectangle (\lwx{0}{18}{36},\by+0.13);
+  \draw[runbar] (\lwx{2}{11}{21},\by-0.13) rectangle (\lwx{2}{20}{30},\by+0.13);
+  \draw[runbar] (\lwx{3}{18}{47},\by-0.13) rectangle (\lwx{4}{4}{54},\by+0.13);
+  \draw[runbar] (\lwx{4}{13}{47},\by-0.13) rectangle (\lwx{4}{16}{39},\by+0.13);
+  \draw[runbar] (\lwx{4}{22}{37},\by-0.13) rectangle (\lwx{5}{0}{0},\by+0.13);
+  \draw[runbar] (\lwx{5}{13}{41},\by-0.13) rectangle (\lwx{5}{17}{23},\by+0.13);
+  \draw[runbar] (\lwx{5}{20}{42},\by-0.13) rectangle (\lwx{6}{1}{49},\by+0.13);
+  \draw[oldbar] (\lwx{6}{2}{0},\by-0.13) rectangle (\lwx{6}{4}{50},\by+0.13);
+  \draw[runbar] (\lwx{6}{13}{41},\by-0.13) rectangle (\lwx{6}{14}{51},\by+0.13);
+  % below
+  \node[ev, anchor=north] (s1) at (\lwx{0}{16}{0},-2.35) {ten Phase~2 cells, 50 runs; Phase~1 scenarios, 15};
+  \node[ev, anchor=north] (s2) at (\lwx{2}{16}{0},-2.35) {stress sweeps and extra cells, 61 runs};
+  \node[ev, anchor=north] (s3) at (\lwx{3}{23}{50},-2.35) {parameter sweeps, 90 runs, overnight};
+  \node[ev=1.55cm, anchor=north] (s5) at (\lwx{4}{23}{18},-2.35) {score comparison, 15 runs};
+  \node[ev=1.55cm, anchor=north] (s7) at (\lwx{5}{23}{15},-2.35) {reruns, batch~2, 63 runs};
+  \node[ev=1.3cm, anchor=north east] (s9) at (16.75,-2.35) {reruns, batch~4, 18 runs};
+  \draw[lead] (\lwx{6}{14}{16},\by-0.13) -- (\lwx{6}{14}{16},-2.25) -| (s9.north);
+  \foreach \x/\n in {{\lwx{0}{16}{0}}/s1,{\lwx{2}{16}{0}}/s2,{\lwx{3}{23}{50}}/s3,{\lwx{4}{23}{18}}/s5,{\lwx{5}{23}{15}}/s7}
+    \draw[lead] (\x,\by-0.13) -- (\n.north);
+  % above
+  \node[ev=1.95cm, anchor=south] (s4) at (\lwx{4}{15}{13},-1.45) {session, network runs, failure at stress load, use cases: 9 runs};
+  \node[ev=1.35cm, anchor=south] (s6) at (\lwx{5}{15}{32},-1.45) {reruns, batch~1, 42 runs};
+  \node[ev=1.6cm, anchor=south east] (s8) at (16.75,-1.45) {stress series again: 25 of 46, not used};
+  \foreach \x/\n in {{\lwx{4}{15}{13}}/s4,{\lwx{5}{15}{32}}/s6}
+    \draw[lead] (\x,\by+0.13) -- (\n.south);
+  \draw[lead] (\lwx{6}{3}{25},\by+0.13) -- (\lwx{6}{3}{25},-1.6) -| (s8.south);
+
+  % ---- Analysis: bars at y -3.5
+  \def\ay{-3.9}
+  \draw[anbar] (\lwx{1}{17}{36},\ay-0.13) rectangle (\lwx{1}{19}{4},\ay+0.13);
+  \draw[anbar] (\lwx{2}{17}{12},\ay-0.13) rectangle (\lwx{2}{20}{35},\ay+0.13);
+  \node[anmark] at (\lwx{4}{5}{57},\ay) {};
+  \draw[anbar] (\lwx{5}{17}{23},\ay-0.13) rectangle (\lwx{5}{20}{42},\ay+0.13);
+  \draw[anbar] (\lwx{6}{5}{7},\ay-0.13) rectangle (\lwx{6}{8}{29},\ay+0.13);
+  \node[ev, anchor=north] (a1) at (\lwx{1}{18}{20},-4.25) {the 50 runs of 29 Nov, over six PCs};
+  \node[ev, anchor=north] (a2) at (\lwx{2}{18}{53},-4.25) {stress and extra runs};
+  \node[ev, anchor=north] (a3) at (\lwx{4}{5}{57},-4.25) {sweeps, done by 06:00};
+  \node[ev=1.6cm, anchor=north] (a4) at (\lwx{5}{19}{2},-4.25) {batch~1, over the lab PCs};
+  \node[ev=1.6cm, anchor=north east] (a5) at (16.75,-4.25) {batch~2, over four other PCs};
+  \foreach \x/\n in {{\lwx{1}{18}{20}}/a1,{\lwx{2}{18}{53}}/a2,{\lwx{5}{19}{2}}/a4}
+    \draw[lead] (\x,\ay-0.13) -- (\n.north);
+  \draw[lead] (\lwx{4}{5}{57},\ay-0.1) -- (a3.north);
+  \draw[lead] (\lwx{6}{6}{48},\ay-0.13) -- (\lwx{6}{6}{48},-4.15) -| (a5.north);
+
+  % ---- Problems: marks at y -6.3
+  \def\py{-6.6}
+  \node[probmark] (m1) at (\lwx{2}{18}{0},\py) {};
+  \draw[probbar] (\lwx{2}{20}{49},\py-0.1) rectangle (\lwx{3}{17}{28},\py+0.1);
+  \node[probmark] (m3) at (\lwx{3}{20}{36},\py) {};
+  \node[probmark] (m4) at (\lwx{5}{13}{30},\py) {};
+  \node[probmark] (m5) at (\lwx{5}{18}{30},\py) {};
+  \node[probmark] (m6) at (\lwx{5}{19}{30},\py) {};
+  \draw[probbar] (\lwx{6}{4}{50},\py-0.1) rectangle (\lwx{6}{5}{6},\py+0.1);
+  \node[probmark] (m7) at (\lwx{6}{6}{31},\py) {};
+  % above
+  \node[ev=1.7cm, anchor=south] (p2) at (\lwx{3}{7}{8},-6.15) {client PC~2 off the network};
+  \node[ev=3.0cm, anchor=south] (p5) at (\lwx{5}{19}{0},-6.15) {118~GB moved for room; analysis out of memory};
+  \draw[lead] (\lwx{3}{7}{8},\py+0.1) -- (p2.south);
+  \draw[lead] (m5.north) -- (m5.north |- p5.south);
+  \draw[lead] (m6.north) -- (m6.north |- p5.south);
+  % below
+  \node[ev=1.75cm, anchor=north] (p1) at (\lwx{2}{18}{0},-7.05) {client PC~2's Wi-Fi route slow, evenings};
+  \node[ev=1.75cm, anchor=north] (p3) at (\lwx{3}{20}{36},-7.05) {client PC~1's disk full: logs gzipped};
+  \node[ev=1.6cm, anchor=north] (p4) at (\lwx{5}{13}{30},-7.05) {node~1 on the balanced power profile};
+  \node[ev=1.6cm, anchor=north east] (p7) at (16.75,-7.05) {client PC~2: link down, then frozen};
+  \draw[lead] (m1.south) -- (p1.north);
+  \draw[lead] (m3.south) -- (p3.north);
+  \draw[lead] (m4.south) -- (p4.north);
+  \draw[lead] (\lwx{6}{5}{0},\py-0.1) -- (\lwx{6}{5}{0},-6.9) -| (p7.north);
+\end{tikzpicture}
+\caption{The lab week, 29 November to 5 December 2026, one lane per kind of work, with each day's noon ticked at the top. Series run: the series of Table~\ref{tab:series} at their start and end times; the dashed bar is the stress series run again, which did not finish and is not used. Analysis: when each series was read, from the times of its output files; the sweeps' analysis is marked at the time it ended. Problems: each problem of this section, a bar where it lasted. The two problems of 4 December's evening, the room for the reruns and the analysis's memory, fell between the two batches of reruns and are marked there, not at an hour.}
+\label{fig:labweek}
+\end{figure}
+
+\subsection{The series}
+
+Table~\ref{tab:series} lists every series in the order it ran. Each series is a list of cells that the runner works through on its own, one run at a time; the earlier ones went cell by cell, and the reruns of 4 and 5 December in rounds, each round running every cell of the batch once. In all, the Phase~2 runs of the report are 333, with about 98.1 million reports sent, none unaccounted for, besides the 15 runs of the Phase~1 scenarios (Table~\ref{tab:totals}).
+
+\begin{table}[!htb]
+\centering\small
+\caption{Every series of the lab week, in the order it ran. Runs are full-profile runs, 2 minutes measured after 30~s of warm-up, but for the 5-minute holds, the session and the repeated use cases. Reports are those the load programs sent over the whole of each run. The last column says where the series stands in the report: in the results, or kept as the earlier record of a cell that ran again (Section~\ref{sec:method}).}
+\label{tab:series}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}P{2.55cm}LrR{1.5cm}P{3.0cm}@{}}
+\toprule
+When & What ran & Runs & Reports sent & In the report \\
+\midrule
+29 Nov, 13:16--17:49 & the ten Phase~2 cells, 5 runs each, cell by cell & 50 & 10,433,376 & earlier record \\
+29 Nov, 17:49--18:36 & the Phase~1 scenarios on the Phase~2 build & 15 & 14,742,164 & earlier record \\
+1 Dec, 11:21--20:30 & the four stress sweeps and their 5-minute holds; the four extra cells: the failure at 100 and 1,750 users per PC, the elected faults and the slowed node & 61 & 40,387,304 & results, but for the 13 runs of the failure cells and elected faults, kept as the earlier record \\
+2 Dec, 18:47 to 3 Dec, 04:54 & the six parameter sweeps, 18 cells, 5 runs each & 90 & 17,369,170 & earlier record \\
+3 Dec, 13:47--16:39 & the end-to-end session, the four network runs, the failure at stress load (3 runs) and the repeated use cases & 9 & 5,357,083 & results, but for the session, the repeated use cases and the 1,000-users network run, kept as the earlier record \\
+3 Dec, 22:37 to 4 Dec, 00:00 & the election's three scores, 5 runs each, interleaved & 15 & 2,837,454 & earlier record \\
+4 Dec, 13:41--17:23 & reruns, batch~1: the ten cells, the slowed node and the three scores, 3 runs a cell, in rounds & 42 & 8,649,332 & results \\
+4 Dec, 20:42 to 5 Dec, 01:49 & reruns, batch~2: the six sweeps, the failure at 100 and 1,750 users per PC and the elected faults, 3 runs a cell, in rounds & 63 & 12,337,394 & results \\
+5 Dec, 02:00--04:50 & the stress series again & 25 of 46 & -- & not used \\
+5 Dec, 13:41--14:51 & reruns, batch~4: the Phase~1 scenarios on the Phase~2 build, the 1,000-users network run, the repeated use cases and the end-to-end session, with client PC~2 replaced & 18 & 15,512,565 & results \\
+\midrule
+In all & the Phase~2 runs of Table~\ref{tab:totals} & 333 & 98.1 million & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% Reports: docs/phase2-results.md Totals and D455, D457, D527. Batch 2 = 10,696,908 (sweeps, requests-sweeps.log)
+% + 1,640,486 (the 9 extra reruns, requests-extra.log). Times: run.json mtimes and the series' .out files under runs/.
+% The 333 = 50 + 61 + 90 + 9 + 15 + 42 + 63 + 3 (batch 4's Phase 2 runs; its 15 Phase 1 runs replace those of 29 Nov in the
+% 15 named apart); the 98,141,504 = the column sums of tab:totals but the Phase 1 scenarios (abstract comment, D531).
+
+\subsection{The problems, and how each was handled}
+
+\textbf{Client PC~2's route over the Wi-Fi (1 December on).} Client PC~2 has a cable, but its route to the nodes goes through the lab Wi-Fi. From about 18:00 on 1 December that path slowed, to round trips of 230 to 620~ms. It showed in the runs themselves: client PC~2's programs sent reports again and gave some up while those of client PCs 1 and 3 did not, and the cloud's own figures did not change; its routing table then showed the Wi-Fi interface as the way to the nodes. The 5-minute hold at 7,000 users per PC with Phase~1's settings, in which its programs gave up 3,579 reports, was run again with the same 21,000 users on client PCs 1 and 3 only (Section~\ref{sec:stress}). The other runs it touched are read with it in mind: where it matters the tables give client PCs 1 and 3's p99, and the failure at 1,750 users per PC gave its p99s from its first three runs. It cost one extra hold, and it is a limit of the results (Section~\ref{sec:limits}).
+
+\textbf{Client PC~2 off the network (1 to 2 December).} Between 20:49 on 1 December and 17:28 on 2 December neither of client PC~2's addresses answered any lab PC. The parameter sweeps need all three client PCs, so they waited for it. Two runs started meanwhile on client PCs 1 and 3 alone were stopped, and are used nowhere. Once it was back, the sweeps ran from 18:47.
+
+\textbf{Client PC~1's disk filled (2 December).} At 20:36, while the 20th run of the sweeps was being copied, client PC~1's disk filled. The runner then copied each run's raw logs, 6 to 7~GB a run, and the series' estimate of its disk use had been far too low. The copy from client PCs 2 and 3 had failed for that run, so their logs were fetched again from those PCs, where the runner had left them, and checked. Every log of the sweeps was then compressed in place, which the analysis already read, freeing 113~GB, and the 14 cells left ran from 22:17, each run compressed as soon as it was copied, about 0.55~GB a run. It cost about an hour and a half of the night.
+
+\textbf{Node~1's power profile (4 December).} At about 13:30 on 4 December, on the live demonstration, the load shares were uneven: node~1 planned about 9\% of the reports and nodes 2 and 3 about 45\% each. Node~1's own measure of its time per plan was about three times the others', on the same processor. Its processor ran at a low clock: it was on the operating system's balanced power profile, while nodes 2 and 3 were on its performance profile, and client PCs 2 and 3 were on the balanced profile too. No document had set it. All six PCs were set to the performance profile in their desktop sessions, which needs no administrator password, and the shares moved at once to about a third each, 36, 31 and 33\% in the first half minute. The nodes' logs showed the same slower node~1 in every run below stress load since 29 November, so those cells ran again (Section~\ref{sec:method}, Table~\ref{tab:powermode}). The runbook gained a step to set the profile and check it on all six PCs before each round of runs, and to compare the nodes' time per plan before a run is trusted. It cost the 105 runs of the two batches of reruns, about 9 hours of lab time.
+
+\textbf{Room for the reruns (4 December).} Client PC~1 had about 53~GB free, less than the reruns needed. So 118~GB of the earlier runs were moved to client PC~3: each file was copied, and removed from client PC~1 only once it had arrived. Nothing was deleted, and the earlier runs stay on the lab PCs as the record.
+
+\textbf{The analysis's memory (4 December).} A run of the 1,000-users cells needs more memory to analyse than client PC~1's 15~GB could give while the analysis ran there, beside the series' own work. The operating system's out-of-memory killer ended the analysis three times. The runs were then shared out over the five other lab PCs, one run per PC at a time, as the earlier series had been, and the 5,000-users runs were read with the nodes' per-request lines left out, as before (Section~\ref{sec:method}). It cost the analysis time of the three attempts.
+
+\textbf{Jobs that outlive their session.} A series runs for hours, and its analysis after it, longer than the login session that starts them can be counted on to last. The series and the analysis were therefore moved to user services, which keep running whatever happens to the session that started them.
+
+\textbf{Client PC~2's failure (5 December).} The stress series ran again from 02:00, with every PC on the performance profile, and 25 of its 46 runs were complete by 04:50. From 04:50 to 05:06 client PC~2's Wi-Fi link dropped. The run under way, a 5-minute hold, lost client PC~2's logs, and the runner stopped the series, since a client PC had ended with an error. The series was resumed to run it again, and at about 06:31 client PC~2 froze. On restart its root file system could not be mounted: its SSD returned an input/output error on one block, and the file system needed a check by hand. The series were changed to wait until every PC answers before a run starts, and to run again a run broken by a PC that vanished. The report keeps the stress series of 1 December. In it the three nodes planned at the same speed, since under stress load a busy processor speeds up under either profile (Section~\ref{sec:method}); the 25 new runs are not used. The rest of that series did not run.
+
+\textbf{A new client PC~2 (5 December).} Client PC~2's SSD did not recover: after the check its root file system mounted, but its desktop and its programs failed on read errors. Another PC of the same lab, with the same processor, took its place. It was given client PC~1's key for SSH, the build and the experiment programs, the performance power profile and the same network buffer size as the others, and it joined the lab's cable, not the Wi-Fi. A 25-second run on all six PCs checked it before any series: its programs answered as many reports as the other client PCs', and none gave up. The fourth batch of reruns then ran from 13:41 to 14:51: the Phase~1 scenarios on the Phase~2 build, the 1,000-users network run, the repeated use cases and the end-to-end session, with every PC checked on the performance profile every 2 minutes throughout. None of its 18 runs lost a report, and in every run the three nodes took the same time to plan, about 2.7~ms a plan in the Phase~2 runs.
+% D531 batch 4: replacement cse-p07-2167-23 (10.7.57.140, cabled; experiments/hosts-ph2); smoke run ph2smoke-100 at 25 s, client
+% PCs 945 / 934 / 872 reports, 0 gave up (not kept). bid_sent.service_us medians: p2regress e1-steps 3,565 / 3,590 / 3,517 us;
+% ph2session 2,695 / 2,722 / 2,689; ph2repeat 2,686 / 2,752 / 2,689.

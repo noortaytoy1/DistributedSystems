@@ -1,0 +1,436 @@
+% ==============================================================================================
+\section{Phase 2 design decisions and their trade-offs}
+\label{sec:tradeoffs}
+% Written by the agent for Noor (Part L, D520-D549 block), at Noor's request for more diagrams and a fuller account of
+% the design decisions, the options weighed and the trade-offs. Sources, in order: docs/design-log.md (the D-IDs in the
+% comments below), docs/architecture.md sections 13 and 14, the team's summary sheet of 14 major and 32 minor decisions,
+% and sections 02 to 07 and 10 of this report. Every number is quoted from 09-results.tex, with the table named.
+% Third person and stand-alone (D266): no design-log IDs, file names or functions in the printed text.
+
+The sections that follow describe each part of Phase~2 on its own: the directory, the peer protocol, the dissemination, the claims and the offline policy. This section looks across them. It takes the fourteen decisions that shaped Phase~2 most, and for each one says what was chosen, which other designs were weighed, why the choice was made, what it costs, and what the lab measured about it. Where a measurement shows that another value would have done better, the section says so, as the results do. Section~\ref{sec:changed} lists the decisions that changed while Phase~2 was built, and Section~\ref{sec:p1changes} what Phase~2 changed inside the Phase~1 parts; this section is about the decisions that stood.
+
+\subsection{The principles behind the choices}
+
+Four principles recur in almost every decision below. They were not written down first and applied afterwards; they are what the individual decisions turned out to have in common, and stating them makes each trade-off easier to read.
+
+\begin{itemize}
+  \item \textbf{Keep in the cloud only what must agree, and keep it on the one log.} The incidents, the presence directory and the claims on resources are the only state that several users must see the same way. All three live in the cloud, and all three are changed only by commands on the single shared log of Phase~1. Nothing else is replicated. A second replication protocol, a second clock or a second order would each have been a second thing to get right, to test and to recover.
+  \item \textbf{Put everything else on the clients, and keep the cloud out of the peer path.} Peer updates, zone gossip, held updates and the outboxes all live in the client programs. The cloud is asked who is online, and is told what was committed, but it never carries a peer update. This is what the spec asks for, and it also keeps the cloud's load independent of how chatty the peers are.
+  \item \textbf{Bound every queue, every cache and every retry.} Every structure that could grow has a limit and a stated behaviour at the limit: the outboxes, the held updates, the seen caches, the inbox, the gossip sends in flight, the tries per peer message and the hop count. The cost of a bound is that something is dropped or refused at the limit; the design makes every such drop counted and logged, never silent.
+  \item \textbf{Measure each choice.} Every setting chosen before the lab runs was then measured in the lab on either side of its value (Section~\ref{sec:sweeps}), and every mechanism logs the events from which its own measurement is computed. A decision is judged by what the lab showed, including the cases where the lab showed that another value would have served better.
+\end{itemize}
+
+Two figures summarise the design before the decisions are taken one by one. Figure~\ref{fig:e2e} follows one report through all of Phase~2, and shows which steps go through the cloud and which are peer to peer. Figure~\ref{fig:consistency} maps every kind of state by how consistent it is, and shows the paths by which state moves from one kind to another.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    cmsg/.style={->, semithick, nodeblue!85!black},
+    crep/.style={->, semithick, densely dashed, nodeblue!85!black},
+    pmsg/.style={->, thick, mwgreen!65!black},
+    prep/.style={->, semithick, densely dashed, mwgreen!65!black}]
+  % Bands: through the cloud, and peer to peer
+  \fill[nodeblue!5] (-1.1,-0.62) rectangle (15.4,-6.25);
+  \fill[mwgreen!7] (-1.1,-6.35) rectangle (15.4,-10.55);
+  \seqactor{0}{Node 1}{-10.55}
+  \seqactor{2.6}{Node 2}{-10.55}
+  \seqactor{5.2}{Node 3}{-10.55}
+  \seqactor[clientorange!10]{8.5}{Program A\\(the reporter)}{-10.55}
+  \seqactor[clientorange!10]{11.4}{Program B\\(zone 2)}{-10.55}
+  \seqactor[clientorange!10]{14.3}{Program C\\(zone 2)}{-10.55}
+  % 1: the report to all three nodes
+  \draw[cmsg] (8.5,-1.0) -- node[mlabel]{1: report $r$, to all three} (5.2,-1.0);
+  \draw[cmsg] (8.5,-1.25) -- (2.6,-1.25);
+  \draw[cmsg] (8.5,-1.5) -- (0,-1.5);
+  % 2: the bid round
+  \draw[cmsg, <->] (0,-2.2) -- node[mlabel]{2: bids} (2.6,-2.2);
+  \draw[cmsg, <->] (2.6,-2.2) -- node[mlabel]{2: bids} (5.2,-2.2);
+  \seqnote{2.6}{-2.85}{5.0}{20~ms window: node 2 bids the lowest wait, so it plans; nodes 1 and 3 stand by}
+  % 3: plan, 4: commit
+  \seqself{2.6}{-3.55}{3: plan}
+  \draw[cmsg] (2.6,-4.25) -- node[mlabel]{4: shared log} (0,-4.25);
+  \draw[cmsg] (2.6,-4.25) -- node[mlabel]{4: shared log} (5.2,-4.25);
+  \seqnote{2.6}{-4.9}{5.0}{committed at log index $i$, the same on all three nodes; the first commit wins}
+  % 5: the answer
+  \draw[crep] (2.6,-5.65) -- node[mlabel, pos=0.62]{5: answer: plan, log index $i$} (8.5,-5.65);
+  \node[font=\scriptsize, align=left, text=nodeblue!85!black, anchor=west, fill=nodeblue!5, inner sep=2pt] at (9.75,-3.2) {\textbf{Steps 1 to 5 go through the cloud.}\\ Programs B and C take no part.};
+  % 6 to 9: peer to peer
+  \seqnote{8.5}{-6.8}{2.9}{6: publish to zone 2: the summary, then the assignment at version $i$}
+  \draw[pmsg] (8.5,-7.65) -- node[mlabel]{7: update $u$, hop 0} (11.4,-7.65);
+  \draw[pmsg] (8.5,-7.9) -- (14.3,-7.9);
+  \draw[prep] (11.4,-8.3) -- node[mlabel]{accepted} (8.5,-8.3);
+  \draw[prep] (14.3,-8.6) -- node[mlabel, pos=0.25]{accepted} (8.5,-8.6);
+  \draw[pmsg] (11.4,-9.25) -- node[mlabel]{8: forward $u$, hop 1} (14.3,-9.25);
+  \draw[prep] (14.3,-9.85) -- node[mlabel]{9: duplicate: dropped} (11.4,-9.85);
+  \node[font=\scriptsize, align=left, text=mwgreen!50!black, anchor=west, fill=mwgreen!7, inner sep=2pt] at (-0.95,-7.75) {\textbf{Steps 6 to 9 are peer to peer, over UDP.}\\ No node sees them: the zone's programs\\ came from a discovery made earlier.};
+  \seqnote{2.6}{-9.7}{4.8}{each program sends at most 3 copies, never to itself or the origin, and forwards only below the hop limit}
+\end{tikzpicture}
+\caption{One report through Phase~2, end to end. Blue steps go through the cloud: Program~A sends the report to all three nodes, the nodes hold one bid round, the winner plans and commits the result on the shared log, and answers. Green steps are peer to peer: once the answer is committed, Program~A publishes it into the incident's zone, sending it straight to programs of that zone, which forward each new copy within the fan-out and the hop limit. A copy that arrives a second time is answered as a duplicate and goes no further. The third copy of the fan-out, and the second update, the assignment, are not drawn.}
+\label{fig:e2e}
+\end{figure}
+
+\textbf{One report, end to end.} Figure~\ref{fig:e2e} reads from top to bottom. A program sends its user's report to all three nodes at once, as in Phase~1. The nodes hold a bid round, in which each bids its own expected wait; the lowest bid plans the report, and the other two stand by to take it over if the winner falls silent. The winner commits the result through the shared log, so every node holds it at the same log index, and only then answers. Up to this point Phase~2 adds nothing to Phase~1's path. What Phase~2 adds starts when the answer arrives. The reporting program, which now holds a committed result, publishes it into the incident's zone as two peer updates, the summary and the assignment. It sends each one directly to up to three programs that follow the zone, taken from a discovery it made earlier. Each program that takes a new copy hands it to its users and forwards it to up to three more, while the copy's hop count is below the limit. A copy that has already been seen is answered as a duplicate and stops there. Every step after the answer is peer to peer, and no node ever sees it; the cloud's own byte counters show this (Section~\ref{sec:s6}).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    gtitle/.style={font=\footnotesize\bfseries, align=center, inner sep=1pt},
+    move/.style={->, semithick},
+    mlab/.style={font=\scriptsize, align=center, inner sep=1pt, text width=#1},
+    mlab/.default=1.65cm]
+  % The user's action
+  \node[appbox, text width=4.4cm] (act) at (7.9,1.55) {\textbf{A user acts}\\ reports, joins, offers,\\ claims, sends};
+  % Left: speculative until reconciled
+  \node[gtitle, text width=3.8cm] (tl) at (1.9,-0.9) {Speculative until\\ reconciled\\ {\normalfont\scriptsize on the program's disk}};
+  \node[box, fill=badred!8, text width=3.5cm] (obr) at (1.9,-2.5) {\textbf{Reports made offline}\\ outbox, under their own IDs;\\ labelled queued};
+  \node[box, fill=badred!8, text width=3.5cm] (obc) at (1.9,-3.9) {\textbf{Claims made offline}\\ claims outbox, in order;\\ marked speculative};
+  % Middle: log-ordered
+  \node[gtitle, text width=4.0cm] (tm) at (7.9,0) {Log-ordered\\ {\normalfont\scriptsize identical on all three nodes at an index}};
+  \node[nodebox, text width=3.7cm] (dir) at (7.9,-1.1) {\textbf{Presence directory}\\ leases on the log clock};
+  \node[nodebox, text width=3.7cm] (inc) at (7.9,-2.5) {\textbf{Incidents and assignments}\\ first committed result wins};
+  \node[nodebox, text width=3.7cm] (cl) at (7.9,-3.9) {\textbf{Offers, claims, leases}\\ fencing token = log index};
+  \node[nodebox, text width=3.7cm] (rec) at (7.9,-6.35) {\textbf{Reconciliation entries}\\ visible, counted by every node};
+  % Right: best effort
+  \node[gtitle, text width=3.8cm] (tr) at (14.2,0) {Best effort on the clients\\ {\normalfont\scriptsize in each program's memory}};
+  \node[clientbox, text width=3.5cm] (zl) at (14.2,-1.1) {\textbf{A zone's program list}\\ cached 10~s; may differ};
+  \node[clientbox, text width=3.5cm] (zu) at (14.2,-2.5) {\textbf{Zone updates}\\ fan-out 3, hop limit 7;\\ seen IDs kept 300~s};
+  \node[clientbox, text width=3.5cm] (hu) at (14.2,-5.3) {\textbf{Held peer updates}\\ the sender's memory:\\ 100 a peer, 300~s};
+  \begin{scope}[on background layer]
+    \node[group, fill=badred!3, fit=(tl)(obr)(obc), inner sep=5pt] (gl) {};
+    \node[group, fill=nodeblue!3, fit=(tm)(dir)(rec), inner sep=5pt] (gm) {};
+    \node[group, fill=clientorange!4, fit=(tr)(zl)(hu), inner sep=5pt] (gr) {};
+  \end{scope}
+  % From the user's action
+  \draw[move] (act.south) -- node[font=\scriptsize, right, inner sep=2pt]{online: commit through the log} (gm.north);
+  \draw[move] (act.west) -| node[font=\scriptsize, above, pos=0.3, inner sep=2pt]{offline: queue on disk} (gl.north);
+  \draw[move] (act.east) -| node[font=\scriptsize, above, pos=0.3, inner sep=2pt]{to a peer: sent directly} (gr.north);
+  % Speculative to log-ordered
+  \draw[move, badred!80!black] (obr.east) -- node[mlab, above]{flush on return: same ID, first commit wins} (inc.west);
+  \draw[move, badred!80!black] (obc.east) -- node[mlab, above]{resend one at a time, speculative} (cl.west);
+  % Inside the log
+  \draw[move] ($(cl.south west)+(0.25,0)$) -- ($(rec.north west)+(0.25,0)$);
+  \node[font=\scriptsize, anchor=west, fill=nodeblue!3, inner sep=1pt] at ($(cl.south west)+(0.35,-0.42)$) {offline claim, no room};
+  \draw[move] ($(rec.north east)+(-0.25,0)$) -- ($(cl.south east)+(-0.25,0)$);
+  \node[font=\scriptsize, anchor=east, align=right, fill=nodeblue!3, inner sep=1pt] at ($(rec.north east)+(-0.35,0.52)$) {a release grants it,\\ or the owner resolves};
+  % Log-ordered to best effort
+  \draw[move, nodeblue!80!black] (dir.east) -- node[mlab, above]{discovery: a read at a log index} (zl.west);
+  \draw[move, nodeblue!80!black] (inc.east) -- node[mlab, above]{publish: commit, then tell} (zu.west);
+  % Inside best effort
+  \draw[move] ($(zu.south west)+(0.25,0)$) -- ($(hu.north west)+(0.25,0)$);
+  \node[font=\scriptsize, anchor=west, align=left, fill=clientorange!4, inner sep=1pt] at ($(zu.south west)+(0.35,-0.42)$) {no ack, busy or\\ offline: hold};
+  \draw[move] ($(hu.north east)+(-0.25,0)$) -- ($(zu.south east)+(-0.25,0)$);
+  \node[font=\scriptsize, anchor=east, align=right, fill=clientorange!4, inner sep=1pt] at ($(hu.north east)+(-0.35,0.42)$) {forward again\\ every 2~s};
+\end{tikzpicture}
+\caption{The consistency map. Middle: the state that is ordered by the shared log and identical on every node at the same log index. Right: the state that is best effort, kept by each program on its own, with bounds and no agreement between programs. Left: what a user made while offline, which is speculative until it reaches the log. The arrows are the only ways state moves from one kind to another: a user's action commits, queues or is sent to a peer; a returning program flushes its outboxes into the log; a committed result is published to the zone; a discovery reads the directory; an update that cannot get through is held and forwarded again; and an offline claim that no longer fits becomes a reconciliation entry, which a release or the offer's owner settles.}
+\label{fig:consistency}
+\end{figure}
+
+\textbf{The consistency map.} Figure~\ref{fig:consistency} sorts all of Phase~2's state into three kinds. The first is \emph{log-ordered}: the incidents with their assignments, the presence directory, and the offers, claims and reconciliation entries. Every change to these goes through the shared log, so any two nodes at the same log index hold exactly the same copy, and every read is labelled with the index it was made at (Sections~\ref{sec:directory} and~\ref{sec:claims}). The second is \emph{best effort}: what each program keeps for itself, such as the updates of its zones, the updates it holds for absent peers and its list of each zone's programs. These are bounded and never compared between programs; two programs may see a zone differently, and nothing depends on their agreeing. The third is \emph{speculative}: what a user made while its program was offline. A report made offline has its ID and is labelled as queued, but has no plan; a claim made offline is believed by its maker but is not yet granted. Both become log-ordered only when they reach the log, and a claim that no longer fits does not disappear but becomes a visible reconciliation entry. The arrows in the figure are the only ways in which state crosses from one kind to another, and each of them is one of the decisions below.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Decisions carried over from Phase 1}
+
+Three of Phase~1's decisions carry Phase~2 so directly that they belong in this list: the shared log with no leader, the election that picks the node for each report, and the election that picks the node to fail. Phase~2 did not reopen them, but it depends on each, and each was measured again with Phase~2 running.
+
+\subsubsection{A shared log with no leader}
+% D249 (rotating rounds, amends D163, D1, D14); D163 (Raft kept, leader orders only); D259 (no library found).
+
+\textbf{What was chosen.} The cloud orders its commands by \emph{rotating rounds}. Each node numbers its own stream of batches by round and sends it to its peers, and every node applies the merged order, by round and then by node, once every member has passed that round. No node is elected and no node orders the log for another. A node answers a client only after its batch is saved on two nodes. Raft is kept in the code behind a setting, but the lab ran the rounds throughout.
+
+\textbf{The options weighed.} Keeping Raft, with its elected leader ordering the log and deciding nothing else, was the first design and was built and measured. Giving each node a fixed share of the responders, with no global order at all, might have been faster, but the state, the digests, the conflict rules, the recovery and the analysis would all have changed, and a lost node would take a third of the responders with it. Deleting Raft outright would have meant rewriting every test that waits for a leader, with no fallback.
+
+\textbf{Why.} The course rules out a leader or coordinator, and an elected node that orders every commit is one, however little else it decides. The one-at-a-time path through that node was also the throughput limit on the lab PCs in Phase~1 \cite{phase1}. The rounds remove the elected node with the smallest change to everything else: the state machine, the rule that the first commit wins, the replies, the digests and the checkpoints all stayed as they were. For Phase~2 the consequence is that there is exactly one order that every node agrees on, and every other decision in this section builds on it.
+
+\textbf{What it costs.} A silent node holds up every round until the others drop it, so every failure costs at least the detection time. Every member sends in every round, even when it has nothing to say, and every answer waits for a round. With the cells' 150~ms timer the two node PCs on the lab Wi-Fi were dropped and readmitted every few seconds, which is the tail of the slowest reports (Section~\ref{sec:limits}).
+
+\textbf{What the lab measured.} The Phase~1 scenarios, run again on the Phase~2 build, held 12,000 reports a second with the planning work on, as in Phase~1, and the others went on without a silenced node in about 1.02~s (Table~\ref{tab:regression}). With Phase~2 on and the cells' timers, a silenced node was left behind in 176 to 184~ms at every load, and no report gave up (Table~\ref{tab:faultload}). With Phase~1's stress settings Phase~2 kept pace with 15,171 operations a second and answered 26,165 at its peak (Table~\ref{tab:stress}). Across every run in this report, no request went unaccounted for and the nodes' state never differed at a checkpoint, but in one run past the breaking point, where one node found its copy was not the log and rebuilt it (Table~\ref{tab:totals}).
+
+\subsubsection{A load-based election for every report}
+% D2 (per-request bidding, Contract Net), D33 (no leader dispatch), D110 (takeover), D45 (score).
+
+\textbf{What was chosen.} Every report starts a bid round. Each serving node bids its expected wait, worked out from its own queue and its own measured time per plan, and the lowest bid plans the report. The order of the bids is also the order of takeover: if the winner falls silent, the next node takes the report over.
+
+\textbf{The options weighed.} Four designs were compared in Phase~1 \cite{survey}. A leader that plans everything is simple, but one node does all the work and the course rules it out. Bully with a load-based rank would hold a whole election per request. A ranking computed from the loads in the last heartbeats needs no extra messages, but decides on old information. Per-request bidding, in the manner of the contract net \cite{contractnet}, measures the load when the report arrives.
+
+\textbf{Why.} The spec asks for an election by measured load. Bidding measures it at the moment it matters, every node computes the same winner from the same bids with no extra message, and the bid order gives a takeover order for free, so a silent winner costs a takeover rather than the client's 2~s retry.
+
+\textbf{What it costs.} Every report waits for the bid window, 20~ms in the cells, and costs up to six bid messages among three nodes, fewer when bids travel together. A bid round is not an agreement protocol: a node that misses a lower bid can believe it won while the true winner does too. Both then plan, the first commit wins and the second plan is thrown away. Phase~2 also chose not to use the bid for its own writes, because a bid per lease renewal would cost more than the renewal itself (Section~\ref{sec:hashproposer}).
+
+\textbf{What the lab measured.} With every Phase~2 operation on, the three nodes shared the reports evenly, with a fairness index of 0.99 to 1.00 below stress load, and a node made five times slower planned only 3.8\% of them (Table~\ref{tab:election}). Of the three scores compared under imbalance, the expected wait was the only one that saw how slow the slowed node was: it gave that node 6.2\% of the rounds, against 17.3\% under the queue alone and the CPU alone, and the CPU-only score let the slowed node's queue overflow, with a p99 of 1.7~s against 0.22~s (Table~\ref{tab:policy}). The cost of the races is measured too: with the 20~ms window, 17\% of the rounds at 100 users per client PC and 31\% at 1,000 had two nodes that believed they won, and about as many reports were planned twice, while with Phase~1's 60~ms window only 3.9\% split (Table~\ref{tab:races}). No report was answered twice or held a responder twice. Of the 1,120 requests that a failure interrupted, the other nodes answered all but 10 (Table~\ref{tab:interrupted}).
+
+\subsubsection{The nodes elect which one fails}
+% D158 (FaultBid rounds replace the leader's fault schedule), D159, D161.
+
+\textbf{What was chosen.} Every 20 to 30~s after the last silence ended, the three nodes hold a fault election. Each draws a random ticket, the highest goes silent for a random time of 1 to 20~s, and it then returns and catches up from the log before it serves again.
+
+\textbf{The options weighed.} Five designs were weighed. Votes committed through the log would give an agreed record, but every ballot would pass through the ordering, a node replaying its log after a restart would need a guard against silencing itself again, and the votes need commits at exactly the time a node is failing. Letting the elected Raft leader silence itself would hold no election for the fault at all. Keeping the leader's own random draw would leave the leader its last coordinator job. Silencing the winner of every $n$-th bid round would tie the fault rate to the load rather than to a timer.
+
+\textbf{Why.} The spec asks that the servers periodically elect a machine to ignore communication, and the course rules out a coordinator. A ticket round among all three is an election that can be seen and counted, with no leader in it.
+
+\textbf{What it costs.} A new message and a small state machine. The three nodes usually log the same result for a round, but this is not guaranteed, since the round is not an agreement protocol either; a silence that only one node believes in is simply a short fault.
+
+\textbf{What the lab measured.} In three runs at 1,000 users per client PC the nodes elected 16 faults. Each silent node was left behind in about 177~ms and was a full member again about 233~ms after it returned, all 16 returns were confirmed by digest, no report gave up and no state differed (Table~\ref{tab:faultload}). The reports answered a second were 1,326 against 1,331 with no faults, within the two intervals (Section~\ref{sec:p2more}).
+
+% ----------------------------------------------------------------------------------------------
+\subsection{The directory}
+
+\subsubsection{Presence and claims on the same shared log}
+\label{sec:samelog}
+% D69 (Phase 2 hooks), D280, D289 (Directory held by CloudState; options 2 and 3), D370 (claims, same pattern).
+
+\textbf{What was chosen.} The presence directory and the claims state are two more state machines on the shared log that already orders the incidents (Table~\ref{tab:statemachines}). Every registration, renewal, offer, claim, release and resolve is a log command, applied in log order on every node. The state digest that the nodes compare covers all three.
+
+\textbf{The options weighed.} A directory of its own, replicated by gossip among the nodes, would have kept presence off the log but needed a second replication protocol, a second recovery path and its own consistency argument. A second state machine applied beside the first, rather than held inside it, would have made both ordering protocols and the snapshot know about two states. Putting all of presence directly into the incident state machine would have mixed two parts' rules in one place. The chosen design is the incident state machine holding a directory and a claims state as parts of its own, each with its own rules.
+
+\textbf{Why.} No second replication protocol, no second recovery path and no second failure detector had to be built or tested. A node that was down rebuilds the directory and the claims by applying the log, as it does for incidents, and the digest that already chains every command covers them with no new code. The Phase~1 report had planned exactly this \cite{phase1}.
+
+\textbf{What it costs.} Every presence and claims write is a log write, so the log carries the renewals of every user online: a third of a lease for each, about 963 renewals a second for 3,000 users with the chosen lease. A write needs the majority that a commit needs, so a node left alone takes no registrations and grants no claims; it still answers discoveries from its own copy. The stored state changed format, so Phase~1's saved state does not load. Ended offers and claims are never removed from the replicated state, so it grows with every resource offered (Section~\ref{sec:limits}).
+
+\textbf{What the lab measured.} No directory digest differed from another at the same log position in any Phase~2 cell, and a registration showed on all three nodes within 183.4~ms at p99 at 1,000 users per client PC (Table~\ref{tab:s5}). With one node silenced for 20~s, discovery and convergence stayed where they were, and the silenced node rebuilt its directory from the log (Tables~\ref{tab:s5fault} and~\ref{tab:hardlab}). A write costs what a commit costs: registration, renewal, offer and claim had medians of 32 to 34~ms at 1,000 users per client PC, the same as a commit (Figure~\ref{fig:oplat}). Even at a 5~s lease, when nearly half the cloud's operations were renewals, the renewals' and the reports' p99 did not move (Table~\ref{tab:swlease}).
+
+\subsubsection{Registrations expire by a clock carried in the log}
+% D281 (log clock; options 2-4), D284 (10 s / 5 s / 1 s; options 5 s and 30 s), D285 (live, late, gone), D371.
+
+\textbf{What was chosen.} A user registers with a lease of 10~s and renews it at about a third of the lease; a record whose lease has run out is hidden for a grace of 5~s, during which a late renewal revives it, and is then removed. Leases are judged by a \emph{log clock}: the node that proposes a presence command stamps its own time into it, the directory keeps the highest time applied so far, and a tick command moves the clock on once a second while the cloud is idle. Offers end by the same clock.
+
+\textbf{The options weighed.} The Phase~2 plan counted leases in rounds of the log, but rounds exist in only one of the cloud's two ordering modes, an empty round is never logged, and the state machine never sees a round number. Counting log entries is deterministic but meaningless, since a busy minute and an idle one differ a thousandfold. Letting each node expire records by its own clock and propose the expiry would make two nodes propose different expiries, and race each expiry against a renewal. For the values, a lease of 5~s would be used up by one lost renewal and its retry, and a lease of 30~s would keep a crashed program discoverable for half a minute.
+
+\textbf{Why.} A replicated state machine must be deterministic, and reading each node's own clock would let two nodes at the same index disagree about who is online. The log clock puts the time into the log itself, so every node lets the same record go at the same log position, under both ordering modes and with no change to either. The values come from Phase~1's timings: a renewal every 3.3~s survives two lost renewals, and the grace covers a third, or a few seconds of clock difference between nodes.
+
+\textbf{What it costs.} A node whose clock runs ahead moves the log clock ahead and shortens every lease by its error; NTP and the grace absorb seconds, not more. While the cloud cannot commit the clock stops, so nothing expires during an outage, and the first command after it lets go of everything not renewed. On an idle cloud a record may be listed up to one tick late.
+
+\textbf{What the lab measured.} At 1,000 users per client PC, a delayed renewal revived a record inside its grace 19 times a run, instead of costing a new registration. Outages of 5~s let no record expire, which the grace absorbed, while outages of 20~s let about 1,640 expire a run, and those users registered again on return. While a node was silenced for 20~s no record expired, because the clock is the log's (Table~\ref{tab:hardlab}). The lease sweep shows the trade-off directly: the renewals a second fell with the lease, 1,996 at 5~s, 963 at 10~s and 215 at 40~s, while the renewals' p99 stayed at 127 to 134~ms and the reports' at 199 to 211~ms. What a longer lease costs is how long a user who has gone stays listed, from 10 to 45~s along the sweep (Table~\ref{tab:swlease}).
+
+\subsubsection{One node records each write, chosen by a hash}
+\label{sec:hashproposer}
+% D287 (options: every node proposes; hash; hash plus backstop), D376 (the same for resources), D327.
+
+\textbf{What was chosen.} A client sends every presence and claims call to all three nodes, as it sends a report. For each user, and for each resource, only one node proposes the write: the member of its current view that the user's or the resource's hashed ID picks. The others stay quiet, and the client takes the one answer. When that node fails, the others drop it from their views and the next node in the view takes its users and resources. A discovery is only a read, so every serving node answers it from its own copy, labelled with the log index it read at.
+
+\textbf{The options weighed.} If every node proposed every write, the log would carry three copies of every renewal; harmless, since every command is idempotent, but three times the load at thousands of users per client PC. A bid round per write, as for reports, would cost more messages than the write. One node per user with the others waiting for the commit and taking over after a backstop, as for reports, would recover faster from a failure but needed much more code.
+
+\textbf{Why.} One log entry per call and no coordination: the hash is the agreement, so no election is needed. The failure path reuses the group's view and the client's retries, which already exist.
+
+\textbf{What it costs.} When the chosen node has just failed, a call waits until the others drop it from their views. When the chosen node's proposal does not commit within its deadline, because the rounds have just left that node out, the client gets no answer at all within its call's budget. For a presence call the client simply retries; an offer is renewed at its next turn, and a claim with no answer goes to the claims outbox and is sent again.
+
+\textbf{What the lab measured.} At the proposing node every Phase~2 write stayed at or under 172~ms at p99 even at 5,000 users per client PC, where the reports waited 14.4~s at p99 behind the full planners: the writes never queue behind planning (Figure~\ref{fig:oplat}). At the client, 2 to 3\% of offers, claims and releases got no answer within their budget at 1,000 and 5,000 users per client PC, almost all because a proposal on one of the two Wi-Fi nodes missed its deadline (Table~\ref{tab:clientcalls}). That is the measured cost of having one proposer and no backstop.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{The peer link and dissemination}
+
+\subsubsection{Programs talk to each other directly, over UDP}
+% D312 (UDP with tarpc; TCP rejected), D313, D314, D339 (three tries of 500 ms), D435, D465.
+
+\textbf{What was chosen.} After a discovery, a program sends updates straight to the address that another program advertised in its users' presence records, over UDP, with the same remote-call library and datagram adapter as the calls to the cloud. Each update is acknowledged by the call's reply, and is tried up to three times, 500~ms apart, always under the same update ID.
+
+\textbf{The options weighed.} TCP with the same library would be reliable and ordered, with no size limit, but it needs one connection per pair of programs to open, keep and repair, and it would not sit behind the offline gate on the datagram sockets. Relaying peer updates through the cloud would be simplest for the clients, but the spec keeps the cloud out of the peer data path.
+
+\textbf{Why.} The datagram path was measured on the same lab PCs in Phase~1, so its delay and its losses were known. UDP keeps no connection state between dozens of programs, and a program that is offline or gone simply stops hearing, exactly as a silenced node does. The same update ID on every try makes a repeated try harmless: the receiver answers it as a duplicate.
+
+\textbf{What it costs.} Every peer message must fit one datagram of 1,400 bytes, which a test checks. A loss is noticed only by a missing acknowledgement, so delivery needs the tries and, beyond them, the held updates of the offline policy. The datagram adapter holds a message up to 20~ms for others to the same address, so a lone peer update pays up to about 40~ms on a fast network.
+
+\textbf{What the lab measured.} At 1,000 users per client PC the peer round trip was 37.2~ms at the median and 55.2~ms at p99, and 99.9\% of peer updates were acknowledged (Table~\ref{tab:s6}). The cloud's client ports carried exactly what the programs' cloud sockets sent, a ratio of 1.000, while the programs sent about 119,000 peer messages a second, so none of them passed through the cloud (Table~\ref{tab:s6cloud}). With programs going offline, one try alone acknowledged 96.3\% of peer messages, three tries 97.5\% and five tries 98.2\% (Table~\ref{tab:swtries}).
+
+\subsubsection{Zone updates spread by bounded push gossip}
+% D340 (push; pull and push-plus-pull rejected), D341, D342, D344, D345 (k = 3, max_hops 7; simulation), D346, D347,
+% D351/D355 (the reporter publishes, not the cloud), D357, D358, D363. Lab: D457 sweeps.
+
+\textbf{What was chosen.} A committed result is published into its zone by the program that reported it. Each program that takes a new zone update forwards it at once to three programs of the zone, picked by a hash of the update and the programs, never to itself or to the update's origin, and only while the copy's hop count is below 7. Every program drops a copy whose update ID it has seen, or whose version of the same subject is not newer than one it holds.
+
+\textbf{The options weighed.} Pull gossip, where every subscriber asks a few peers each period what they have, catches up after an outage by itself, but every update waits at least one period, it sends traffic when nothing happens, and it needs a new digest message. Push gossip with one pull on reconnection would overlap the store-and-forward of the offline policy. Users polling the cloud would put the cloud in the peer path, and so would the plan's first design, the cloud pushing each committed summary into its zone; the nodes also have no client identity to send from. For the settings, a simulation of the gossip rules compared fan-outs of 2, 3 and 4 and hop limits from 3 to 7 on zones of 5, 50 and 500 programs (Table~\ref{tab:gossipsim}).
+
+\textbf{Why.} A zone alert wants the lowest latency, which a polling period would add to, and push gossip fits the existing peer message unchanged. Catching up after an outage belongs to the offline policy, so it is not built twice. The reporter already holds the committed answer, so publishing it costs the cloud nothing. The fan-out of 3 and the hop limit of 7 were chosen so that coverage would hold if zones grew to hundreds of programs, where a limit of 3 forwards covered only a fifth of the zone in the simulation.
+
+\textbf{What it costs.} Push gossip pays in duplicate copies, which the seen caches stop. Forward-once gossip misses about $e^{-k}$ of a large zone, 5\% at a fan-out of 3. A program learns a zone's members from one discovery of at most 16 records, so it gossips to at most 16 programs of a zone, and every program sees the same 16. Each program has at most 256 copies in flight, and copies past that wait or are held.
+
+\textbf{What the lab measured.} At 1,000 users per client PC a zone update reached 48.0\% of its zone's other programs, with 1.76 duplicates per new copy and about 45 copies an update (Table~\ref{tab:s6}). Two measured findings qualify the chosen values, and the results state them as such. First, a fan-out of 2 reached nearly as much of a zone as 3, 45.8\% against 47.5\%, with 28.5 copies an update against 44.4, 36\% fewer, and its copies arrived at a median age of 43~ms against 1.35~s, because at 3 each program's 256 copies in flight are full and copies queue (Table~\ref{tab:swfanout}). Second, a hop limit of 3 reached 50.5\% against 47.5\% at 7, with 40.6 copies an update against 44.4 and a median age of 64~ms; copies stop after about 2 hops on their own, so a higher limit adds nothing in zones whose lists hold 16 programs (Table~\ref{tab:swhops}). The 16-program list itself bounds every figure: an update can reach at most 16 of a zone's 29 other programs, 55\%. Neither setting was changed for this report, since every other table was measured at the chosen values; Table~\ref{tab:sweepverdicts} gives the reading of each, and Section~\ref{sec:limits} lists both as limits.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Claims and conflicts}
+
+\subsubsection{Claims are counted leases, ordered by the log and fenced by its index}
+% D374 (counted, not exclusive), D375 (token = log index; per-resource counter rejected), D376 (first in log order;
+% always-reconcile rejected), D378 (owner resolves), D379 (lease ends with the offer), D382 (release grants first).
+
+\textbf{What was chosen.} An offer carries a capacity, and claims on it are counted: a claim is granted if the units held by other claimants and by the planner, plus the units wanted, stay within the capacity. Claims are decided in log order, and the first that fits wins. A granted claim is a lease until its offer ends, and its fencing token is the log index at which it was granted; a release or a resolve that names any other token changes nothing. An online claim that does not fit is refused at once, with the units left. A claim first made offline, marked speculative, that does not fit opens a visible reconciliation entry instead. A later release that frees enough units grants the waiting entries in log order, and only the rest wait for the offer's owner, who alone may resolve them.
+
+\textbf{The options weighed.} Exclusive claims, one claimant at a time, would be simpler but would make the capacity pointless. A fencing counter per resource, kept by whichever node proposes, would need the nodes to agree on the counter, which is what the log index already gives. Vector clocks would show that two claims were concurrent, but not which should win, so a tie-break would still be needed. A quorum confirmation on top of the commit would add a round of messages to learn what the commit already says. Sending every conflict to reconciliation, online ones included, would make every online claimant wait for a person, though an online claimant has acted on nothing the log did not confirm. Letting only the owner settle every entry would leave all of them open whenever the owner was away, even when a release had freed the units.
+
+\textbf{Why.} The shared log is already the one order every node agrees on, and a claim must pass through a commit to be answered at all, so deciding by the commit's position costs nothing extra. The token falls out of where the log placed the claim, so no node issues tokens and a stale holder is recognised by every node the same way. The spec requires a conflict to be detected and then resolved or surfaced; the split between online and speculative claims surfaces only the conflicts in which someone may already have acted on a belief.
+
+\textbf{What it costs.} Claims choose consistency over availability: a node alone, or a part of the cloud without a majority, grants no claims, and a user offline can only queue one. Ownership is stated by the client, as elsewhere in the system, with no cryptographic identity. When the challenger wins, the most recently accepted incumbents are evicted first, and the owner chooses who wins, not whom to evict. Only a conflict's own client learns of its entry, and entries do not run out when their offer ends (Section~\ref{sec:limits}).
+
+\textbf{What the lab measured.} The nodes' claims digests never differed at the same log position, and a claim took about 34~ms at the median at the proposing node (Table~\ref{tab:s8}). Online, between 289 and 380 claims in every 1,000 were refused at once as over capacity. With outages at a 30\% chance a minute, offline claims opened 402 reconciliation entries a run, and a release settled 104 of them with no person involved (Table~\ref{tab:s8settle}). On the six PCs the demonstration page staged the deliberate conflict, and its owner resolved the entry 4.1~s after it opened, once for each side (Section~\ref{sec:s8}).
+
+% ----------------------------------------------------------------------------------------------
+\subsection{Offline operation}
+
+\subsubsection{Going offline is a real cut, and offline work is kept on disk}
+% D402 (gate in every socket; stop-new-sends rejected), D400 (submit_or_queue; changing submit rejected), D401, D404,
+% D405, D414 (claims outbox on disk, amends D377 in memory).
+
+\textbf{What was chosen.} A program goes offline by closing one gate inside every socket it has, to the nodes and to peers, so that nothing leaves and nothing arriving is read, not even an answer already on its way. A report made offline gets its request ID at once and waits in an outbox on disk; a claim made offline waits in a second outbox of the same kind. On return the reports are sent 16 at a time, oldest first, and the claims one at a time in the order they were made, each under its own ID.
+
+\textbf{The options weighed.} Only stopping new sends would be simpler, but answers to earlier sends would still arrive, which no real disconnection allows. Queuing in memory alone would lose what a restart or a resend without an answer had queued, and the first version of the claims queue did lose it. Changing the plain submit call so that it queued would have changed its result for every caller; instead a second call queues, and the plain one fails at once while offline.
+
+\textbf{Why.} A gate is Phase~1's fault gate one layer out, so a lost answer is tested, not assumed away. An ID that never changes makes every resend harmless, since the cloud keeps the first committed result for each ID. A file survives a restart of the program.
+
+\textbf{What it costs.} An answer that was on its way at the cut is lost, and the report is sent again on return, to be answered from the record. Each outbox holds at most 10,000 entries, past which a new one is refused and the user is told. A claim with no answer holds the claims behind it for its whole call budget, because claims go in order.
+
+\textbf{What the lab measured.} With outages of 20~s at a 30\% chance a minute, programs queued 15,405 reports a run, and over whole runs every report queued offline was answered and none expired; the reconciliation took 13.3~s at the median (Table~\ref{tab:s7}). Along the outage sweep it took 3.1, 13.2 and 41.4~s at the median for outages of 5, 20 and 45~s, with 3,384, 15,407 and 27,328 reports queued a run (Table~\ref{tab:swoutage}).
+
+\subsubsection{The sender holds an update for an absent peer}
+% D407 (sender holds; sender plus zone peer, and the cloud, rejected), D408 (100 / 10,000 / 300 s; no count limit and
+% longer age rejected), D409 (obsolete), D410 (redelivery every 2 s), D415 (gossip copies held too).
+
+\textbf{What was chosen.} An update that cannot get through, because the sender is offline, the peer gives no acknowledgement after its tries, or the peer's inbox is full, is held by its sender and tried again every 2~s and at once when the sender returns. A sender holds at most 100 updates for each peer and 10,000 in all, each for at most 300~s from when it was made, and keeps only the newest version of each subject. Zone gossip copies are held the same way.
+
+\textbf{The options weighed.} The plan proposed a second holder, the sender plus one zone peer chosen by rule, which would survive the sender going away, but it needed the directory to name zone peers before the directory existed. The cloud as holder would put it back in the peer data path. Holding with no count limit would let a busy program hold without bound, and an age longer than 300~s would let a resend arrive after the receiver had forgotten its ID, so that it could be taken twice.
+
+\textbf{Why.} The sender is the one program sure to have the update and needs no discovery to hold it. The 300~s age matches how long receivers remember update IDs, so a late resend is always recognised as a duplicate.
+
+\textbf{What it costs.} Held updates live in the sender's memory, so a sender that goes away for good loses them. A peer away for longer than 300~s misses what was held for it. Under load, most held updates are not for offline peers at all but are gossip copies over each program's sends in flight, and the per-peer limit drops most of them.
+
+\textbf{What the lab measured.} With outages at a 30\% chance a minute, programs held about 2.4 million updates a run, delivered 55,691 later and dropped 2.3 million at the per-peer limit, none for age (Table~\ref{tab:s7held}). Along the outage sweep the updates held stayed at 2.2 to 2.4 million a run whatever the outage's length: the retention limit, not the outage, sets the memory a program spends on others (Table~\ref{tab:swoutage}).
+
+\subsubsection{Offline, a user may only add}
+% D412 (add only; edits with merge rules and nothing-offline rejected), D417 (no cloud catch-up), D403.
+
+\textbf{What was chosen.} While its program is offline, a user may make a new report, a new update to a peer, or a new claim, and nothing else: joining, leaving, moving, discovering and offering fail at once, and no operation, online or offline, changes another user's item. A program back after more than 300~s does not fetch the zone updates it missed from the cloud.
+
+\textbf{The options weighed.} Letting users change their own earlier items offline would need a merge rule for every field and version, for little gain in this application. Allowing nothing offline would be simplest, but the spec asks for offline operation. A catch-up query for missed zone updates would be complete, but it needed a new query in the shared contract and the cloud in the peer data path, ten days before the deadline.
+
+\textbf{Why.} An action that only adds cannot contradict anyone else's, so the cloud's rule that the first commit wins and the peers' duplicate suppression are the whole conflict rule for reports and updates. The one real conflict, two claims on one resource, gets its own visible reconciliation. The held copies of the peers already cover outages of up to 300~s, and the incidents themselves are all still on record in the cloud.
+
+\textbf{What it costs.} A report queued offline has no status until it reaches the cloud. A provider cannot offer, or renew an offer, while offline, so its offer can end during its outage. A program away for longer than 300~s misses the zone updates of that time.
+
+\textbf{What the lab measured.} No report made offline expired in any outage cell, so none was refused for its age (Table~\ref{tab:s7}). Long outages show how two settings meet: after outages of 45~s, nearly every claim made offline found its offer had ended, 2,637 a run answered as unknown, so almost no conflict was left to reconcile (Table~\ref{tab:swoutage}).
+
+% ----------------------------------------------------------------------------------------------
+\subsection{The planner}
+
+\subsubsection{Volunteers and offers become rows of the responder table}
+% D352, D491 (rows from 2^31; new Plan field, responder enum and priority-only rejected), D492-D496, D498.
+
+\textbf{What was chosen.} An online volunteer from the directory, and each unit of a resource offer, become rows of the same replicated responder table that the Phase~1 planner already sends from, with IDs from $2^{31}$ up, made in log order so that every node gives them the same IDs. A volunteer is one row with all of its capabilities, placed at its zone's centre; an offer is one row per unit. The planner samples the campus rows exactly as in Phase~1 and the Phase~2 rows in a part of their own.
+
+\textbf{The options weighed.} A new field in the plan for a Phase~2 resource would have changed the wire format and every place that reads a plan's responder. A responder that could be one of several kinds was the cleanest model and the largest change, across six parts. Counting Phase~2 resources only in the availability term of the priority, without ever sending them, would have been tiny, but short of the spec's planner.
+
+\textbf{Why.} The table already does everything a sent resource needs: commit then reply, the first commit wins, one hold per row, release after the service time, and the choice made again when a plan is applied. Reusing it adds no new path that could disagree with the old one and changes no message.
+
+\textbf{What it costs.} A presence record has no position, so a volunteer is placed at its zone's centre, at most 500~m from any point of the zone. A volunteer's program is not told that it was sent; only the reporter's answer and the zone's assignment carry the row, as a bare number. The Phase~2 rows can leave, so the table needs rules for rows whose source has gone.
+
+\textbf{What the lab measured.} The decision is checked by tests rather than by a lab table: a Phase~1 log replayed on the Phase~2 build gives the same digest and answers, and a test on three real nodes sends a volunteer and an offer (Section~\ref{sec:tests}). On the lab PCs the Phase~1 scenarios behaved as in Phase~1 on the Phase~2 build (Table~\ref{tab:regression}).
+
+% ----------------------------------------------------------------------------------------------
+\subsection{The experiments}
+
+\subsubsection{One variable at a time}
+% D434, D446 (three sweeps of three cells; a 27-cell grid and one big cell rejected), D457 (six parameter sweeps;
+% quick profile and two points a sweep rejected), D455 (stress in operations), D452, D456.
+
+\textbf{What was chosen.} The Phase~2 series varies one thing at a time from a common cell: the users per client PC (100, 1,000 and 5,000), the chance of an outage (0, 10 and 30\% a minute) and the delay before a claim (0, 0.5 and 2~s), nine cells with a tenth that silences a node (Table~\ref{tab:cells}). Six parameter sweeps then change one Phase~2 setting each from those cells, at four or three values with 3 runs a point (Table~\ref{tab:sweeps}). Throughput is counted in operations, every request the cloud answers, with the reports beside them. Every run's logs are analysed in one streaming pass.
+
+\textbf{The options weighed.} A full grid of users, outages and delay would have been 27 cells and about four hours a pass on the quick profile. One large cell would have been cheap but given no curve to analyse. For the parameter sweeps, the quick profile would have halved the time but doubled the intervals, and two points a sweep could not show where a curve bends.
+
+\textbf{Why.} Each sweep answers one of the spec's questions with everything else held still, and each parameter sweep reads one setting against its own baseline, rerun in the same session on the same PCs. Counting operations compares like with like with Phase~1, whose only operation was a report.
+
+\textbf{What it costs.} Interactions between the variables are not measured: no cell has both outages and 5,000 users per client PC. Three runs a point leave some steps within the runs' spread, as for the peer tries. The logs of the largest runs did not fit one lab PC's memory, so some of their figures were left out of the analysis (Section~\ref{sec:limits}).
+
+\textbf{What the lab measured.} Over 333 Phase~2 runs and 98.1 million reports, no request went unaccounted for (Table~\ref{tab:totals}). Every experiment, with its settings and runs, is in Table~\ref{tab:catalogue}.
+
+% ----------------------------------------------------------------------------------------------
+\subsection{The decisions in one table}
+
+Table~\ref{tab:tradeoffs} sets the fourteen decisions side by side, and Table~\ref{tab:minordecisions} lists the smaller decisions that complete them.
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}P{2.25cm}P{3.25cm}P{3.0cm}P{3.75cm}P{3.0cm}@{}}
+\caption{The fourteen major decisions of Phase~2: what was chosen, the main alternative turned down, what the choice costs, and the measured evidence. Each names the design-log entries where its options and reasons are recorded in full.}\label{tab:tradeoffs}\\
+\toprule
+Decision & Chosen & Rejected & Cost or trade-off & Evidence \\
+\midrule
+\endfirsthead
+\toprule
+Decision & Chosen & Rejected & Cost or trade-off & Evidence \\
+\midrule
+\endhead
+\multicolumn{5}{@{}l}{\textit{Carried over from Phase~1}} \\
+Ordering the log {\scriptsize\newline Design log D249} & rotating rounds: each node sends its batches by round, all apply one merged order & keeping Raft's leader; a share of responders per node & a silent node holds every round until dropped; every node sends every round & 12,000 reports a second held on the Phase~2 build (Table~\ref{tab:regression}); 15,171 operations a second (Table~\ref{tab:stress}) \\
+Who plans a report {\scriptsize\newline Design log D2, D45, D110} & a bid round per report; lowest expected wait plans; bid order is takeover order & leader dispatch; ranking from old heartbeats & 20~ms window per report; split rounds plan a report twice & fairness 0.99 to 1.00; slowed node 3.8\% (Table~\ref{tab:election}); 31\% split at 1,000 users per PC (Table~\ref{tab:races}) \\
+Who fails {\scriptsize\newline Design log D158} & the three nodes draw tickets; the highest goes silent for 1 to 20~s & votes through the log; the leader's own draw & a new message and state machine; nodes may log a round differently & 16 elected faults, all rejoins confirmed, none gave up (Table~\ref{tab:faultload}) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{The directory}} \\
+Where presence and claims live {\scriptsize\newline Design log D280, D289, D370} & two more state machines on the one shared log & a separate gossip-replicated directory & every renewal is a log write; a lone node takes no writes & 0 directory mismatches; converged within 183~ms at p99 (Table~\ref{tab:s5}) \\
+How leases end {\scriptsize\newline Design log D281, D284} & a clock carried in the log; 10~s lease, 5~s grace, 1~s tick & rounds of the log; each node's own clock & a node's clock running ahead shortens leases; nothing expires while the cloud cannot commit & 0 records expired with 5~s outages, about 1,640 with 20~s (Table~\ref{tab:hardlab}); renewals follow the lease, latency does not (Table~\ref{tab:swlease}) \\
+Who writes {\scriptsize\newline Design log D287, D376} & one node per user or resource, chosen by a hash over the view; any node answers a discovery & every node proposes; a bid per write & no backstop: a write whose proposer is dropped gets no answer & writes at most 172~ms p99 at the node (Figure~\ref{fig:oplat}); 2 to 3\% unanswered at the client (Table~\ref{tab:clientcalls}) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{The peer link and dissemination}} \\
+How peers talk {\scriptsize\newline Design log D312, D339} & UDP with the cloud's remote-call library; 3 tries of 500~ms, one ID & TCP between every pair; relaying through the cloud & 1,400 bytes per message; loss seen only by a missing acknowledgement & 37.2~ms p50, 99.9\% acknowledged (Table~\ref{tab:s6}); cloud ratio 1.000 (Table~\ref{tab:s6cloud}) \\
+How zone updates spread {\scriptsize\newline Design log D340, D345} & push gossip, fan-out 3, hop limit 7, by the reporter after commit & pull gossip; the cloud pushing to zones & duplicates; at most 16 programs per zone list; copies queue past 256 in flight & 48.0\% reached (Table~\ref{tab:s6}); fan-out 2 and hop limit 3 reached about as much with fewer copies and less delay (Tables~\ref{tab:swfanout}, \ref{tab:swhops}) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Claims and conflicts}} \\
+How claims are decided {\scriptsize\newline Design log D374--D376, D378} & counted against capacity; first in log order; token is the log index; online conflicts refused, offline ones reconciled & vector clocks; a quorum confirmation; exclusive claims & claims need a majority; owner self-stated; entries do not run out & 0 claims mismatches (Table~\ref{tab:s8}); 402 entries a run, 104 settled by a release (Table~\ref{tab:s8settle}) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Offline operation}} \\
+What offline means {\scriptsize\newline Design log D400, D402, D414} & a gate in every socket; reports and claims kept on disk under their own IDs & only stopping new sends; a queue in memory & an answer on its way is lost and resent; 10,000 per outbox & every queued report answered; 13.3~s reconciliation at p50 (Table~\ref{tab:s7}) \\
+Updates for absent peers {\scriptsize\newline Design log D407--D409} & held by the sender: 100 a peer, 10,000 in all, 300~s & a second holder; the cloud & lost if the sender leaves for good; most held copies dropped at the limit & 55,691 delivered later, 2.3 million dropped at the limit a run (Table~\ref{tab:s7held}) \\
+What offline users may do {\scriptsize\newline Design log D412, D417} & only add: a report, a peer update, a speculative claim & offline edits with merge rules; a cloud catch-up & no offers offline; no zone updates after 300~s away & none expired (Table~\ref{tab:s7}); offers end during long outages (Table~\ref{tab:swoutage}) \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{The planner and the experiments}} \\
+Planner resources {\scriptsize\newline Design log D491} & volunteers and offer units as rows of the responder table & a new plan field; a responder of several kinds & volunteer at its zone's centre; not told it was sent & by tests; Phase~1 scenarios unchanged (Table~\ref{tab:regression}) \\
+Experiments {\scriptsize\newline Design log D446, D457} & one variable a sweep; six parameter sweeps; throughput in operations & a 27-cell grid; two points a sweep & interactions not measured; 3 runs a point & 330 runs, 0 unaccounted (Table~\ref{tab:totals}) \\
+\bottomrule
+\end{longtable}}
+
+{\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}P{2.0cm}P{6.0cm}P{7.15cm}@{}}
+\caption{The smaller decisions of Phase~2, by area, and why each was made.}\label{tab:minordecisions}\\
+\toprule
+Area & Decision & Why \\
+\midrule
+\endfirsthead
+\toprule
+Area & Decision & Why \\
+\midrule
+\endhead
+Directory & A zone move is a new registration with the same incarnation & keeps four commands, with the rules for incarnations and leases in one place \\
+Directory & A record is live, then late for the grace, then gone & a late heartbeat hides a user for up to 5~s instead of deleting it \\
+Directory & Duplicate registrations: the higher incarnation, the program's start time, wins & a restarted program replaces its old record, and a delayed one cannot overwrite it \\
+Directory & Any serving node answers a discovery from its own copy & a read needs no log entry; its answer says which log index it was read at \\
+Directory & A discovery returns at most 16 records, one per program first & one datagram holds the answer, and 16 records reach up to 16 programs \\
+Presence & Each user registers, not each program & the directory lists people, with their roles and capabilities, as the spec describes \\
+Presence & Renew at a third of the lease, $\pm$10\%, in one loop per program & survives two lost renewals; users who joined together do not renew together \\
+Presence & Register again at once after a lost lease or a return & a returning program is found again without a restart \\
+Peer link & Each program takes the first free port of 20000 to 20999 & one configuration file for all PCs, and many programs on each PC \\
+Peer link & Every update carries its ID, a version per subject and a hop count & lets a receiver drop duplicates, outdated copies and over-forwarded ones \\
+Peer link & An inbox of 1,024 updates; 10,000 update IDs remembered for 300~s & bounded memory; a full inbox answers busy, so the sender holds and retries \\
+Peer link & At most 256 connections to other peers, least recently used dropped & bounds the file handles on the busy load PCs \\
+Gossip & A gossip peer is a program, not a user & users that share a program never get the same copy twice \\
+Gossip & Targets ranked by a hash of the update and the programs; never the program itself or the origin & spreads copies evenly, and runs repeat exactly; a copy can go back to its forwarder, which drops it \\
+Gossip & Only programs with a user in the zone forward its updates & keeps a zone's traffic inside the zone, and a stale list pulls in no other zone \\
+Gossip & Only committed results are published, refusals included & peers never spread a result that could still change \\
+Gossip & A zone's program list cached for 10~s, refreshed in the background & forwarding never waits on the cloud after the first time \\
+Planner & A volunteer is placed at its zone's centre & a distance within 500~m, with no change to any message \\
+Planner & A volunteer with several skills is one row & one hold takes the person, and the person counts once \\
+Claims & The offering client makes each resource ID & unique with no coordination, like report and update IDs \\
+Claims & A claim ends when its offer ends & one end time instead of two to keep in step \\
+Claims & Only the offer's owner resolves an entry & the owner knows who should have the resource \\
+Claims & An offer gossiped to peers only announces; the cloud's copy decides & fencing and conflict order need one log \\
+Offline & The plain submit fails at once offline; a second call queues & no existing caller changes \\
+Offline & Each outbox holds at most 10,000 entries & a long outage cannot fill the disk \\
+Offline & A report too old is still sent; the cloud refuses it, on record & one rule for age, applied where it is recorded \\
+Offline & Reports sent 16 at a time on return; claims one at a time, in order & a backlog drains fast, and claims keep the order they were made in \\
+Workload & Roles: 80\% ordinary users, 15\% responders, 5\% providers & a realistic mix, with enough offers and claims to measure \\
+Workload & Outages drawn once a minute per program, for 20~s & drives the offline cells with no outside script; one switch per program \\
+Workload & Load given as users per client PC & a cell keeps its meaning if a PC is left out \\
+Measurement & The cloud's own byte counters show it carries no peer traffic & uses counters already logged, with no extra tooling \\
+Measurement & The Phase~1 scenarios run again on the final build & shows that Phase~2 broke nothing, by Phase~1's own cells \\
+Measurement & No figure subtracts two machines' clocks without the skew beside it & the lab PCs' clocks differ by a small, unknown amount \\
+Team & Phase~2 split into six parts, each with one owner & each member owns a mechanism, its tests, its demonstration and its section \\
+\bottomrule
+\end{longtable}}
+% Minor decisions: the team's summary sheet, checked against the design log: D282, D285, D286, D288 (16 records),
+% D319, D328, D329, D313/D336, D315-D318, D460/D461, D463, D341, D347 (amended by D354: the origin is excluded, not the
+% forwarder; the sheet's "never self, sender or origin" is the plan's rule), D348, D356, D358, D492, D493, D372, D379,
+% D378, D373, D400, D405, D403, D404/D414, D431, D432, D446, D435, D449, D233, D267.

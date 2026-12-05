@@ -43,6 +43,19 @@ sudo sysctl -w net.core.rmem_max=8388608
 echo 'net.core.rmem_max=8388608' | sudo tee /etc/sysctl.d/90-rescuemesh.conf     # keeps it after a reboot
 ```
 
+On all six machines, set the CPU to the **performance** power profile, and check it before every series (D531). On Ubuntu's
+default "balanced" profile a lightly loaded processor stays near 1 GHz: in every run before 4 December node 1 alone was on it
+and planned about three times slower than nodes 2 and 3 below stress load, so it won far fewer bids. Set it at the machine
+(Settings, Power, Power Mode, Performance), or over ssh while that user is logged in at its desktop, which needs no password:
+
+```bash
+systemd-run --user --wait --pipe powerprofilesctl set performance   # runs inside the desktop session's user manager
+cat /sys/devices/system/cpu/cpufreq/policy0/energy_performance_preference   # must print: performance
+```
+
+The profile stays after a reboot. Without a desktop login it needs `sudo`: `echo performance | sudo tee
+/sys/devices/system/cpu/cpufreq/policy*/energy_performance_preference`, which lasts until the next reboot.
+
 On the three node machines, open the ports:
 
 ```bash
@@ -173,6 +186,10 @@ In a cell past the knee, `no_responder_share` above 0 at low latency is a report
 
 `reports_expired` must be 0, and `analyze.py` warns otherwise. With the 60 s default the refusal cannot fire in a run, so a
 nonzero count most likely means an age stamped wrongly, which looks like a very fast run where nobody gets sent (D147).
+
+Compare `bid_sent.service_us` node by node, not only its mean: the three nodes run the same processor, so one node
+planning much slower than the other two at light load is a machine setting, most likely its power profile (section 1,
+D531), and it skews every bid share.
 
 `service_mean_us` should be near 4000. `plan_work = 1000` was calibrated on a development machine (D129), so
 if the lab machines differ much, change it in every cell and say so in the report. It comes from bids, so it reads NaN in a leader-dispatch cell: read it from a bidding cell. Above about

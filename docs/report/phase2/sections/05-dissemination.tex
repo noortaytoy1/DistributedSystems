@@ -78,7 +78,76 @@ Both caches, of update IDs and of versions per subject, are bounded. Each holds 
 
 A program that accepts a new zone update forwards it to $k = 3$ programs of the zone. The hop rule belongs to the peer message: the origin sends with a hop count of 0, and a program forwards, with the count one higher, only while the count is below the update's maximum. Every program also caps the maximum it obeys at one shared value, 7, from the one configuration file every machine copies. A program built or configured wrongly therefore cannot flood the zone further. A copy received at the limit is delivered but not forwarded. With up to 7 forwards after the origin's send, a copy crosses at most 8 links. This hop count is the spec's time to live for dissemination, kept apart by name from a report's own age limit.
 
-Each program picks its $k$ targets by hash ranking. Every candidate is ranked by an FNV-1a hash of the update ID, the picking program and the candidate, and the top $k$ are taken, as in rendezvous hashing. There is no randomness, so runs repeat and tests are exact, yet each program and each update picks differently, so it behaves like random gossip. The ranking hashes integers in a fixed byte order, so it is the same on every machine. Four rules together prevent a broadcast storm: a program never sends to itself or to the origin, never forwards a copy it has seen, sends at most $k$ copies of an update, and no copy crosses more than 8 links. Figure~\ref{fig:gossiprecv} shows what a program does with each copy.
+Each program picks its $k$ targets by hash ranking. Every candidate is ranked by an FNV-1a hash of the update ID, the picking program and the candidate, and the top $k$ are taken, as in rendezvous hashing. There is no randomness, so runs repeat and tests are exact, yet each program and each update picks differently, so it behaves like random gossip. The ranking hashes integers in a fixed byte order, so it is the same on every machine. Four rules together prevent a broadcast storm: a program never sends to itself or to the origin, never forwards a copy it has seen, sends at most $k$ copies of an update, and no copy crosses more than 8 links. Figure~\ref{fig:gossiptree} shows how one update spreads under these rules: the tree of new deliveries widens by up to three at each hop, while copies to programs that already hold the update stop at once, and the hop count ends every branch by the eighth link at the latest. Figure~\ref{fig:gossiprecv} shows what a program does with each copy.
+% D345 (k = 3), D346 (hop cap 7, hops < min(max_hops, 7)), D347/D354 (never itself or the origin),
+% D342 (seen IDs). The letters and the picks in fig:gossiptree are an example, not a run.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    np/.style={mwbox, minimum width=1.0cm, minimum height=0.55cm, font=\footnotesize},
+    dp/.style={box, fill=badred!10, draw=badred!70, minimum width=1.0cm, minimum height=0.55cm, font=\scriptsize},
+    cp/.style={->, semithick, mwgreen!50!black},
+    dupc/.style={->, semithick, densely dashed, badred!80},
+    rowlab/.style={font=\scriptsize, anchor=east, align=right, text width=2.0cm, inner sep=0pt},
+    sm/.style={font=\scriptsize, inner sep=1pt}]
+  % Row labels: the hop count each arriving copy carries
+  \node[rowlab] at (-0.7,0)    {\textbf{origin}\\ publishes};
+  \node[rowlab] at (-0.7,-1.5) {copies at\\ \textbf{hops 0}};
+  \node[rowlab] at (-0.7,-3.0) {copies at\\ \textbf{hops 1}};
+  \node[rowlab] at (-0.7,-4.5) {copies at\\ \textbf{hops 2}};
+  \node[rowlab] at (-0.7,-5.75) {\textbf{hops 3 to 6}};
+  \node[rowlab] at (-0.7,-7.0) {copies at\\ \textbf{hops 7}, the limit};
+  % Origin and the first fan-out
+  \node[np, fill=apppurple!14] (A) at (6.4,0) {A};
+  \node[np] (B) at (1.6,-1.5) {B};
+  \node[np] (C) at (6.4,-1.5) {C};
+  \node[np] (D) at (11.2,-1.5) {D};
+  \foreach \t in {B,C,D} \draw[cp] (A) -- (\t);
+  \node[sm, anchor=west] at (6.95,0) {fan-out $k = 3$};
+  % Second level: each new holder sends 3 copies, never to itself or to A
+  \node[np] (E) at (0,-3.0) {E};
+  \node[np] (F) at (1.6,-3.0) {F};
+  \node[dp] (C2) at (3.2,-3.0) {C, has it};
+  \node[np] (G) at (4.8,-3.0) {G};
+  \node[dp] (B2) at (6.4,-3.0) {B, has it};
+  \node[np] (H) at (8.0,-3.0) {H};
+  \node[dp] (E2) at (9.6,-3.0) {E, has it};
+  \node[np] (I) at (11.2,-3.0) {I};
+  \node[np] (J) at (12.8,-3.0) {J};
+  \draw[cp] (B) -- (E); \draw[cp] (B) -- (F); \draw[dupc] (B) -- (C2);
+  \draw[cp] (C) -- (G); \draw[dupc] (C) -- (B2); \draw[cp] (C) -- (H);
+  \draw[dupc] (D) -- (E2); \draw[cp] (D) -- (I); \draw[cp] (D) -- (J);
+  % Third level: only F's and I's copies are drawn
+  \node[np] (K) at (0,-4.5) {K};
+  \node[np] (L) at (1.6,-4.5) {L};
+  \node[dp] (G2) at (3.2,-4.5) {G, has it};
+  \node[np] (M) at (9.6,-4.5) {M};
+  \node[dp] (H2) at (11.2,-4.5) {H, has it};
+  \node[np] (N) at (12.8,-4.5) {N};
+  \draw[cp] (F) -- (K); \draw[cp] (F) -- (L); \draw[dupc] (F) -- (G2);
+  \draw[cp] (I) -- (M); \draw[dupc] (I) -- (H2); \draw[cp] (I) -- (N);
+  \node[sm, align=center, text=black!65] at (6.4,-4.5) {E, G, H and J also send\\ 3 copies each (not drawn)};
+  % Hops 3 to 6
+  \draw[densely dotted, thick, mwgreen!50!black] (L) -- (1.6,-6.55);
+  \draw[densely dotted, thick, mwgreen!50!black] (M) -- (9.6,-5.3);
+  \draw[densely dotted, thick, mwgreen!50!black] (N) -- (12.8,-5.3);
+  \node[sm, align=center, fill=notefill, draw=black!30, rounded corners=1pt, inner sep=2.5pt] at (6.4,-5.75) {the same rules at every program that finds a copy new;\\ as the zone fills up, most copies arrive as duplicates};
+  % At the limit
+  \node[fend, text width=3.3cm, font=\scriptsize] (X) at (1.6,-7.0) {X: new, delivered,\\ \emph{not} forwarded};
+  \node[box, fill=white, draw=black!45, dashed, text width=4.3cm, font=\scriptsize] (Z) at (10.4,-7.0) {Z: in the zone, but no holder picked it: never reached ($\approx e^{-3}$, 5\% of a large zone)};
+  \node[sm, align=center, text=black!65] at (6.0,-7.0) {at most 8 links from A;\\ at most 3 copies per holder};
+  % Legend
+  \node[np, minimum width=0.6cm, minimum height=0.4cm] (l1) at (0.3,-8.15) {};
+  \node[sm, anchor=west] at (0.7,-8.15) {new: delivered, forwarded};
+  \node[dp, minimum width=0.6cm, minimum height=0.4cm] (l2) at (4.6,-8.15) {};
+  \node[sm, anchor=west] at (5.0,-8.15) {duplicate: answered, dropped};
+  \draw[dupc] (8.9,-8.15) -- (9.7,-8.15);
+  \node[sm, anchor=west] at (9.8,-8.15) {a copy that goes no further};
+\end{tikzpicture}
+\caption{One zone update spreading by gossip (an example; the letters are programs of the zone). Program A publishes with hops 0 to three programs. Each program that finds a copy new delivers it and sends three copies with the hop count one higher, never to itself or to A; a copy that reaches a program already holding the update is answered as a duplicate and goes no further. A copy that arrives at hops 7 is delivered but not forwarded. A program that no holder happens to pick, like Z, is never reached.}
+\label{fig:gossiptree}
+\end{figure}
 
 \begin{figure}[!htb]
 \centering

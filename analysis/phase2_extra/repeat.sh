@@ -2,7 +2,7 @@
 # Repeat each use case many times through the page while ph2repeat-1000 runs, and sample every PC's processes.
 cd /home/cse1/distributedddd/DIstributedSYstems
 LOG=$1
-HOSTS=(local cse1@10.40.2.29 cse1@10.40.32.242 cse1@10.40.0.73 cse1@10.40.1.240 cse1@10.7.57.129)
+HOSTS=(local cse1@10.40.2.29 cse1@10.40.32.242 cse1@10.40.0.73 cse1@10.7.57.140 cse1@10.7.57.129)
 NAMES=(client-1 node-1 node-2 node-3 client-2 client-3)
 PSAMP='nohup bash -c "while :; do echo T \$(date +%s.%N); ps -C loadgen,node,frontend -o pid=,rss=,pcpu=,comm=; sleep 5; done" > ~/ps-sampler.log 2>&1 & echo $! > ~/ps-sampler.pid'
 on(){ if [[ $1 == local ]]; then (cd ~ && bash -c "$2"); else ssh -o BatchMode=yes "$1" "$2"; fi; }

@@ -18,7 +18,7 @@ for l in open(drv):
     t, what = m.groups()
     marks.setdefault(what, t)
 def us(t):
-    d = datetime.datetime.strptime("2026-12-03 " + t, "%Y-%m-%d %H:%M:%S.%f")
+    d = datetime.datetime.strptime(__import__("os").environ.get("SESSION_DAY", "2026-12-03") + " " + t, "%Y-%m-%d %H:%M:%S.%f")
     return int(d.timestamp() * 1e6)
 skew_on = us(marks["ctl skew --node 2 --work 5000"]); skew_off = us(marks["ctl skew --node 2 --work 1000"])
 sil = us(marks["ctl silence --node 3 --ms 20000"])

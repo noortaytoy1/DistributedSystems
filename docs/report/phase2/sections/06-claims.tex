@@ -60,6 +60,53 @@ Every claim is checked against capacity once, when it is applied, and the log ha
   \item \textbf{Speculative: surfaced.} A claim first made while its client was offline is marked speculative when it is sent. While offline, the claimant believed it held the resource and may already have acted on that belief. If such a claim fits when it arrives, it is granted like any other. If it would go over capacity, it is not silently refused: it opens a reconciliation entry, which records the challenger, its units, its own time of the attempt, and the log index at which the entry opened, which names the entry.
 \end{itemize}
 
+Figure~\ref{fig:claimlog} follows one offer of capacity 2 along the shared log. Each granted claim's token is the index it committed at. The offline claim was made before the two online claims that fill the offer, but it reaches the log after them, so it is the one that waits. A release with a token that is no longer current changes nothing.
+
+% D370-D381, D414; claims.rs claim(), release() (token match, grant waiting entries in log order, stop at the first
+% that does not fit), resolve(). The capacity-2 story is illustrative; the indexes are made up.
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    cmd/.style={clientbox, font=\scriptsize, text width=1.9cm, minimum height=1.15cm},
+    owncmd/.style={box, fill=apppurple!10, font=\scriptsize, text width=1.9cm, minimum height=1.15cm},
+    outc/.style={box, font=\scriptsize, text width=1.9cm, minimum height=1.95cm},
+    idx/.style={circle, draw=black!65, fill=nodeblue!14, font=\scriptsize\bfseries, minimum size=0.62cm, inner sep=0pt}]
+  % The log
+  \draw[->, thick, nodeblue!70!black] (-1.15,-1.45) -- (15.1,-1.45);
+  \node[font=\scriptsize, text=nodeblue!70!black, anchor=north, inner sep=1pt] at (12.65,-1.55) {log order};
+  % Commands, indexes and outcomes
+  \foreach \k/\i in {0/40,1/41,2/42,3/43,4/44,5/45,6/46} {
+    \node[idx] (i\k) at ({2.3*\k},-1.45) {\i};
+  }
+  \node[owncmd] (c0) at (0,0) {\textbf{Offer} R\\ by P, the owner,\\ capacity 2};
+  \node[cmd] (c1) at (2.3,0) {\textbf{Claim} 1 unit\\ by A, online};
+  \node[cmd] (c2) at (4.6,0) {\textbf{Claim} 1 unit\\ by B, online};
+  \node[cmd] (c3) at (6.9,0) {\textbf{Claim} 1 unit\\ by C, online};
+  \node[cmd, fill=badred!8] (c4) at (9.2,0) {\textbf{Claim} 1 unit\\ by D, marked\\ speculative};
+  \node[cmd] (c5) at (11.5,0) {\textbf{Release}\\ by A, token 41};
+  \node[cmd] (c6) at (13.8,0) {\textbf{Release}\\ by A, token 41,\\ sent again};
+  \node[outc, fill=nodeblue!8] (o0) at (0,-3.1) {offered\\[2pt] held: none};
+  \node[outc, fill=mwgreen!14] (o1) at (2.3,-3.1) {granted,\\ token \textbf{41}\\[2pt] held: A};
+  \node[outc, fill=mwgreen!14] (o2) at (4.6,-3.1) {granted,\\ token \textbf{42}\\[2pt] held: A, B\\ (full)};
+  \node[outc, fill=badred!10] (o3) at (6.9,-3.1) {refused at once,\\ 0 units left\\[2pt] held: A, B};
+  \node[outc, fill=notefill] (o4) at (9.2,-3.1) {does not fit:\\ an entry opens,\\ token \textbf{44}\\[2pt] held: A, B};
+  \node[outc, fill=mwgreen!14] (o5) at (11.5,-3.1) {released; entry 44\\ now fits: D granted,\\ token \textbf{44}\\[2pt] held: B, D};
+  \node[outc, fill=badred!10] (o6) at (13.8,-3.1) {token 41 not current:\\ refused, nothing\\ changes\\[2pt] held: B, D};
+  \foreach \k in {0,...,6} {
+    \draw[flow] (c\k.south) -- (i\k.north);
+    \draw[flow] (i\k.south) -- (o\k.north);
+  }
+  % D's offline claim, made earlier, arriving late
+  \node[snote, text width=5.2cm] (dn) at (2.3,1.55) {D is offline. It claims 1 unit at its own time $\tau$, before A and B claim. The claim waits on disk.};
+  \draw[dflow, badred!80!black] (dn.east) -- (9.2,1.55) -- (c4.north);
+  \node[font=\scriptsize, anchor=south, inner sep=1pt, text=badred!80!black] at (7.05,1.6) {D returns: resent, speculative};
+  % The rule
+  \node[snote, text width=8.6cm, anchor=north] at (6.9,-4.35) {First in log order wins: A and B were placed in the log before D's claim, so they keep their units, whatever $\tau$ says. D's entry waits, and the first release that frees a unit grants it, under the token D already holds.};
+\end{tikzpicture}
+\caption{One offer along the shared log; the indexes are illustrative. Top: the command each client sends; middle: the log index it commits at; bottom: the outcome every node computes, and who holds units afterwards. The fencing token of each grant is its own log index. An online claim that does not fit is refused at once (index 43), while a claim made offline opens a reconciliation entry (index 44). The release at index 45 grants the waiting entry in log order, with no one involved; had no release come, the owner P could resolve the entry instead. The repeated release at index 46 names a token that is no longer current, so it changes nothing.}
+\label{fig:claimlog}
+\end{figure}
+
 \textbf{How a claim becomes speculative.} The client middleware keeps a claim that cannot be sent in a claims outbox on disk, of the same kind as the outbox for reports (Section~\ref{sec:offline}). This covers a claim made while offline, and a claim made online that got no answer. The claim is written to disk before the call returns, so it survives a restart of the program. When the client comes back online it resends the queued claims as speculative, one at a time and in the order they were made, so their order in the log is the order in which they were made. A claim leaves the outbox only once it has an answer; one that still gets none stays for the next return.
 
 \subsection{The reconciliation state, and who resolves it}
@@ -81,7 +128,7 @@ A reconciliation entry is a visible state of the claims, held by every node at t
   \draw[flow] (cl) to[loop above, looseness=5] node[elabel, above, align=center]{claim that fits: granted; release, right token;\\ online claim over capacity: refused;\\ wrong token: no-op} (cl);
   \draw[flow] (cl) to[bend left=14] node[elabel, above, align=center]{speculative claim\\ over capacity} (rec);
   \draw[flow] (rec) to[bend left=14] node[elabel, below, align=center, text width=3.3cm]{a release frees enough units: granted in log order, no one involved; else the owner resolves} (cl);
-  \draw[flow] (rec) to[loop above, looseness=6] node[elabel, above, align=center]{another speculative claim\\ over capacity: one more entry} (rec);
+  \draw[flow] (rec) to[loop above, looseness=6] node[elabel, above, align=center, xshift=0.7cm]{another speculative claim\\ over capacity: one more entry} (rec);
   \draw[dflow] (off.south) to[bend right=12] node[elabel, left, align=right]{end time $\le$\\ log clock} (end.west);
   \draw[dflow] (cl.south) -- (end.north);
   \draw[dflow] (rec.south) to[bend left=12] (end.east);

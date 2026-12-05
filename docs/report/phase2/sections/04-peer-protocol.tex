@@ -8,6 +8,74 @@
 
 Every client program has two parts that link it to other programs. The \emph{presence agent} keeps the program's users in the cloud's presence directory and asks the directory who is online. The \emph{peer endpoint} sends updates straight to other programs and takes the updates they send. Both sit in the client middleware, below the application's interface (Table~\ref{tab:clientparts}). The application joins, moves and removes users, asks who is online and sends updates to peers, but it never names a node, a port or a socket.
 
+Figure~\ref{fig:clientprog} shows one client program after Phase~2. Every call to the cloud, a report, a presence call or a claims call, leaves on the right towards all three nodes. The only traffic between programs leaves through the peer endpoint at the bottom, and the cloud never sees it. Everything kept for later lives in the middleware: the two outboxes on disk, and the held updates in memory.
+% D311 (the endpoint is the one place a client listens), D313/D336 (port range), D401/D405/D414
+% (outboxes, 10,000 each), D407/D408 (held updates: 100 per peer, 10,000, 300 s, retried every
+% client_retry_ms = 2 s), D460-D463 (inbox 1,024, seen IDs 10,000 for 300 s, 256 connections).
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    disk/.style={cylinder, shape border rotate=90, aspect=0.12, draw=black!65, fill=libgray!14, align=center, font=\scriptsize, text width=2.6cm, inner sep=2pt},
+    cloudcall/.style={->, semithick, nodeblue!80!black},
+    peercall/.style={<->, thick, clientorange!85!black},
+    inner/.style={->, semithick, black!70},
+    sm/.style={font=\scriptsize, inner sep=1pt}]
+  % The application
+  \node[appbox, text width=10.0cm] (app) at (5.3,0.2) {\textbf{Application}: a load program or the demonstration page\\[-1pt]{\scriptsize join, move, leave, discover, report, offer, claim, release, send to a peer}};
+  % Calls to the cloud (right column)
+  \node[mwbox, text width=3.3cm] (rep) at (8.55,-1.55) {\textbf{Report calls}\\[-1pt]{\scriptsize copies to all three nodes,\\ retries, first answer wins}};
+  \node[mwbox, text width=3.3cm] (clm) at (8.55,-3.0) {\textbf{Claims calls}\\[-1pt]{\scriptsize offer, claim, release}};
+  \node[mwbox, text width=3.0cm] (pres) at (8.55,-4.45) {\textbf{Presence agent}\\[-1pt]{\scriptsize register; renew at\\ a third of the lease,\\ $\pm$10\%; discover}};
+  % Gossip agent (middle column)
+  \node[mwbox, text width=2.9cm] (gos) at (4.5,-4.45) {\textbf{Gossip agent}\\[-1pt]{\scriptsize zones followed;\\ fan-out 3; hop limit 7;\\ new updates go up\\ to the application}};
+  % Kept for later (left column)
+  \node[disk] (rout) at (1.5,-1.55) {\textbf{Report outbox}\\ on disk, 10,000;\\ resent 16 at a time};
+  \node[disk] (cout) at (1.5,-3.0) {\textbf{Claims outbox}\\ on disk, 10,000;\\ resent one at a time};
+  \node[box, fill=libgray!14, text width=2.6cm, font=\scriptsize] (held) at (1.5,-6.4) {\textbf{Held updates}\\ in memory: 100 per\\ peer, 10,000 in all,\\ for 300\,s; a round\\ every 2\,s};
+  % Peer endpoint (bottom)
+  \node[mwbox, text width=5.9cm, minimum height=1.15cm] (ep) at (7.1,-6.4) {\textbf{Peer endpoint}\\[-1pt]{\scriptsize one UDP port of 20000--20999 $\cdot$ inbox of 1,024\\ seen IDs: 10,000 for 300\,s $\cdot$ 3 tries of 500\,ms\\ up to 256 connections to other programs}};
+  % The middleware group
+  \begin{scope}[on background layer]
+    \node[group, fill=mwgreen!4, fit=(rep)(pres)(clm)(gos)(rout)(cout)(held)(ep), inner sep=6pt, label={[grouplabel]north west:MeshClient, the client middleware}] (mw) {};
+    \node[group, fill=clientorange!3, fit=(app)(mw), inner sep=5pt, label={[grouplabel]north west:One client program, on a client PC}] (prog) {};
+  \end{scope}
+  % Application to middleware
+  \draw[inner] (app.south -| rep.north) -- (rep.north);
+  % Inside the middleware
+  \draw[inner] ([yshift=2.2mm]rep.west) -- node[sm, fill=mwgreen!4, above, pos=0.62]{offline: queue} ([yshift=2.2mm]rep.west -| rout.east);
+  \draw[inner] (clm.west) -- (clm.west -| cout.east);
+  \node[sm, fill=mwgreen!4, align=center, anchor=south] at (4.1,-2.95) {offline or\\ no answer};
+  \coordinate (cx) at (5.4,0);
+  \draw[inner] ([yshift=-2.2mm]rep.west) -- ([yshift=-2.2mm]rep.west -| cx) -- (cx |- gos.north);
+  \node[sm, fill=mwgreen!4, align=left, anchor=west] at (5.5,-2.3) {committed\\ answer};
+  \draw[inner] (gos.east) -- node[sm, fill=mwgreen!4, above, align=center]{zone\\ list} (pres.west);
+  \draw[inner] ([xshift=-4mm]ep.north -| gos.south) -- node[sm, fill=mwgreen!4, left]{inbox} ([xshift=-4mm]gos.south);
+  \draw[inner] ([xshift=4mm]gos.south) -- node[sm, fill=mwgreen!4, right]{copies} ([xshift=4mm]ep.north -| gos.south);
+  \draw[inner, <->] (held.east) -- node[sm, fill=mwgreen!4, above, align=center]{cannot get\\ through} (ep.west);
+  % Offline switch: every socket of the program
+  \draw[line width=1.6pt, badred!80, densely dashed] (11.25,-1.0) -- (11.25,-7.15);
+  \node[sm, rotate=90, text=badred!85!black, fill=white] at (11.25,-3.72) {offline switch};
+  % The cloud
+  \node[nodebox, text width=1.6cm] (n1) at (13.95,-1.55) {Node 1};
+  \node[nodebox, text width=1.6cm] (n2) at (13.95,-3.0) {Node 2};
+  \node[nodebox, text width=1.6cm] (n3) at (13.95,-4.45) {Node 3};
+  \begin{scope}[on background layer]
+    \node[group, fill=nodeblue!4, fit=(n1)(n2)(n3), inner sep=5pt, label={[grouplabel]north west:The cloud}] (cloud) {};
+  \end{scope}
+  \draw[cloudcall] (rep.east) -- (rep.east -| cloud.west);
+  \draw[cloudcall] (clm.east) -- (clm.east -| cloud.west);
+  \draw[cloudcall] (pres.east) -- (pres.east -| cloud.west);
+  \node[sm, text=nodeblue!80!black, align=center, anchor=north] at (13.95,-5.05) {each call to all three,\\ first answer wins};
+  % Other programs
+  \node[clientbox, text width=2.5cm] (peers) at (13.95,-6.4) {\textbf{Other programs}\\[-1pt]{\scriptsize on any client PC}};
+  \draw[peercall] (ep.east) -- (peers.west);
+  \node[sm, align=center, text=clientorange!70!black, anchor=south] at (11.95,-6.35) {peer\\ updates,\\ acks};
+\end{tikzpicture}
+\caption{One client program after Phase~2. Blue arrows are calls to the cloud: each is sent to all three nodes. The orange arrow is the only traffic between programs, peer updates and their acknowledgements over UDP, which no node sees. The offline switch cuts both kinds at once. While it is open, reports and claims wait in their outboxes on disk, and peer updates that cannot get through wait in memory with their sender.}
+\label{fig:clientprog}
+\end{figure}
+
 \subsection{The presence agent: join, renew and leave}
 
 Each user registers, not each program. A program can hold thousands of simulated users behind one peer endpoint, and the directory answers questions about users: their role, their zone and their capabilities. A registration therefore carries one user's record: the user, its role, its zone, its capabilities, the peer address of its program, and an incarnation. The incarnation is the time the program started, in milliseconds. It grows after every restart with nothing stored on disk, and the directory keeps the record with the higher incarnation when two disagree (Section~\ref{sec:directory}).
@@ -154,6 +222,38 @@ The receiving endpoint applies three rules to each update before it answers, in 
   \item \textbf{The inbox.} A new update waits in a bounded inbox of 1,024 updates, which the program's gossip layer reads at its own pace. A full inbox answers \emph{busy}. A slow reader thus slows its senders down instead of growing the program's memory.
 \end{enumerate}
 % D460, D461, D462; same bounds as Part I's seen-cache (D342).
+
+Figure~\ref{fig:epreceive} gives the receive path as a flowchart. Each check ends in one of the acknowledgement's three answers, except the offline gate, which sends none. Only an accepted update is remembered as seen, so a refused one can still get in on a later try.
+% D338 (offline gate drops before reading), D460-D462. A busy refusal does not mark the ID as seen.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[fstep] (in) at (0,0) {A datagram reaches the program's UDP port};
+  \node[fdec] (d0) at (0,-1.55) {Program\\ offline?};
+  \node[fdec] (d1) at (0,-3.35) {Addressed to a user\\ of another program?};
+  \node[fdec] (d2) at (0,-5.15) {Update ID among\\ the last 10,000 / 300\,s?};
+  \node[fdec] (d3) at (0,-6.95) {Inbox already\\ holds 1,024?};
+  \node[fstep, text width=4.2cm] (ok) at (0,-8.55) {Remember the ID as seen; put the update in the inbox};
+  \node[fend, text width=4.2cm] (acc) at (0,-9.85) {Answer \emph{Accepted}; gossip reads the inbox at its own pace};
+  \node[fbad, text width=4.4cm] (o0) at (6.1,-1.55) {Dropped before it is read; no answer, so the sender's try times out};
+  \node[fbad, text width=4.4cm] (o1) at (6.1,-3.35) {Answer \emph{Refused, not here}; the sender does not retry it};
+  \node[fend, text width=4.4cm] (o2) at (6.1,-5.15) {Answer \emph{Duplicate}; not handed on again; the sender counts it delivered};
+  \node[fbad, text width=4.4cm] (o3) at (6.1,-6.95) {Answer \emph{Refused, busy}; not marked seen, so the sender may hold it and try later};
+  \draw[flow] (in) -- (d0);
+  \draw[flow] (d0) -- node[elabel, right]{no} (d1);
+  \draw[flow] (d1) -- node[elabel, right]{no: this program, or the whole zone} (d2);
+  \draw[flow] (d2) -- node[elabel, right]{no} (d3);
+  \draw[flow] (d3) -- node[elabel, right]{no} (ok);
+  \draw[flow] (ok) -- (acc);
+  \draw[flow] (d0) -- node[elabel, above]{yes} (o0);
+  \draw[flow] (d1) -- node[elabel, above]{yes} (o1);
+  \draw[flow] (d2) -- node[elabel, above]{yes} (o2);
+  \draw[flow] (d3) -- node[elabel, above]{yes} (o3);
+\end{tikzpicture}
+\caption{The peer endpoint's receive path. The endpoint answers before the gossip agent judges the update, so obsolete and unsubscribed copies are still answered as accepted and are dropped later (Section~\ref{sec:dissem}).}
+\label{fig:epreceive}
+\end{figure}
 
 On the sending side, a program keeps one connection, with its socket and its task, per peer address it sends to. It keeps at most 256 and drops the least recently used first. Gossip sends each update to three programs, so few connections are in use at once, and the bound keeps file handles in check on the busy load PCs. Table~\ref{tab:p2pbounds} gathers every bound of the peer link.
 % D463.

@@ -90,6 +90,67 @@ A deregistration naming the record's incarnation removes it from either live or 
 \label{fig:recordstates}
 \end{figure}
 
+Figure~\ref{fig:leasetimeline} follows one user's record through these states over 40\,s of the log clock. Renewals every third of the lease keep it live. A run of failed renewals lets the lease end, but the renewal that finally commits falls inside the grace and makes the record live again, so the user was hidden for less than a second and never had to register again. When the program stops, its last lease runs out, the record is hidden for the grace, and the next tick removes it. Every discovery in between gives the answer the record's state at that log position allows.
+% D284 (10 s lease, 5 s grace, 1 s tick), D285 (live, late, gone), D320/D328 (a third of the lease,
+% +-10%), D329 and RETRY_RENEW_AFTER = 2 s in presence.rs. Times in the figure are one example, not a run.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=0.33cm,y=1cm,
+    mk/.style={circle, fill=black, inner sep=0pt, minimum size=4.5pt},
+    tl/.style={font=\scriptsize, inner sep=1pt},
+    seg/.style={draw=black!55, minimum height=0.42cm},
+    ans/.style={draw=black!45, rounded corners=1.5pt, font=\scriptsize, inner sep=1.6pt, align=center},
+    rowlab/.style={font=\scriptsize\bfseries, anchor=east, align=right, text width=1.7cm, inner sep=0pt}]
+  % Row labels
+  \node[rowlab] at (-1.9,0) {program's\\calls};
+  \node[rowlab] at (-1.9,-1.8) {record on\\every node};
+  \node[rowlab] at (-1.9,-3.45) {a discovery\\answers};
+  \node[rowlab] at (-1.9,-4.4) {log clock};
+  % Axis: the log clock, a tick every second
+  \draw[->, semithick] (0,-4.4) -- (41.6,-4.4);
+  \foreach \t in {0,...,41} \draw[black!45] (\t,-4.4) -- (\t,-4.31);
+  \foreach \t in {0,5,...,40} {\draw[semithick] (\t,-4.4) -- (\t,-4.25); \node[tl, below] at (\t,-4.43) {\t\,s};}
+  % Row 0: the calls the presence agent makes
+  \draw[black!30] (0,0) -- (41.6,0);
+  \node[mk] at (0,0) {};    \node[tl, below] at (0,-0.08) {register};
+  \node[mk] at (3.2,0) {};  \node[tl, below] at (3.2,-0.08) {renew};
+  \node[mk] at (6.7,0) {};  \node[tl, below] at (6.7,-0.08) {renew};
+  \foreach \t in {10.0,12.0} \node[font=\small, text=badred, inner sep=0pt] at (\t,0) {$\boldsymbol{\times}$};
+  \node[mk, fill=clientorange] (late) at (14.0,0) {};
+  \node[mk] at (20.7,0) {}; \node[tl, below] at (20.7,-0.08) {renew};
+  \node[mk] at (24.0,0) {}; \node[tl, below] at (24.0,-0.08) {renew};
+  \node[fill=black, minimum size=5pt, inner sep=0pt] at (25.6,0) {};
+  \node[tl, above] at (25.6,0.1) {program stops};
+  \draw[decorate, decoration={brace, amplitude=3pt}] (3.2,0.18) -- node[tl, above=2pt, align=center]{$\approx$\,3.3\,s: a third of\\the lease, $\pm$10\%} (6.7,0.18);
+  \draw[decorate, decoration={brace, amplitude=3pt}] (9.8,0.18) -- node[tl, above=2pt, align=center]{renewals lost,\\tried again every 2\,s} (14.2,0.18);
+  % The delayed renewal: sent at 14.0, committed at 17.4 after its retries
+  \draw[->, semithick, clientorange!85!black] (late) .. controls (15.8,-0.3) and (17.4,-0.7) .. (17.4,-1.55);
+  \node[tl, anchor=west, align=left, text=clientorange!70!black] at (17.8,-0.95) {sent at 14\,s, commits at 17.4\,s after its retries:\\inside the grace, so live again};
+  % Row 1: the record's state, judged at the log clock
+  \node[seg, fill=mwgreen!30, minimum width=16.7*0.33cm, anchor=west] at (0,-1.8) {live};
+  \node[seg, fill=clientorange!40, minimum width=0.7*0.33cm, anchor=west, inner sep=0pt] at (16.7,-1.8) {};
+  \node[seg, fill=mwgreen!30, minimum width=16.6*0.33cm, anchor=west] at (17.4,-1.8) {live};
+  \node[seg, fill=clientorange!40, minimum width=5*0.33cm, anchor=west] at (34.0,-1.8) {late};
+  \node[seg, fill=libgray!14, dashed, minimum width=2.6*0.33cm, anchor=west] at (39.0,-1.8) {gone};
+  % Lease ends and grace ends
+  \draw[densely dotted, semithick] (16.7,-1.5) -- (16.7,-2.3);
+  \node[tl, anchor=north east, align=right] at (16.5,-2.05) {lease end 16.7\,s:\\late, hidden};
+  \draw[densely dashed, black!45] (21.7,-2.05) -- (21.7,-2.3);
+  \node[tl, anchor=north, text=black!60] at (21.7,-2.3) {grace end, not reached};
+  \draw[densely dotted, semithick] (34.0,-1.5) -- (34.0,-2.3);
+  \node[tl, anchor=north east, align=right] at (33.8,-2.05) {last lease end\\(24.0 + 10)};
+  \draw[densely dotted, semithick] (39.0,-1.5) -- (39.0,-2.3);
+  \node[tl, anchor=north west, align=left] at (39.1,-2.05) {+ 5\,s grace:\\removed at\\the next tick};
+  % Row 2: what a discovery at that moment answers
+  \foreach \t/\txt/\c in {5/found/mwgreen!20, 17.05/not found\\(late)/clientorange!25, 28/found/mwgreen!20, 36.5/not found\\(late)/clientorange!25, 41.0/not found\\(gone)/libgray!14} {
+    \draw[black!40, densely dotted] (\t,-2.05) -- (\t,-3.1);
+    \node[ans, fill=\c] at (\t,-3.45) {\txt};}
+\end{tikzpicture}
+\caption{One user's presence record on the log clock (an example, not a run). The program registers at 0 and renews every third of the lease. Two renewals are lost, and the one sent at 14\,s commits only at 17.4\,s: the lease had ended at 16.7\,s, so the record was late, hidden from discovery, but the renewal inside the 5\,s grace makes it live again with no new registration. After the program stops, the last lease ends at 34\,s, the record is hidden for the grace, and the first tick after 39\,s removes it at the same log position on every node; a renewal after that would be answered as unknown.}
+\label{fig:leasetimeline}
+\end{figure}
+
 \subsection{Duplicate registrations and incarnations}
 
 Two registrations for the same user are ordered by incarnation. A higher incarnation wins, in whichever order the two arrive. An equal incarnation replaces the record and keeps the later lease end: this is the same program registering again after losing its lease, returning from offline, or moving zone, and it is what makes a repeated registration change nothing. A lower incarnation is refused, and the reply names the incarnation that is held. A renewal or a deregistration that names another incarnation is answered as unknown and changes nothing.

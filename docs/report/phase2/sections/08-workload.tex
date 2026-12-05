@@ -38,6 +38,55 @@ Resource provider & 5\% & -- & 25 & 30 & 40 & -- & 5 \\
   \item \textbf{Move zone.} The user moves to another zone of the campus. This registers it in the new zone and changes what its program follows.
 \end{itemize}
 
+Figure~\ref{fig:lifecycle} draws the whole life as a state diagram. A user passes through its arrival, its role and its registration once; it then loops between thinking and one action for the rest of the run, and leaves the loop only when its whole program goes offline, to come back with its outboxes sent and its users registered again.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    act/.style={state, fill=apppurple!8, font=\scriptsize, text width=4.9cm, minimum height=0.78cm, inner sep=2.5pt, align=left},
+    lstate/.style={state, font=\scriptsize, text width=3.2cm}]
+  % Once, at the start
+  \node[sinit] (init) at (1.75,0.2) {};
+  \node[lstate] (arrive) at (1.75,-0.85) {\textbf{Arriving}\\ waits for its first turn};
+  \node[lstate, fill=notefill] (role) at (1.75,-2.35) {\textbf{Role by position}\\ 80\% ordinary, 15\% responders, 5\% providers};
+  \node[lstate] (reg) at (1.75,-4.05) {\textbf{Registered}\\ role, home zone, a capability for a responder or provider; follows that zone};
+  \draw[flow] (init) -- node[elabel, right]{run starts} (arrive);
+  \draw[flow] (arrive) -- (role);
+  \draw[flow] (role) -- (reg);
+  % The loop
+  \node[lstate, fill=nodeblue!14, text width=2.4cm] (think) at (6.3,-4.05) {\textbf{Thinking}\\ 0 to 2~s, drawn at random};
+  \draw[flow] (reg) -- node[elabel, above, align=center]{one think\\ time later} (think);
+  % Actions, in a column, with the role's percentages
+  \node[font=\scriptsize\itshape, anchor=south] at (11.7,0.2) {per think time, \% ordinary / responder / provider};
+  \node[act] (a1) at (11.7,-0.3) {\textbf{Report} \hfill 60 / -- / --\\ a new incident; offline, to the outbox};
+  \node[act] (a2) at (11.7,-1.25) {\textbf{Discover} \hfill 20 / 30 / 25\\ its zone, or users with a capability};
+  \node[act] (a3) at (11.7,-2.2) {\textbf{Send to peers} \hfill 15 / 25 / 30\\ last report's summary, or its offer};
+  \node[act] (a4) at (11.7,-3.15) {\textbf{Offer} \hfill -- / -- / 40\\ 1 to 3 units for 60~s, then renewed};
+  \node[act] (a5) at (11.7,-4.1) {\textbf{Claim} \hfill -- / 40 / --\\ one unit of an offer it heard of};
+  \node[act, fill=apppurple!4] (a6) at (11.7,-5.05) {\textbf{Release} \hfill responders\\ instead of a claim, when it holds one};
+  \node[act] (a7) at (11.7,-6.0) {\textbf{Move zone} \hfill 5 / 5 / 5\\ registers in another zone, follows it};
+  % Fan out from thinking, and back
+  \coordinate (fork) at (8.75,-4.05);
+  \draw[semithick] (think.east) -- node[elabel, above]{draw} (fork);
+  \draw[semithick] (8.75,-0.3) -- (8.75,-6.0);
+  \foreach \a in {a1,a2,a3,a4,a5,a6,a7} {\draw[flow] (\a.west -| fork) -- (\a.west);}
+  \foreach \a in {a1,a2,a3,a4,a5,a6,a7} {\draw[semithick] (\a.east) -- (\a.east -| 14.65,0);}
+  \draw[flow] (14.65,-0.3) -- (14.65,-6.9) -| node[elabel, pos=0.25, above]{back to thinking} ([xshift=8mm]think.south);
+  % Offline
+  \node[state, fill=badred!8, font=\scriptsize, text width=7.0cm] (off) at (6.3,-7.95) {\textbf{Offline}: the whole program, with all its users, for 20~s. Reports wait in the outbox and claims in the claims outbox; a peer update that cannot get through is held. On return the outboxes are sent and the users register again};
+  \draw[flow] ([xshift=-8mm]think.south) -- node[elabel, pos=0.8, left, align=right]{this minute's draw:\\ 0, 10 or 30\%} ([xshift=-8mm]off.north);
+  \draw[flow] (think.south |- off.north) -- node[elabel, pos=0.5, right]{back} (think.south);
+  % End
+  \node[circle, draw=black, inner sep=0pt, minimum size=8pt] (end) at (6.3,-1.25) {};
+  \node[sinit, minimum size=4.5pt] at (end) {};
+  \draw[flow] (think.north) -- node[elabel, right]{run ends} (end);
+  \node[snote, text width=3.2cm] at (1.75,-5.75) {meanwhile, the presence agent renews each lease about every 3.3~s};
+\end{tikzpicture}
+\caption{A simulated user's life. The role comes from the user's position in its program, not from a draw, so the shares hold exactly. After registering in its home zone, which also makes its program follow that zone, the user does one action per think time, drawn from its role's row of Table~\ref{tab:actions}; a responder that already holds a claim gives it back instead of claiming again. Once a minute the program may go offline as a whole, with the cell's chance; what its users do meanwhile waits on disk or is held, and is sent on return.}
+\label{fig:lifecycle}
+\end{figure}
+% D430, D431, D432, D441, D445; renewal at a third of the 10 s lease (D284, D320).
+
 A program reads the updates it receives as they arrive and counts them by kind, so its inbox never fills. The load programs resolve no reconciliation entries. Nothing tells a provider that an entry is open on its offer, so the entries the load makes stay open and show only in the nodes' counts. The deliberate conflict of scenario 8, and its resolution, is played on the demonstration page instead (Section~\ref{sec:page}).
 
 \subsection{Outages}
@@ -79,10 +128,10 @@ The web page from Phase 1 runs on a client PC and holds its own client middlewar
 
 \subsection{One session, end to end}
 \label{sec:session}
-% The order of docs/demo.md's end-to-end session; run on 2026-12-03 (runs/ph2session/100/run-1), what each
+% The order of docs/demo.md's end-to-end session; run on 2026-12-03 and again 2026-12-05 (runs/ph2session/100/run-1), what each
 % step showed is in tab:usecases.
 
-The demonstration runs every scenario in one session, on the six PCs, with the Phase 1 cloud underneath. Table~\ref{tab:session} gives the order. The session was run in full on the six PCs on 3 December 2026, with 100 users on each client PC throughout, and every step showed what it was meant to; Table~\ref{tab:usecases} gives what each showed.
+The demonstration runs every scenario in one session, on the six PCs, with the Phase 1 cloud underneath. Table~\ref{tab:session} gives the order. The session was run in full on the six PCs on 3 December 2026, and again on 5 December with every PC on the performance power setting, with 100 users on each client PC throughout, and every step showed what it was meant to both times; Table~\ref{tab:usecases} gives what each showed.
 
 \begin{table}[!htb]
 \centering\small
@@ -107,7 +156,7 @@ Step & What is done & Scenarios \\
 \subsection{One report, traced through the system}
 \label{sec:trace}
 
-Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it. Table~\ref{tab:trace} follows one report of the session: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
+Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it, which makes the incident service traceable request by request. Table~\ref{tab:trace} follows one report of the session's first run, on 3 December: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
 
 \begin{table}[!htb]
 \centering\small
@@ -130,7 +179,7 @@ Time, ms & Where & What happened \\
 \bottomrule
 \end{tabularx}
 \end{table}
-% runs/ph2session/100/run-1: request {client 11, seq 1796298483086800} in frontend-11 and node-1..3 logs (client_sent,
+% The 2026-12-03 session (archived on client PC 3, rescuemesh-archive/pc1-runs-old/ph2session-powersave): request {client 11, seq 1796298483086800} in frontend-11 and node-1..3 logs (client_sent,
 % request_received, bid_sent, bid_round_closed, commit, replied, client_done, release_proposed); the update
 % {origin 11, seq 1796298483086792} (gossip_published, gossip_received in client-*.jsonl.gz); state_checkpoint at 7700.
 

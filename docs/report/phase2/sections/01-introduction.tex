@@ -48,12 +48,12 @@ The demonstration scenarios that belong to Phase 2 are 5 to 8 of the spec's list
 \toprule
 Scenario & Measured & Verdict \\
 \midrule
-5. Peer discovery & Users found by zone and by capability on every node in 32.5 ms at the median and 53.7 ms at p99 at 1,000 users per client PC, with up to 15,000 users online; a registration showed on all three nodes within 161.5 ms at p99; 0 directory mismatches. & Met \\
-6. Direct P2P exchange & Peer updates acknowledged in 37.5 ms at the median, 99.9\% acknowledged; a zone update reached 47.7\% of its zone's other programs with 1.7 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. In the parameter sweeps a fan-out of 2 reached more of a zone than the chosen 3 while client PC~2's link was slow, and as much with fewer copies when it was healthy, and every zone's peer list held the same 16 programs. & Met \\
-7. Offline peer & Outages of 20 s at a 30\% chance a minute: 14,010 reports queued a run, 15,640 answered after reconnecting, reconciled in 25,971 ms at the median; 65,748 held updates delivered later and 2,342,696 dropped. & Met \\
-8. Conflicting claim & 299.0 claims per 1,000 refused online at a 2 s claim delay; with outages at a 30\% chance a minute, claims made offline opened 315 reconciliation entries a run, and a release settled 76 of them with no one involved; on the six PCs the page's staged conflict opened an entry that its owner resolved, once for each side. & Met \\
-9. Scale and stress & Up to 39,000 simulated users. With Phase~1's stress settings the cloud kept pace, by a rule of Phase~1's kind, with 15,000 users: 15,171 operations a second, 6,386 of them reports, about half of Phase~1's reports and a quarter more than its operations. It peaked at 26,165 operations a second, 10,619 of them reports, at 27,000 users with a p99 under 1 s and none given up, but behind the users' pace, and at 25,165 with no planning work; with the cells' own 4 planner threads it holds 1,750 users per PC, 5,500 operations a second, so their 5,000-users cell is past it. At each edge the planners ran out first, or with no planning work the nodes' client ports; the network never did, at under 3~MB/s a node. Over the series and the stress runs, 111 runs and 50.8 million reports, none went unaccounted for. & Met \\
-1 to 4 still pass & On the Phase 2 build with the lifecycle off, 15 runs and 14.7 million reports: none gave up or went unaccounted and the digests always agreed; failure detected in about 1.03 s and recovery in 1.6 s to 5.5 s, as in Phase 1, with the work shared less evenly between the nodes. With the lifecycle on, a failure was detected in about 175 ms and recovered from in 80 ms to 1.25 s at three loads, and at about 14,000 operations a second with Phase~1's settings in 1.03 s and 4.0 s, with no report given up on client PCs 1 and 3, 34 elected faults left every digest equal, and a slowed node's share fell from 12\% to 5\%. Of the 2,136 requests the 52 faults interrupted, the other nodes answered all but 4, which gave up on client PC~2 at the stress load, and the silent node none; no returning node worked before it was current. The 20~ms bid window let two nodes both believe they won 13 to 28\% of the rounds in the cells, which the first commit settled. & Met \\
+5. Peer discovery & Users found by zone and by capability on every node in 32.5 ms at the median and 53.2 ms at p99 at 1,000 users per client PC, with up to 15,000 users online; a registration showed on all three nodes within 183.4 ms at p99; 0 directory mismatches. & Met \\
+6. Direct P2P exchange & Peer updates acknowledged in 37.2 ms at the median, 99.9\% acknowledged; a zone update reached 48.0\% of its zone's other programs with 1.8 duplicates per delivery; the cloud's client ports carried 1.0 times what the programs' cloud sockets sent, and none of the peer traffic. In the parameter sweeps a fan-out of 2 reached nearly as much of a zone as the chosen 3, 45.8\% against 47.5\%, with 36\% fewer copies and far less delay, and every zone's peer list held the same 16 programs. & Met \\
+7. Offline peer & Outages of 20 s at a 30\% chance a minute: 15,405 reports queued a run, 17,142 answered after reconnecting, reconciled in 13,314 ms at the median; 55,691 held updates delivered later and 2,333,142 dropped. & Met \\
+8. Conflicting claim & 288.9 claims per 1,000 refused online at a 2 s claim delay; with outages at a 30\% chance a minute, claims made offline opened 402 reconciliation entries a run, and a release settled 104 of them with no one involved; on the six PCs the page's staged conflict opened an entry that its owner resolved, once for each side. & Met \\
+9. Scale and stress & Up to 39,000 simulated users. With Phase~1's stress settings the cloud kept pace, by a rule of Phase~1's kind, with 15,000 users: 15,171 operations a second, 6,386 of them reports, about half of Phase~1's reports and a quarter more than its operations. It peaked at 26,165 operations a second, 10,619 of them reports, at 27,000 users with a p99 under 1 s and none given up, but behind the users' pace, and at 25,165 with no planning work; with the cells' own 4 planner threads it holds 1,750 users per PC, 5,500 operations a second, so their 5,000-users cell is past it. At each edge the planners ran out first, or with no planning work the nodes' client ports; the network never did, at under 3~MB/s a node. Over the series of 4 December and the stress and extra runs, 99 runs and 47.7 million reports, none went unaccounted for. & Met \\
+1 to 4 still pass & On the Phase 2 build with the lifecycle off, 15 runs and 14.7 million reports: none gave up or went unaccounted and the digests always agreed; failure detected in about 1.02 s and recovery in 1.4 s to 4.1 s, and the work shared evenly between the nodes, 30\% to 35\% each, as in Phase 1. With the lifecycle on, a failure was detected in 176 to 184 ms and recovered from in 74 ms to about 1 s at three loads, and at about 14,000 operations a second with Phase~1's settings in 1.03 s and 4.0 s, with no report given up on client PCs 1 and 3; in one of three runs at 1,750 users per PC the other two nodes fell behind for the whole silence, though no report gave up; 16 elected faults left every digest equal, and a slowed node's share fell from 31\% to 4\%. Of the 1,120 requests the 28 faults interrupted, the other nodes answered all but 10: the silent node answered 6 once it was current again, and 4 gave up on client PC~2 at the stress load; no returning node worked before it was current. The 20~ms bid window let two nodes both believe they won 17 to 31\% of the rounds in the cells, which the first commit settled. & Met \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -61,10 +61,14 @@ Scenario & Measured & Verdict \\
 \subsection{How to read this report}
 
 \begin{itemize}
-  \item \textbf{Builds.} The Phase 2 results come from the final build, run on the six lab PCs under the full profile: the ten Phase 2 cells and then the Phase 1 scenarios on 29 November 2026, and the stress sweeps and four further cells on 1 December 2026, on the merged main branch, whose node and load programs are those of the final build, as are those of the six parameter sweeps of 2 and 3 December 2026. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
-  % Final series: lab-final 450e6a9, 2026-11-29 13:16-18:36. Stress and extra cells: main 3fa4013, 2026-12-01 (D452, D455, D456).
-  % Parameter sweeps: main 3fa4013 on the five other PCs, 2026-12-02 18:47 to 2026-12-03 04:54 (D457).
+  \item \textbf{Builds.} The Phase 2 results come from the final build, run on the six lab PCs under the full profile: the ten Phase 2 cells, the slowed-node cell and the election's score comparison on 4 December 2026, and the six parameter sweeps, the failure cells at 100 and 1,750 users per client PC and the elected faults on 4 and 5 December, with every PC on the performance power setting, 3 runs a cell; the Phase 1 scenarios, the end-to-end session, the repeated use cases and the 1,000-users network run on 5 December 2026, on the same setting; the stress sweeps on 1 December 2026, and the failure at stress load and the other network runs on 3 December 2026, on the merged main branch, whose node and load programs are those of the final build. Phase 1 results quoted for comparison come from the Phase 1 report \cite{phase1}.
+  % Final series: lab-final 450e6a9, 2026-11-29 13:16-18:36; run again on main 3fa4013, 2026-12-04 13:41-17:23 (D531).
+  % Stress and extra cells: main 3fa4013, 2026-12-01 (D452, D455, D456).
+  % Parameter sweeps: main 3fa4013 on the five other PCs, 2026-12-02 18:47 to 2026-12-03 04:54 (D457); run again with
+  % ph2fault-100, ph2fault-1750 and ph2random-1000, 2026-12-04 20:42 to 2026-12-05 01:49 (D531).
   \item \textbf{Numbers.} Every result comes from the event logs that each program writes, processed by the team's analysis scripts. A value written as $a \pm b$ is a mean across runs with its 95\% confidence interval by Student's $t$. Section~\ref{sec:method} gives the method.
+  \item \textbf{The lab work.} Section~\ref{sec:labwork} records how the series were run over the lab week of 29 November to 5 December 2026, with a timeline and a table of every series, and the problems met and how each was handled.
+  \item \textbf{Decisions.} Section~\ref{sec:tradeoffs} gathers the fourteen major design decisions of Phase~2 in one place: for each, what was chosen, the options weighed, why, what it costs and what the lab measured, with two diagrams that follow one report end to end and map which state is consistent in which way. Sections~\ref{sec:directory} to~\ref{sec:offline} then describe each part in full.
   \item \textbf{Words.} A \emph{node} is one of the three cloud machines, and a \emph{client PC} one of the three machines that run users. A \emph{program} is one load program, or the web page, on a client PC; it holds many simulated \emph{users}. A \emph{peer} is another program, as one program sees it. An \emph{update} is a message between peers: an incident's summary, its assignment, or a resource offer. A \emph{zone} is a part of the campus, and also the topic its programs follow. An \emph{offer} makes some units of a resource available until a set time, and a \emph{claim} holds some of those units.
 \end{itemize}
 
@@ -86,14 +90,14 @@ Direct P2P communication after discovery, with the cloud out of the data path & 
 Zone subscriptions; dissemination with duplicate suppression and bounded forwarding & \ref{sec:dissem}, \ref{sec:s6} \\
 Planner that combines severity, age, distance, resource availability and capability & \ref{sec:dissem} \\
 Pending updates for offline peers, with retention limits and obsolescence & \ref{sec:offline}, \ref{sec:s7} \\
-Client disconnection and reconnection; the documented best-effort offline policy & \ref{sec:offline} \\
+Client disconnection and reconnection; the documented best-effort offline policy & \ref{sec:offline}, \ref{sec:tradeoffs} \\
 Owner offline: only permitted operations; speculative actions labelled and reconciled & \ref{sec:offline}, \ref{sec:claims} \\
 Leases and reservations; a deliberate conflict, detected and resolved or surfaced & \ref{sec:claims}, \ref{sec:s8} \\
 Response assignments with created and expiry times & \ref{sec:claims} \\
 Integrated end to end with the Phase 1 cloud & \ref{sec:arch}, \ref{sec:session}, \ref{sec:regression} \\
-Directory design and the consistency model for presence & \ref{sec:directory} \\
-Peer protocol and message formats, timeouts, retries and duplicates & \ref{sec:peerproto} \\
-Consistency model for resources, leases and claims & \ref{sec:claims} \\
+Directory design and the consistency model for presence & \ref{sec:directory}, \ref{sec:tradeoffs} \\
+Peer protocol and message formats, timeouts, retries and duplicates & \ref{sec:peerproto}, \ref{sec:tradeoffs} \\
+Consistency model for resources, leases and claims & \ref{sec:claims}, \ref{sec:tradeoffs} \\
 Discovery latency, presence convergence, P2P latency, duplicate rate, forwarding overhead, reconciliation delay, conflicts & \ref{sec:s5} to \ref{sec:s8} \\
 Throughput and latency as users grow, with P2P on; CPU, memory, network and queues & \ref{sec:s9} \\
 Phase 1 scenarios still pass & \ref{sec:regression} \\
@@ -105,6 +109,7 @@ Each measurement the spec lists, and where it is reported; every experiment, and
 Methodology, raw data, plots and tables, analysis and limits & \ref{sec:method}, \ref{sec:results}, \ref{sec:limits} \\
 The workload and the demonstration & \ref{sec:workload} \\
 Changes to the Phase~1 architecture, how and why & \ref{sec:p1changes} \\
+Design decisions, the alternatives weighed, the reasons and the trade-offs; where state is consistent & \ref{sec:tradeoffs} \\
 Decisions changed during development, with reasons & \ref{sec:changed} \\
 Test plan and use cases & \ref{sec:testing} \\
 Which functions are libraries and which are the team's own & \ref{sec:library} \\
@@ -112,3 +117,30 @@ Who did what & \ref{sec:team} \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Where each grading criterion is answered}
+
+Table~\ref{tab:rubricmap} takes the seven grading criteria, in their own words, and gives for each the evidence in this report and where it is.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Where each grading criterion is answered: the evidence, with its key measured numbers, and where it is.}
+\label{tab:rubricmap}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}P{3.3cm}LP{2.7cm}@{}}
+\toprule
+Criterion & What the report shows & Where \\
+\midrule
+A. Three-peer cloud and incident processing: traceable service, substantive planner and state ownership; testable assignment semantics & One report is followed by its request ID through every log: three bids, the commit at log index 7,686, the answer at 83.3~ms and three equal digests at index 7,700. The planner sums five factors into a priority and runs about 2.7~ms of work a plan; every piece of state has one owner; the first commit wins and a taken responder is chosen again at apply, the same on every node, checked by unit and multi-node tests. & \ref{sec:trace}, \ref{sec:p1plan}, \ref{sec:p1log}; Tables~\ref{tab:trace}, \ref{tab:priority}, \ref{tab:ownership}, \ref{tab:testfiles} \\
+B. Work election and load balancing: measured adaptive choice; races, missing bids and winner disagreement accounted for & Each report is bid for by expected wait: shares even at a fairness of 0.99 to 1.00, and a node slowed fivefold planned 3.8\% of the reports. Of three scores only the expected wait adapted, giving the slowed node 6.2\% of the rounds against 17.3\%. Rounds that missed a bid, rounds whose winners differed, split rounds (17 to 31\% in the cells) and reports planned twice are counted from the logs; the first commit settles every race. & \ref{sec:p1elect}, \ref{sec:races}; Figure~\ref{fig:bidround}; Tables~\ref{tab:election}, \ref{tab:races}, \ref{tab:wonshare}, \ref{tab:policy} \\
+C. Client and cloud parallelization: explained client/node concurrency plus demonstrated bottleneck/backpressure behavior & Every concurrent part of a node and of a program is listed with its bound; each bound refuses at once, and the resend is the backpressure. Refused plans grew with the load, from 47 to 1,313 a run at 1,500 users per PC to over 100,000 at 2,500. At each sweep's edge the planners ran out first, or with no planning work the nodes' client ports; never the network, under 3~MB/s a node. & \ref{sec:p1plan}, \ref{sec:stress}; Tables~\ref{tab:concurrency}, \ref{tab:stress}, \ref{tab:edges}, \ref{tab:network} \\
+D. Fault injection and transparent failover: actual elected random-duration fault; survivor continuation tied to interrupted IDs & The nodes elected 16 faults by ticket, silent 1.0 to 16.6~s, each left behind in 156 to 194~ms; no report gave up, and 1,326 reports a second were answered against 1,331 with no faults. Every interrupted request is followed by its ID to its client: of 1,120, the surviving nodes answered all but 10. & \ref{sec:p1faults}, \ref{sec:p2more}; Figure~\ref{fig:faultrun}; Tables~\ref{tab:faultload}, \ref{tab:interrupted}, \ref{tab:faultfaults} \\
+E. State recovery and convergence: replay/copy scope and strict readiness; at-boundary agreement under fault and load & No snapshot is sent: a returning node replays the 247 to 8,209 entries it missed, which rebuild the incidents, the directory and the claims. In 28 returns it bid, planned, replied or took over nothing before it was current. In every fault run, up to 6,000 users per PC, the digests at the same log index never differed, and every return was confirmed by digest. & \ref{sec:p1faults}, \ref{sec:p2more}, \ref{sec:regression}; Tables~\ref{tab:faultload}, \ref{tab:interrupted}, \ref{tab:totals} \\
+F. Stress and experimental analysis: repeated, appropriate physical tests; raw definitions, uncertainty and fair inference & 333 runs and 98.1 million reports on the six lab PCs, 3 or 5 runs a cell, one variable at a time, with four stress sweeps and six parameter sweeps. Each measure is defined from its raw events and its clock; means carry 95\% intervals by Student's $t$; single runs, 2-run comparisons and the comparisons with Phase~1 are named with their limits. & \ref{sec:method}, \ref{sec:stress}, \ref{sec:limits}; Tables~\ref{tab:cells}, \ref{tab:metrics}, \ref{tab:spec}, \ref{tab:catalogue} \\
+G. Design, decisions and contributions: traceable rationale, decisions, implementation/library boundaries and team roles & Fourteen major decisions, each with the options weighed, the reasons, the cost and the measured evidence; the decisions changed, each with its design-log entries; which functions are libraries and which the team's; each member's part, section and design-log entries. & \ref{sec:tradeoffs}, \ref{sec:changed}, \ref{sec:library}, \ref{sec:team}; Tables~\ref{tab:tradeoffs}, \ref{tab:library}, \ref{tab:team} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% Numbers from: tab:trace; 02a (2.7 ms a plan); tab:election, tab:policy, tab:races; 02a backpressure paragraph and
+% tab:edges; tab:faultfaults, sec:p2more (1,326 against 1,331); tab:interrupted (1,120, all but 10; replayed 247 to 8,209;
+% 28 returns = 3+3+3+16+3 rejoins confirmed in tab:faultload); tab:totals (333 runs, 98.1 million).
