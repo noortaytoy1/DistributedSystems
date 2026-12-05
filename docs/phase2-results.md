@@ -12,8 +12,9 @@ reruns (`analysis/out/phase2/summary.csv`, `analysis/out/perf/*.log`); the earli
 `analysis/out/phase2-failover`, `analysis/out/phase2-races`). `ph2random-1000` now ran the full profile's 120 s, not 300 s.
 Batch 2's whole-run request totals, the directory's hard-case rows of the outage and lease sweeps and the sweeps'
 directory recount are in too (`analysis/out/perf/requests-sweeps.log`, `requests-extra.log`, `dir_window-b2.log`,
-`dir_recount-b2.log`). Sections marked PENDING-RERUN still hold the earlier runs: the stress series (batch 3), and the
-Phase 1 scenarios, network runs, repeated use cases and session (batch 4).
+`dir_recount-b2.log`). The stress series (2026-12-01), the failure at stress load, the network runs, the repeated use cases
+and the session (2026-12-03) and the Phase 1 scenarios on the Phase 2 build (2026-11-29) were not run again; their sections
+hold those runs.
 
 | Users per PC | Plan time ms, nodes 1/2/3, before -> after | Node 1 won %, before -> after | Report p50 ms | Report p99 ms |
 |---|---|---|---|---|
@@ -137,7 +138,6 @@ reconciliation.
 | 5,000 | 4.5 ± 0.4 | 49 ± 4 | 490 ± 3 | 1.3 ± 0.1 | 64 ± 0 | 0.13 ± 0.04 | 10,503 ± 141 |
 
 
-<!-- PENDING-RERUN (D531) -->
 ## Scenario 9: the stress sweeps (D455)
 
 Four sweeps on main `3fa4013` (the final series' node and load programs; only the page differs), 2026-12-01, full profile: `ph2stress` (the cells' 4 planner threads, 3 runs a step), `ph2pool` (Phase 1's 20 threads), `ph2tuned` (all of Phase 1's stress settings: 20 threads, 60,000 responders, a silent node dropped after 1 s) and `ph2light` (the same, no planning work); the last three 1 run a step. **Operations** are every request the cloud answered a second (`analysis/phase2_ops.py`, within 0.3% of `analyze.operations_metrics` on a run both read). Reports, pace, resends and latency come from the programs' summaries (`analysis/phase2_stress_check.py`): the p50 is the median program's, the p99 the slowest program's. Node cores from `phase2_stream.py` where the run fitted one PC. "Holds" is the strict rule (no give-up, every program's p99 under 1 s, at least 95% of the users' pace); "peak only" drops the pace condition.
@@ -229,7 +229,7 @@ the Wi-Fi at 540 Mbit/s. The busiest PC used about 3% of its link.
 
 ## Scenarios 1 to 4 with Phase 2 on (D456)
 
-The failure rows and the elected faults are the reruns of 2026-12-04/05; the pool and tuned rows of the second table <!-- PENDING-RERUN (D531) -->.
+The failure rows and the elected faults are the reruns of 2026-12-04/05; the pool and tuned rows of the second table are those of 2026-12-01.
 
 | Users per PC | Runs | Operations/s | Detected ms | p99 before ms | p99 during ms | p99 after ms | Recovery ms | Rejoins confirmed | Gave up | Mismatches |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -256,7 +256,6 @@ and 3), 183 reports/s answered during against 2,320 before, `during_p50_ms` 19,7
 not read while the stress series ran). Elected faults: 1,326 reports/s against 1,331 for `ph2users-1000`; 5, 5 and 6
 faults, 15 under load; fault-election messages 0.00016 per report; fairness 0.98.
 
-<!-- PENDING-RERUN (D531) -->
 ### Failure at stress load (2026-12-03)
 
 `ph2tuned-6000` with `victim=leader silence_ms=20000` (node 1 silenced for 20 s a third of the way in), 3 runs,
@@ -284,7 +283,7 @@ to `client_done` / `client_gave_up` by request ID.
 | 1,000, elected faults | 3 | 16 | 16 | 367 | 364 | 3 | 239 | 128 | 120 | 0 | 247 to 6,567 | 0 |
 | 6,000, Phase 1's settings, node 1 silenced 20 s | 3 | 3 | 0 | 403 | 399 | 0 | 373 | 26 | 378 | 4 | 6,561 to 6,889 | 0 |
 
-The 100, 1,750 and elected rows are the reruns of 2026-12-04/05 (run-4 and run-5 JSONs of 2026-12-01 left out); the 6,000 row <!-- PENDING-RERUN (D531) --> (batch 3).
+The 100, 1,750 and elected rows are the reruns of 2026-12-04/05 (run-4 and run-5 JSONs of 2026-12-01 left out); the 6,000 row is that of 2026-12-03.
 
 - First suspicion of the silenced node by each other node: 188, 175, 179, 179 ms (150 ms timers), 1,031 ms (1 s).
 - All 16 elected faults: the highest ticket silenced (from the victim's `fault_election` line; equality on all three
@@ -295,7 +294,6 @@ The 100, 1,750 and elected rows are the reruns of 2026-12-04/05 (run-4 and run-5
 - 28 returns: no bid, plan, reply or takeover before current; applied at or past the highest index reported. No
   snapshot in any of the 106 cached runs, nor in the 105 reruns.
 
-<!-- PENDING-RERUN (D531) -->
 ### 3 December afternoon, in total
 
 The session, the repeated use cases, the four network runs and the three failure runs: 9 runs, 5,357,083 reports sent,
@@ -358,7 +356,7 @@ for the claims, 0 mismatches; 81,140 checkpoints.
 ## Races in the election (2026-12-03, D528, `analysis/phase2_races.py`, whole runs)
 
 The 100, 1,000, 5,000, slowed, again, queue only and CPU only rows are the reruns of 2026-12-04, 3 runs each, and the
-elected faults those of 2026-12-04/05; the pool and tuned rows <!-- PENDING-RERUN (D531) -->.
+elected faults those of 2026-12-04/05; the pool and tuned rows are those of 2026-12-01.
 
 | Users per PC | Runs | Window ms | All 3 bids % | 2 bids % | Own only % | Split % | Differ % | Planned twice % | Takeovers, suspected | Takeovers, backstop |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -499,7 +497,6 @@ Findings:
 - **Tries**: 1 try fails 363k peer messages a run, 3 fail 202k, 5 fail 140k, all within the spread; the runs of one
   number had the same outages (16, 19, 18), and run by run 3 saved 44-45% of 1's failures and 5 a further 15-36%.
 
-<!-- PENDING-RERUN (D531) -->
 ## The end-to-end session on the six PCs (2026-12-03)
 
 One session of 10 minutes, 13:47 to 13:58, at `ph2users-100`'s settings (100 users per client PC, the lifecycle on), with
@@ -535,19 +532,18 @@ the page on client PC 1 (client ID 11) driven through its API in the order of `d
 | Claims digest mismatches | 0 | 0 | 2 (the same) | 0 | -- |
 
 The 2026-12-04 column is the ten cells (30 runs), `ph2skew-1000` (3) and the three score cells (9); all 1,145 that gave
-up were in `ph2users-5000`. The stress and extra column still holds the 5 runs of `ph2skew-1000` of 2026-12-01; with batch 2
+up were in `ph2users-5000`. The stress and extra column also holds the 5 runs of `ph2skew-1000` of 2026-12-01; with batch 2
 it drops the 13 runs of `ph2fault-100`, `ph2fault-1750` and `ph2random-1000` of 2026-12-01 (3,015,965 sent, all answered,
 11,490 checkpoints) and adds their 9 reruns (1,640,486 sent, all answered, `analysis/out/perf/requests-extra.log`; 6,277 checkpoints,
-0 mismatches); all 202,694 that gave up were in the stress runs <!-- PENDING-RERUN (D531) --> (batch 3). The sweeps
+0 mismatches); all 202,694 that gave up were in the stress runs. The sweeps
 column's 33 in an outbox were all in `ph2outage-45000` (`analysis/out/perf/requests-sweeps.log`). The earlier sweeps (90 runs of 2026-12-02/03: 17,369,170 sent, 17,369,140
 answered, 30 in an outbox, 0 unaccounted, 28,137,561 actions, 81,140 checkpoints, 0 mismatches) are kept as the earlier record.
-<!-- PENDING-RERUN (D531) --> every column but the first. The 3 December runs come on top: the afternoon's 9 (5,357,083 sent, 36,173 gave
+The 3 December runs come on top: the afternoon's 9 (5,357,083 sent, 36,173 gave
 up, all on client PC 2, 0 unaccounted, 8,812 checkpoints, 0 mismatches) and the evening's 15 of the score comparison
 (2,837,454 sent, all answered, 0 unaccounted, 13,256 checkpoints, 0 mismatches), since run again. Before batch 2: 282 runs in all;
 without the Phase 1 scenarios, 267 runs and 85,033,719 reports. With batch 2 and the earlier runs kept: 345 runs, 330
 without the Phase 1 scenarios, and 97,371,113 reports sent in those 330, none unaccounted.
 
-<!-- PENDING-RERUN (D531) -->
 ## Phase 1 scenarios on the Phase 2 build
 
 The regress mode of the Phase 1 runner (D449), repeats 21 and 22, on the same build; `analysis/phase1/phase1_analyze.py runs/p2regress`. The comparison with Phase 1 is Table `tab:regression` in `09-results.tex`.

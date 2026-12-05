@@ -148,7 +148,6 @@ Held updates & kept by the sender for absent peers & 100 per peer and 10,000 in 
 % loadgen.rs OPEN_LOOP_MAX_IN_FLIGHT; transport.rs MAX_IN_FLIGHT_CALLS (D263); p2p.rs INBOX_CAPACITY (D460);
 % gossip.rs DEFAULT_MAX_IN_FLIGHT (D363); offline.rs OUTBOX_CAP (D405), HOLD_PER_PEER, HOLD_TOTAL (D408).
 
-% PENDING-RERUN (D531): the stress sweep's refusals in this paragraph (batch 3).
 \textbf{Backpressure as the load grew.} The bounds above turned load away in the lab, in proportion to it. At 1,000 users per client PC no node refused a plan in any of the three runs; at 5,000 about 770,000 plans a run were refused and 36\% of reports were sent more than once, and the reports answered a second stayed at what the planners carry. In the stress sweep with the cells' pool, the refusals grew from 47 to 1,313 a run at 1,500 users per PC to over 100,000 at 2,500 (Section~\ref{sec:stress}). Between the peers, the inboxes answered busy to about 2.1 million copies a run at 1,000 users per PC and 6.4 million at 5,000, and those copies were held and sent again or dropped as Section~\ref{sec:s7} counts.
 % plans_refused, retried_share, p2p_refused in analysis/out/phase2/runs/ph2users-*.json.
 
