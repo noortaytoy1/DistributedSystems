@@ -90,6 +90,64 @@ A zone's program list & each program & each discovery answer, refreshed & not sh
 \end{table}
 % D267-D519: tab:statemachines plus each part's client-side state (D326, D336, D344, D359, D403, D407-D411, D414).
 
+\textbf{Inside one node.} Figure~\ref{fig:nodeinside} shows the parts of one node and the path of each kind of request through them. A report goes through the fault gate and the serving gate to the incident service, which asks the bid manager who plans; the winner plans on its worker pool and proposes the result to the shared log, and answers only once it is committed. A presence or claims write skips the bid and the pool: the node that the hash picks proposes it straight to the log. A discovery touches neither the bid nor the log, and is read from the directory this node has already applied.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    ibox/.style={box, font=\scriptsize, fill=nodeblue!10, text width=2.55cm, minimum height=1.15cm},
+    abox/.style={box, font=\scriptsize, fill=apppurple!10, text width=2.55cm, minimum height=1.15cm},
+    smbox/.style={box, font=\scriptsize, fill=white, text width=2.55cm, minimum height=1.0cm},
+    gatebar/.style={draw=badred!70, fill=badred!8, font=\scriptsize, inner sep=1.5pt, align=center},
+    servbar/.style={draw=black!45, fill=notefill, font=\scriptsize, inner sep=1.5pt, align=center},
+    stepn/.style={circle, fill=black, text=white, font=\scriptsize\bfseries, inner sep=0.6pt, minimum size=3.4mm}]
+  % Ports
+  \node[box, fill=clientorange!10, font=\scriptsize, text width=6.0cm] (cport) at (3.3,0) {\textbf{Client port 8001}, UDP and TCP: reports, presence, discovery, offers and claims from the client programs};
+  \node[gatebar, rotate=90, minimum width=7.3cm, minimum height=0.36cm] (fgp) at (14.15,-6.0) {fault gate: dropped while silenced};
+  \node[box, fill=nodeblue!18, rotate=90, font=\scriptsize, minimum width=7.3cm, text width=7.0cm, minimum height=0.9cm] (pport) at (14.95,-6.0) {\textbf{Peer port 7001}, TCP: one connection to each of the other two nodes};
+  % Application row
+  \node[abox] (pres) at (1.5,-2.75) {\textbf{Presence and claims handlers}\\ writes; discoveries, with their log index};
+  \node[abox] (inc) at (4.75,-2.75) {\textbf{Incident service}\\ a decided report answered from state; otherwise a bid};
+  \node[ibox, text width=3.1cm] (bid) at (11.4,-2.75) {\textbf{Bid manager}\\ bids its expected wait; 20~ms window; lowest bid plans; a loser takes over if the winner is suspected};
+  % Middle row
+  \node[ibox] (hash) at (1.5,-4.75) {\textbf{Hash proposer}\\ one node per user or resource, over the nodes in view};
+  \node[ibox] (pool) at (4.75,-4.75) {\textbf{Planner worker pool}\\ 4 threads, 64 waiting places; full: refused};
+  \node[ibox, text width=3.1cm] (hb) at (8.6,-4.75) {\textbf{Heartbeats, failure detector}\\ every 50~ms; suspect after 3 missed, about 150~ms; the who's-alive list};
+  % The log
+  \node[ibox, text width=9.6cm, minimum height=0.75cm, fill=nodeblue!20] (log) at (8.35,-6.6) {\textbf{Rotating-rounds shared log}: each node sends its waiting commands every 5~ms round; every node applies by round, then by node ID};
+  % State machines
+  \node[smbox] (dir) at (1.5,-8.75) {\textbf{Presence directory}\\ records, leases, by the log clock};
+  \node[smbox] (incs) at (4.75,-8.75) {\textbf{Incidents}\\ results and responder holds};
+  \node[smbox] (claims) at (8.0,-8.75) {\textbf{Claims}\\ offers, claims, reconciliation};
+  \node[smbox, fill=notefill, text width=3.0cm] (clock) at (11.45,-8.75) {\textbf{Log clock}: highest stamped time, a tick a second; \textbf{digest} every 100 log indexes};
+  \begin{scope}[on background layer]
+    \node[group, fill=nodeblue!3, fit=(dir)(clock), inner sep=5pt, label={[grouplabel, anchor=south west]north west:Three state machines, applied in log order}] (sm) {};
+  \end{scope}
+  % Flows
+  \draw[flow, <->] (inc.north) -- node[stepn, pos=0.2]{1} ($(cport.south)+(1.45,0)$);
+  \node[font=\scriptsize, anchor=west] at (4.98,-1.92) {report; answer after commit};
+  \draw[flow, <->] (pres.north) -- ($(cport.south)+(-1.8,0)$);
+  \draw[flow] (inc.east) -- node[elabel, above]{who plans?} node[stepn, pos=0.12]{2} (bid.west);
+  \draw[flow] (inc.south) -- node[elabel, right]{won: plan} node[stepn, left=1pt, pos=0.5]{3} (pool.north);
+  \draw[flow] (pool.south) -- node[elabel, right]{propose result} node[stepn, left=1pt, pos=0.5]{4} (pool.south |- log.north);
+  \draw[flow] (pres.south) -- node[elabel, right]{write} (hash.north);
+  \draw[flow] (hash.south) |- node[elabel, above, pos=0.75]{propose} (log.west);
+  \draw[flow] (log.south -| claims.north) ++(0,0) -- node[elabel, right]{apply} node[stepn, left=1pt, pos=0.5]{5} (claims.north |- sm.north);
+  \draw[dflow] (dir.west) -- ++(-0.35,0) |- node[elabel, rotate=90, pos=0.25]{discovery: read the applied directory} (pres.west);
+  \draw[flow, <->] (bid.east) -- node[elabel, above]{bids} (bid.east -| fgp.north);
+  \draw[flow, <->] (hb.east) -- node[elabel, above, pos=0.55]{heartbeats} (hb.east -| fgp.north);
+  \draw[flow, <->] (log.east) -- node[elabel, above]{rounds} (log.east -| fgp.north);
+  \draw[flow] (hb.north) -- node[elabel, right, align=left]{suspicions} ($(bid.south)+(-1.0,0)$);
+  % The two gates on the client side, drawn over the arrows that pass through them
+  \node[gatebar, minimum width=6.2cm, minimum height=0.36cm] (fgc) at (3.3,-0.78) {fault gate: while silenced, only the operator's control calls pass};
+  \node[servbar, minimum width=6.2cm, minimum height=0.36cm] (sg) at (3.3,-1.3) {serving gate: no answer until the node's log is current};
+\end{tikzpicture}
+\caption{One cloud node and the path of a request through it. Every node runs the same parts. A report (1) passes the fault gate and the serving gate to the incident service, which holds a bid round with the other nodes (2); the winner plans on its worker pool (3), proposes the result to the shared log (4), and answers once every node applies it in the same order (5). A presence or claims write goes from its handler straight to the log, proposed only by the node that hashing the user or resource picks. A discovery (dashed) is read from the directory this node has applied, labelled with the log index it read at, and touches neither the bid nor the log. The failure detector's suspicions drive takeover in the bid manager, the nodes in view for the hash, and the log's members.}
+\label{fig:nodeinside}
+\end{figure}
+% Node parts: architecture.md section 4 (C1-C11), D2, D41, D79, D249 (rounds), D281 (log clock, tick), D287/D376
+% (hash proposer), D138 (state_checkpoint every 100), D174 (fault gate in the UDP reader), D46/D75 (serving), cells' pool.
+
 An incident keeps Phase~1's record, unchanged \cite{phase1}: its ID, the request ID its reporter's client gave it; its reporter; its category and the capability it needs; its zone and location; its severity; the time it was made; and its time to live. Its status, unassigned, assigned, resolved or expired, is worked out on read from the record and the responder's hold, never stored. Phase~2 adds no field to it: what Phase~2 adds lives in the two new state machines.
 % proto.rs Incident {owner, category, zone, location, severity, needs, reported_at_ms, ttl_ms}; status D142.
 

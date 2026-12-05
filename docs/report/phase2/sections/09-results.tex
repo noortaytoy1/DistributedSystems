@@ -56,28 +56,48 @@ Table~\ref{tab:totals} gives every run in total. The checks that must always hol
 \subsection{Experimental methodology}
 \label{sec:method}
 
-Figure~\ref{fig:pipeline} shows how an experiment runs, from a cell's definition to the tables in this report. It is the Phase 1 process, with the Phase 2 workload switched on.
+Figure~\ref{fig:pipeline} shows how an experiment runs, from a cell's definition to the tables in this report. It is the Phase 1 process, with the Phase 2 workload switched on. The top row happens once per run on the six lab PCs; the bottom row reads the kept logs afterwards, and nothing in it touches a running system.
 
 \begin{figure}[!htb]
 \centering
-\begin{tikzpicture}[x=1cm,y=1cm, every node/.style={font=\scriptsize}]
-  \node[box, fill=white, text width=2.5cm] (cell) at (0,0) {\textbf{A cell}\\ users per PC, outage chance, claim delay};
-  \node[box, fill=mwgreen!12, text width=2.8cm] (run) at (3.5,0) {\textbf{Experiment runner}\\ a script over SSH from client PC 1};
-  \node[nodebox, text width=2.4cm] (nodes) at (7.4,1.0) {3 cloud nodes\\ one config, wiped state};
-  \node[clientbox, text width=2.4cm] (clients) at (7.4,-1.0) {3 client PCs\\ 10 load programs each};
-  \node[box, fill=libgray!10, text width=2.8cm] (logs) at (11.0,0) {\textbf{One folder per run}\\ every log and outbox, the config, the commit, the final status};
-  \node[box, fill=apppurple!10, text width=2.6cm] (an) at (11.0,-2.6) {\textbf{Analysis}\\ Python: percentiles, 95\% intervals};
-  \node[box, fill=notefill, text width=2.6cm] (rep) at (7.4,-3.2) {a results record, then the tables in this report};
-  \draw[flow] (cell) -- (run);
-  \draw[flow] (run) -- node[elabel, above, sloped]{start} (nodes);
-  \draw[flow] (run) -- node[elabel, below, sloped]{start} (clients);
-  \draw[flow] (clients) -- node[elabel, right]{calls} (nodes);
-  \draw[flow] (nodes.east) -- (logs.north west);
-  \draw[flow] (clients.east) -- (logs.south west);
-  \draw[flow] (logs) -- (an);
-  \draw[flow] (an) -- (rep);
+\begin{tikzpicture}[x=1cm,y=1cm,
+    pbox/.style={box, font=\scriptsize, text width=2.55cm, minimum height=1.45cm},
+    stepn/.style={circle, fill=black, text=white, font=\scriptsize\bfseries, inner sep=0.6pt, minimum size=3.4mm}]
+  % Row 1: one run on the lab PCs
+  \node[pbox, fill=white, text width=2.1cm] (cell) at (1.15,0) {\textbf{A cell}\\ users per PC, outage chance, claim delay; 3 or 5 runs};
+  \node[pbox, fill=mwgreen!12] (run) at (4.35,0) {\textbf{Runner on client PC 1}, over SSH: refuses if any program is left; one config to all six PCs; node state wiped};
+  \node[nodebox, font=\scriptsize, text width=2.55cm, minimum height=0.95cm] (nodes) at (7.9,0.62) {\textbf{3 nodes} on node PCs 1 to 3};
+  \node[clientbox, font=\scriptsize, text width=2.55cm, minimum height=0.95cm] (clients) at (7.9,-0.62) {\textbf{30 load programs}: 10 on each client PC, seeded per run};
+  \node[pbox, fill=libgray!10] (jsonl) at (11.45,0) {\textbf{One event log per process}, JSON Lines: one event a line, a $\mu$s time on its own clock, its kind and fields};
+  \node[pbox, fill=libgray!10] (collect) at (15.0,0) {\textbf{Collected} to one folder per run on client PC 1, marked whole only when every log is in; logs gzipped};
+  \draw[flow] (cell) -- node[stepn, above=1pt]{1} (run);
+  \draw[flow] (run.east) -- node[stepn, above=1pt, pos=0.45]{2} (nodes.west);
+  \draw[flow] (run.east) -- (clients.west);
+  \draw[flow] (nodes.east) -- (jsonl.west);
+  \draw[flow] (clients.east) -- (jsonl.west);
+  \draw[flow] (jsonl) -- node[stepn, above=1pt]{3} (collect);
+  % One run's timeline
+  \fill[libgray!25] (6.62,-2.05) rectangle (7.84,-1.65);
+  \fill[mwgreen!22] (7.84,-2.05) rectangle (12.72,-1.65);
+  \draw[black!50] (6.62,-2.05) rectangle (12.72,-1.65);
+  \draw[black!50] (7.84,-2.05) -- (7.84,-1.65);
+  \node[font=\scriptsize, anchor=north] at (7.23,-2.08) {warm-up 30~s, left out};
+  \node[font=\scriptsize] at (10.28,-1.85) {measured 120~s: the only part counted};
+  \node[font=\scriptsize, anchor=east] at (6.55,-1.85) {one run, full profile:};
+  % Row 2: the analysis
+  \node[pbox, fill=apppurple!10] (stream) at (15.0,-3.45) {\textbf{Streaming analysis}: each log read once, as a stream; runs shared over the six PCs, one at a time each};
+  \node[pbox, fill=apppurple!10] (perrun) at (11.45,-3.45) {\textbf{Per-run figures}: percentiles over a run's events; every request sent, answered or given up};
+  \node[pbox, fill=apppurple!10] (summ) at (7.9,-3.45) {\textbf{Summary per cell}: means over runs, Student's $t$ 95\% intervals; percentiles averaged};
+  \node[pbox, fill=notefill] (record) at (4.35,-3.45) {\textbf{Results record}: every figure, cell by cell, beside the scripts that compute it};
+  \node[pbox, fill=notefill, text width=2.1cm] (tables) at (1.15,-3.45) {\textbf{Tables and figures} of this report};
+  \draw[flow] (collect) -- node[stepn, right=1pt]{4} (stream);
+  \draw[flow] (stream) -- node[stepn, above=1pt]{5} (perrun);
+  \draw[flow] (perrun) -- node[stepn, above=1pt]{6} (summ);
+  \draw[flow] (summ) -- node[stepn, above=1pt]{7} (record);
+  \draw[flow] (record) -- (tables);
+  \node[snote, text width=2.9cm, anchor=north] at (11.45,-4.45) {a run with a missing program or log, or a damaged log, is named and left out};
 \end{tikzpicture}
-\caption{How a Phase 2 experiment runs. The runner refuses to start if any RescueMesh program is left running on any PC, and marks a run complete only when all its logs are in, so a stopped batch leaves nothing half-counted. Outages come from the load programs themselves; the runner injects no node faults in these cells.}
+\caption{How a Phase 2 experiment runs. For each run of a cell, the runner on client PC~1 starts the three nodes and the 30 load programs over SSH (1, 2); every process writes its own event log through the warm-up and the measured window, and only the measured window is counted (3). The runner then collects every log into the run's folder and compresses it (4). The analysis reads each log once, as a stream, spread over the lab PCs (5), computes each run's figures and checks every request (6), and summarises each cell over its runs with Student's $t$ intervals (7), from which the tables are typed. The runner refuses to start while any RescueMesh program is left running on any PC, so a stopped batch leaves nothing half-counted. Outages come from the load programs themselves; the runner injects no node faults in these cells.}
 \label{fig:pipeline}
 \end{figure}
 

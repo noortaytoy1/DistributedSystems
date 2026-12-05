@@ -78,6 +78,65 @@ The alternative was a second state machine beside the first, applied separately.
 In Phase~1 every report is assigned by its own bidding round: each serving node bids its expected wait, the lowest bid plans, and the others stand by to take over if it falls silent. That has not changed. A node closes its round when its 20~ms window ends, with the bids it has heard by then, so a node that missed a lower bid can believe it won while the node that made that bid does too. Both then plan, the first commit wins, and the second is answered with the first one's result. Section~\ref{sec:races} counts how often this happened in the lab, and what it cost. Every report in Phase~2 is still bid for. But the cloud now answers many more requests than reports. At 1,000 users per client PC, reports are about two in five of its operations (Section~\ref{sec:across}). A lease renewal or a claim is a short write with no planning. A bidding round for each would cost more messages than the write itself. And if all three nodes proposed each write, the log would carry three copies of every renewal. So each presence write is proposed by one node, chosen by hashing the user over the nodes the proposing node can currently see. Each claims write is chosen the same way by hashing the resource. The other nodes stay quiet, as in Phase~1, and the client keeps the one answer. The clock tick is proposed by the lowest-numbered node in view. Two nodes whose views differ for a moment can both propose a write, and that is harmless, since every command is safe to apply twice. When a node leaves the view, its users and resources move to the others by the same hash. A discovery is a read, which every serving node answers from its own copy, labelled with its log position.
 % B1, B2: D287, D376, D281/D454 (tick proposer). Tests: users spread over the members, 800-1,200 of 3,000 per node.
 
+Figure~\ref{fig:bidround} draws one bid round, and the split round in which two nodes both believe they won. What to see is that the race costs only work: the log takes the first commit, and the second plan of the same report is answered with the first one's result, so no report is answered twice with different plans and no responder is held twice.
+
+% D2, D43-D45, D103, D114 (bid rounds, expected wait, 20 ms bid_window_ms); D27, D232 (first commit wins, Duplicate
+% with the winner); takeover order from the bids (D42). Bid values are illustrative.
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \fill[nodeblue!5] (-2.3,-0.62) rectangle (12.0,-5.95);
+  \fill[badred!4] (-2.3,-6.05) rectangle (12.0,-14.35);
+  \seqactor[clientorange!10]{0}{Program\\ (the reporter)}{-14.35}
+  \seqactor{3.6}{Node 1}{-14.35}
+  \seqactor{7.2}{Node 2}{-14.35}
+  \seqactor{10.8}{Node 3}{-14.35}
+  \node[font=\scriptsize\bfseries, rotate=90, text=nodeblue!70!black] at (-1.8,-3.28) {A normal round};
+  % (a) A normal round
+  \draw[msg] (0,-1.05) -- node[mlabel, pos=0.5]{report $r$, to all three} (3.6,-1.05);
+  \draw[msg] (0,-1.25) -- (7.2,-1.25);
+  \draw[msg] (0,-1.45) -- (10.8,-1.45);
+  \seqself{3.6}{-1.85}{bid: 6\,ms}
+  \seqself{7.2}{-1.85}{bid: 4\,ms}
+  \seqself{10.8}{-1.85}{bid: 9\,ms}
+  \draw[msg, <->] (3.6,-2.65) -- node[mlabel]{bids} (7.2,-2.65);
+  \draw[msg, <->] (7.2,-2.65) -- node[mlabel]{bids} (10.8,-2.65);
+  \draw[msg, <->] (3.6,-2.95) -- (10.8,-2.95);
+  \seqnote{7.2}{-3.55}{7.4}{the 20\,ms window closes: each node holds all three bids, and node 2's 4\,ms is the lowest}
+  \seqself{7.2}{-4.15}{plans}
+  \seqself{3.6}{-4.15}{stands by, next}
+  \seqself{10.8}{-4.15}{stands by}
+  \draw[msg] (7.2,-4.95) -- node[mlabel]{shared log, index $i$} (3.6,-4.95);
+  \draw[msg] (7.2,-4.95) -- node[mlabel]{shared log, index $i$} (10.8,-4.95);
+  \draw[rep] (7.2,-5.6) -- node[mlabel, pos=0.25]{answer: the plan, committed at $i$} (0,-5.6);
+  % (b) A split round
+  \node[font=\scriptsize\bfseries, rotate=90, text=badred!80!black] at (-1.8,-10.2) {A split round};
+  \draw[msg] (0,-6.55) -- node[mlabel, pos=0.5]{report $s$, to all three} (3.6,-6.55);
+  \draw[msg] (0,-6.75) -- (7.2,-6.75);
+  \draw[msg] (0,-6.95) -- (10.8,-6.95);
+  \seqself{3.6}{-7.35}{bid: 6\,ms}
+  \seqself{7.2}{-7.35}{bid: 9\,ms}
+  \seqself{10.8}{-7.35}{bid: 4\,ms}
+  \draw[msg, <->] (3.6,-8.15) -- node[mlabel]{bids} (7.2,-8.15);
+  \draw[msg, <->] (7.2,-8.15) -- node[mlabel]{bids} (10.8,-8.15);
+  \draw[msg] (3.6,-8.4) -- (10.8,-8.4);
+  \draw[msg, badred!80!black] (10.8,-8.6) -- node[font=\scriptsize, sloped, above, inner sep=1.2pt, pos=0.42]{node 3's bid, delayed} (3.6,-10.25);
+  \seqnote{3.6}{-9.3}{2.9}{node 1's window closes first: 6 beats 9, so it believes it won}
+  \seqnote{10.8}{-9.55}{2.4}{node 3 holds all bids: its 4 is the lowest}
+  \node[font=\scriptsize, anchor=east, text=badred!80!black, inner sep=1pt] at (3.5,-10.35) {too late: ignored};
+  \seqself{3.6}{-10.75}{plans $s$}
+  \seqself{10.8}{-10.75}{plans $s$}
+  \draw[msg] (3.6,-11.55) -- node[mlabel]{shared log, index $j$: first commit} (7.2,-11.55);
+  \draw[msg] (7.2,-11.55) -- (10.8,-11.55);
+  \draw[msg] (10.8,-12.15) -- node[mlabel]{same report at $j{+}1$} (7.2,-12.15);
+  \seqnote{7.2}{-12.8}{7.4}{applied at $j{+}1$ on every node as a duplicate: node 3's plan is dropped, and it gets node 1's result back}
+  \draw[rep] (3.6,-13.5) -- node[mlabel]{answer: node 1's plan} (0,-13.5);
+  \draw[rep] (10.8,-14.05) -- node[mlabel, pos=0.8]{the same result, a duplicate} (0,-14.05);
+\end{tikzpicture}
+\caption{One bid round among the three nodes, and a split round. Every node bids its own expected wait; when its 20\,ms window closes, each works out the winner alone from the bids it holds, so no message announces the winner. The others stand by in bid order, to take the report over if the winner falls silent. A bid round is not an agreement: a bid that arrives after a node's window has closed is not counted, so two nodes can both plan. The log settles it: the first commit wins, and the second is answered as a duplicate, carrying the first one's result. The bids shown are illustrative.}
+\label{fig:bidround}
+\end{figure}
+
 One consequence was not discussed when the design was made. The bid and the worker pool's refusal at the door see only planning work. A presence or claims write goes straight to the log and never enters the pool, so a node's bid does not count the renewals and claims it proposes. Placing these writes by hash keeps the three nodes' shares of them about equal, whatever each node's planning load is. So the election balances the reports, and the hash balances the rest. The election was measured again with Phase~2 on. At 1,000 users per client PC the nodes won 31\%, 36\% and 33\% of the reports. At 5,000 users per client PC they won 32\%, 34\% and 34\%. With one node slowed fivefold, its share fell from 31\% to 4\% (Table~\ref{tab:election}).
 % B3: code fact (node/directory.rs and node/claims.rs call group.send_ordered; bidding.rs, node/bids.rs, node/workers.rs
 % byte-identical); no design-log entry states it (D459 records it). B4: tab:election, the runs of 2026-12-04 (D531).
@@ -162,6 +221,61 @@ Held updates & kept by the sender for absent peers & 100 per peer and 10,000 in 
 
 \textbf{Recovery.} Nothing in rejoin, catch-up or restart from a node's own file changed. A returning node rebuilds the directory, the claims and the Phase~2 rows by replaying their commands, as it rebuilds the incidents. A user whose lease ran out while the cloud could not commit registers again. Measured with Phase~2 on, a silenced node was detected in 176 to 184\,ms and was a full member again within 74\,ms to about 1\,s, at three loads. No state, directory or claims copy differed (Table~\ref{tab:faultload}).
 % D3: D281, D289, D416, D452, D456.
+
+Figure~\ref{fig:faultrun} sets the whole fault model out as it runs with Phase~2 on, from the election of the node that goes silent to its return. What to see is that the other two nodes never wait for it: they leave it behind after about 150\,ms, finish what it was working on, and send it what it missed, and it answers nothing until its copy has caught up and matches theirs.
+
+% D158, D159 (fault election, tickets, highest silent; 30-60 s default, 20-30 s in the fault cell ph2random-1000);
+% D13, D22 (gate); D79, D42 (suspicion 3 x 50 ms, takeover); D46, D75, D136 (rejoin gate, serving re-checked);
+% D138 (state_checkpoint at fixed indexes). Lab figures: tab:faultload (about 177 ms, about 233 ms).
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+    lane/.style={box, fill=nodeblue!10, font=\scriptsize\bfseries, text width=1.75cm, minimum height=1.15cm},
+    band/.style={draw=black!45, rounded corners=1.5pt, font=\scriptsize, align=center, inner sep=2pt, minimum height=0.9cm, execute at begin node={\hyphenpenalty=10000}},
+    tmark/.style={densely dashed, black!50}]
+  % Lanes
+  \node[lane] at (0,0) {Node 3\\ (elected)};
+  \node[lane] at (0,-2.0) {Nodes 1\\ and 2};
+  \node[lane, fill=clientorange!10] at (0,-4.0) {Client\\ programs};
+  % The election, across the nodes
+  \draw[tmark] (1.75,0.85) -- (1.75,-4.6);
+  \node[snote, text width=3.4cm, execute at begin node={\hyphenpenalty=10000}] at (1.75,1.5) {1\; fault election: each node draws a ticket; the highest goes silent};
+  \draw[msg, <->] (1.75,-0.45) -- (1.75,-1.55);
+  \node[font=\scriptsize, anchor=east, inner sep=1.5pt] at (1.7,-1.0) {tickets};
+  % The return
+  \draw[tmark] (7.6,0.85) -- (7.6,-4.6);
+  % Node 3's lane
+  \node[band, fill=badred!12, text width=4.75cm] at (4.95,0) {2\; silent for 1 to 20\,s: its gate drops all peer and client traffic};
+  \node[band, fill=notefill, text width=2.6cm] at (9.1,0) {4\; back, not serving: applies the entries it missed};
+  \node[band, fill=mwgreen!14, text width=3.9cm] at (12.85,0) {5\; serving again: bids, plans and answers};
+  \draw[very thick, black!70] (10.6,-0.6) -- (10.6,0.6);
+  \node[font=\scriptsize, anchor=south, align=center, inner sep=1pt] at (10.6,0.65) {serving gate: its applied\\ index reaches the target};
+  % Nodes 1 and 2
+  \node[band, fill=mwgreen!14, text width=0.9cm] at (2.95,-2.0) {serving};
+  \node[band, fill=mwgreen!14, text width=3.65cm] at (5.6,-2.0) {3\; suspect node 3 after about 150\,ms and carry on; the next bidder takes over its reports};
+  \node[band, fill=mwgreen!14, text width=2.6cm] at (9.1,-2.0) {serving; send node 3 the entries it missed};
+  \node[band, fill=mwgreen!14, text width=3.9cm] at (12.85,-2.0) {serving; equal digests at the same log index};
+  % Between the lanes
+  \draw[lostmsg] (2.75,-0.5) -- (2.75,-1.05) node[font=\small, text=badred, inner sep=0pt]{$\boldsymbol{\times}$};
+  \node[font=\scriptsize, anchor=west, inner sep=1pt, text=badred!80!black] at (2.9,-0.85) {heartbeats stop};
+  \draw[msg] (8.1,-1.5) -- node[font=\scriptsize, right, inner sep=1.5pt]{missed entries} (8.1,-0.5);
+  \draw[rep, <->] (12.85,-1.5) -- node[font=\scriptsize, right, inner sep=1.5pt]{digests compared} (12.85,-0.5);
+  % Clients
+  \node[band, fill=clientorange!8, text width=4.75cm] at (4.95,-4.0) {each request still goes to all three nodes; the copies to node 3 are dropped, and node 1 or 2 answers, with no retry};
+  \node[band, fill=clientorange!8, text width=2.6cm] at (9.1,-4.0) {node 3 still answers nothing};
+  \node[band, fill=clientorange!8, text width=3.9cm] at (12.85,-4.0) {node 3 answers again};
+  % Time axis
+  \draw[->, semithick] (1.2,-5.0) -- (15.1,-5.0);
+  \node[font=\scriptsize, anchor=south east, inner sep=1pt] at (15.1,-4.95) {time, not to scale};
+  \foreach \x/\t in {1.75/{election},3.6/{+150\,ms},7.6/{+1 to 20\,s: returns},10.6/{caught up}} {
+    \draw (\x,-4.9) -- (\x,-5.1);
+    \node[font=\scriptsize, anchor=north, inner sep=1pt] at (\x,-5.15) {\t};
+  }
+  \node[font=\scriptsize, anchor=north east, align=right, inner sep=1pt] at (15.1,-5.15) {next election: 20 to 30\,s after\\ the silence ends (30 to 60\,s\\ by default)};
+\end{tikzpicture}
+\caption{The fault model as it runs with Phase~2, read left to right. The three nodes elect the node that fails, with no leader and nothing in the log. While it is silent, the other two leave it behind after about 150\,ms (about 177\,ms measured) and keep serving, and the next bidder finishes any report it was planning. When it returns it serves nothing until it has applied the log entries it missed; it then serves again, and its state digest equals the others' at the same log index. Measured with Phase~2 on, it was a full member again about 233\,ms after it returned.}
+\label{fig:faultrun}
+\end{figure}
 
 \textbf{The detection setting.} The detection code and its defaults are unchanged, but the Phase~2 cells run it under a different setting from the Phase~1 report's runs. The code's default drops a silent peer after three missed heartbeats, about 150\,ms, and closes a bid round after 20\,ms. The Phase~1 lab runs raised these to 1\,s and 60\,ms, because 150\,ms dropped healthy nodes on the lab's Wi-Fi \cite{phase1}. The Phase~2 cells were built from the general experiment cells, which leave the timers at the defaults, and no decision raised them again. That explains three differences. Detection takes about 175\,ms here against Phase~1's 1.04\,s. The bid window measures 21\,ms against 61\,ms. And the two nodes on Wi-Fi were dropped and came back about every 10\,s at every load, as Phase~1 had seen. The two stress sweeps that take Phase~1's settings run with 1\,s and 60\,ms, and in those no node was dropped (Section~\ref{sec:stress}). This is a difference in settings, not in the architecture. It matters whenever the two phases' detection or latency figures are compared.
 % D4, H5: experiments/ph2*.toml set no [timers] (only ph2tuned-*/ph2light-* do); config.rs defaults 50 ms x 3, 20 ms.
