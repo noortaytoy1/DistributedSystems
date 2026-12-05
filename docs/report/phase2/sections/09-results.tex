@@ -7,35 +7,31 @@
 % Metric names below are summary.csv names where the analysis has them already (Part G's and
 % Phase 1's); the others name the events they come from, for the Phase 2 analysis to add.
 
-% PENDING-RERUN (D531): the stress, sweep, network, session and Phase 1 runs keep their 5 runs or the counts their tables give until they run again.
-All results in this section come from the six lab PCs, on the final Phase 2 build, under the full profile. The ten Phase~2 cells, the slowed-node cell and the election's three scores ran again on 4 December 2026 with 3 runs each; the other cells have 5 runs, unless a table says otherwise. Section~\ref{sec:method} describes how the runs were made and counted.
+% PENDING-RERUN (D531): the stress, network, session and Phase 1 runs keep their 5 runs or the counts their tables give until they run again.
+All results in this section come from the six lab PCs, on the final Phase 2 build, under the full profile. The ten Phase~2 cells, the slowed-node cell and the election's three scores ran again on 4 December 2026 with 3 runs each, and the six parameter sweeps, the failure cells at 100 and 1,750 users per client PC and the elected faults on 4 and 5 December, 3 runs each; the other cells have 5 runs, unless a table says otherwise. Section~\ref{sec:method} describes how the runs were made and counted.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November and the 15 runs of the election's score on the evening of 3 December, kept as the earlier record; and the Phase~1 scenarios run again. The stress and extra column still holds the slowed-node cell's 5 runs of 1 December. Requests are counted over whole runs, warm-up included. The stress runs' digests are those of the 56 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions and directory and claims digests are those of 29 November.}
+\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs, the failure cells at 100 and 1,750 users per PC and the elected faults run 3 times each on 4 and 5 December; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build, 3 runs a cell on 4 and 5 December; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November, the 15 runs of the election's score on the evening of 3 December, the 90 runs of the parameter sweeps of 2 and 3 December and the 13 runs of the failure cells at 100 and 1,750 users per PC and the elected faults of 1 December, kept as the earlier record; and the Phase~1 scenarios run again. The stress and extra column still holds the slowed-node cell's 5 runs of 1 December. Requests are counted over whole runs, warm-up included. The stress and extra runs' digests are those of the 52 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions are those of 29 November, the sweeps and the failure cells, and their directory and claims digests those of 29 November and the sweeps.}
 \label{tab:totals}
 \begin{tabular}{@{}P{3.4cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}@{}}
 \toprule
  & Phase 2 cells, 4 December & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Earlier runs, run again & Phase 1 scenarios again \\
 \midrule
-% PENDING-RERUN (D531)
-Runs & 42 & 61 & 90 & 9 & 65 & 15 \\
+% D531: columns 2, 3 and 5 changed with batch 2 (see the comment below the table).
+Runs & 42 & 57 & 54 & 9 & 168 & 15 \\
 % PENDING-RERUN (D531)
 Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 15,000 & -- \\
+% PENDING-RERUN (D531): columns 2 and 3 of the five request rows wait for phase2_requests.py over the runs of 2026-12-04/05.
+Requests sent & 8,649,332 & -- & -- & 5,357,083 & 33,655,965 & 14,742,164 \\
+Answered & 8,648,187 & -- & -- & 5,320,910 & 33,653,740 & 14,742,164 \\
+Gave up after all retries & 1,145 & -- & -- & 36,173 & 2,195 & 0 \\
+Still in an outbox when the run ended & 0 & -- & -- & 0 & 30 & -- \\
+Unaccounted for & 0 & -- & -- & 0 & 0 & 0 \\
 % PENDING-RERUN (D531)
-Requests sent & 8,649,332 & 40,387,304 & 17,369,170 & 5,357,083 & 13,270,830 & 14,742,164 \\
+Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & -- \\
 % PENDING-RERUN (D531)
-Answered & 8,648,187 & 40,184,610 & 17,369,140 & 5,320,910 & 13,268,635 & 14,742,164 \\
-% PENDING-RERUN (D531)
-Gave up after all retries & 1,145 & 202,694 & 0 & 36,173 & 2,195 & 0 \\
-% PENDING-RERUN (D531)
-Still in an outbox when the run ended & 0 & 0 & 30 & 0 & 0 & -- \\
-% PENDING-RERUN (D531)
-Unaccounted for & 0 & 0 & 0 & 0 & 0 & 0 \\
-% PENDING-RERUN (D531)
-Phase 2 actions & 14,168,631 & -- & 28,137,561 & -- & 17,130,849 & -- \\
-% PENDING-RERUN (D531)
-Digest checkpoints compared & 36,067 & 48,872 & 81,140 & 8,812 & 56,888 & 8,514 \\
+Digest checkpoints compared & 36,067 & 43,659 & 48,002 & 8,812 & 149,518 & 8,514 \\
 % PENDING-RERUN (D531)
 Digest mismatches & 0 & 0 & 0 & 0 & 0 & 0 \\
 % PENDING-RERUN (D531)
@@ -53,9 +49,16 @@ Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & -- \\
 % given up, per run. D531: column 1 is the 42 runs of 2026-12-04 13:41-17:23 (analysis/out/phase2/summary.csv
 % workload_actions and digest_checkpoints_compared summed over runs; requests from phase2_requests, perf/requests.log);
 % column 5 is the old column 1 (50 runs of 2026-11-29) plus the old evening column (15 score runs of 2026-12-03).
+% Batch 2 (D531): column 3 is the 54 sweep reruns of 2026-12-04/05 (analysis/out/phase2-sweeps/summary.csv, workload_actions
+% and digest_checkpoints_compared summed); column 2 drops the 13 runs of ph2fault-100/1750 and ph2random-1000 of 2026-12-01
+% (digests 1,642 + 4,588 + 5,260) and adds their 9 reruns (1,044 + 2,733 + 2,500), so 52 of its 57 runs have digests; column
+% 5 adds the old sweeps (90 runs, 17,369,170 sent, 17,369,140 answered, 30 in an outbox, 28,137,561 actions, 81,140
+% checkpoints) and the 13 old failure runs (3,015,965 sent, all answered, 4,972,974 actions, 11,490 checkpoints).
+% The request rows of columns 2 and 3 are not counted yet: phase2_requests.py greps the raw client logs, which were not
+% read while the stress series ran on the lab (PC 1 is one of its load clients).
 
-% PENDING-RERUN (D531): the stress, afternoon and sweep totals in the next sentences.
-Table~\ref{tab:totals} gives every run in total. The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. Of the 36,173 of 3 December's afternoon, 28,077 were in the run repeated at the collapse; outside it, client PCs 1 and 3 gave up 31, at 5,000 users per PC, past what the cells' planners carry, and the rest were on client PC~2, over its Wi-Fi route. The 30 reports of the parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
+% PENDING-RERUN (D531): the stress and afternoon totals in the next sentences.
+Table~\ref{tab:totals} gives every run in total. The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. Of the 36,173 of 3 December's afternoon, 28,077 were in the run repeated at the collapse; outside it, client PCs 1 and 3 gave up 31, at 5,000 users per PC, past what the cells' planners carry, and the rest were on client PC~2, over its Wi-Fi route. The 30 reports of the earlier parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
 
 \subsection{Experimental methodology}
 \label{sec:method}
@@ -123,13 +126,13 @@ All four sweeps ran on 1 December 2026 under the full profile, on the merged mai
 % D455, D530. Steps judged by analysis/phase2_stress_check.py (STRESS_RULE=peak for the peak rule) from the programs'
 % users-*.out; cells in experiments/phase2-stress.list; driver scripts/phase2-stress.sh; build 3fa4013 on all six PCs.
 
-% PENDING-RERUN (D531): the failure cells at 100 and 1,750 users and the elected faults (batch 2).
-\textbf{Four more cells.} Read against the spec's list of measurements, the ten cells left three things measured only with the lifecycle off: failover and recovery under different loads, the spec's own fault model, where the nodes keep electing one of themselves to go silent, and load imbalance. Four more cells measure them with Phase~2 on, each one change from a cell above: the server-failure cell at 100 and at 1,750 users per PC, the 1,000-users cell with the fault election on (a node elected every 20 to 30 s and silent for 1 to 20 s, 3 runs of 5 minutes), and the 1,000-users cell with node 1's planning work made five times the others'. They ran on the same build and day as the stress sweeps, under the full profile: 5 runs of each failure cell, and the 3 runs of 5 minutes of the fault election. The imbalance cell ran again on 4 December, 3 runs, in the rounds of the ten cells.
-% D456. experiments/phase2-extra.list: ph2fault-100, ph2fault-1750, ph2random-1000, ph2skew-1000.
+\textbf{Four more cells.} Read against the spec's list of measurements, the ten cells left three things measured only with the lifecycle off: failover and recovery under different loads, the spec's own fault model, where the nodes keep electing one of themselves to go silent, and load imbalance. Four more cells measure them with Phase~2 on, each one change from a cell above: the server-failure cell at 100 and at 1,750 users per PC, the 1,000-users cell with the fault election on (a node elected 20 to 30 s after the last silence ended and silent for 1 to 20 s), and the 1,000-users cell with node 1's planning work made five times the others'. All four ran on the stress sweeps' build under the full profile, 3 runs each, with every PC on the performance power setting: the imbalance cell on 4 December in the rounds of the ten cells, and the other three from 4 to 5 December in the rounds of the parameter sweeps. An earlier series, on 1 December, had run each failure cell 5 times and the fault election 3 times for 5 minutes.
+% D456, D531. experiments/phase2-extra.list: ph2fault-100, ph2fault-1750, ph2random-1000, ph2skew-1000. The reruns of
+% ph2fault-100, ph2fault-1750 and ph2random-1000: 2026-12-04 20:42 to 2026-12-05 01:49 (perf-series2.sh), full profile
+% (ph2random 120 s measured, not 300 s as on 2026-12-01).
 
-% PENDING-RERUN (D531): the six sweeps (batch 2).
-\textbf{Six parameter sweeps.} The cells above run every Phase~2 setting at the value the design chose. Six sweeps then change one setting at a time, from the 1,000-users cell or the offline cell at a 30\% chance a minute, and keep everything else: the gossip fan-out, its hop limit, the presence lease, the number of programs that share a client PC's users, the outage's length and the peer link's tries. Each point ran 5 times under the full profile, and each sweep's point at the chosen value ran again in the same session as its baseline: 18 cells and 90 runs, on all six PCs, from 2 to 3 December 2026, on the same build (Section~\ref{sec:sweeps}).
-% D457. experiments/phase2-sweeps.list.
+\textbf{Six parameter sweeps.} The cells above run every Phase~2 setting at the value the design chose. Six sweeps then change one setting at a time, from the 1,000-users cell or the offline cell at a 30\% chance a minute, and keep everything else: the gossip fan-out, its hop limit, the presence lease, the number of programs that share a client PC's users, the outage's length and the peer link's tries. Each point ran 3 times under the full profile, and each sweep's point at the chosen value ran again in the same session as its baseline: 18 cells and 54 runs, on all six PCs with every PC on the performance power setting, from 4 to 5 December 2026, on the same build, a round of every cell per run number (Section~\ref{sec:sweeps}). An earlier series of the sweeps, 5 runs a cell, ran on 2 and 3 December.
+% D457, D531. experiments/phase2-sweeps.list; reruns 2026-12-04 20:42 to 2026-12-05 01:49.
 
 \textbf{What the spec asks to measure.} Table~\ref{tab:spec} takes the spec's list of measurements one by one and gives the cells each comes from and where this section reports it. Every item is measured with the Phase~2 lifecycle on; Section~\ref{sec:regression} measures the Phase~1 items again with it off, as Phase~1 did.
 
@@ -159,9 +162,9 @@ Measurements tied to the design's choices & the six parameter sweeps, each setti
 % D456: the list read line by line against the spec; the four extra cells cover what only Phase 1's runs had.
 
 
-% PENDING-RERUN (D531): "the cells below stress load were run again" holds once batches 2 and 4 are in; the sweeps,
-% three extra cells and Phase 1 scenarios are still the earlier runs.
-\textbf{The processors' power setting.} The three node PCs have the same processor, yet in the earlier runs node~1 planned about three times more slowly than the other two below stress load, and so won few reports. The cause was a setting, not the machine. Node~1, and client PCs 2 and 3, were on the operating system's balanced power profile, which keeps a lightly loaded processor at a low clock, while nodes 2 and 3 were on its performance profile; no document had set it. Under stress load a busy processor speeds up under either profile, so there the three nodes planned alike. Each node bids its own measured time per plan, so at light load the election measured the setting more than the load. On 4 December 2026 all six PCs were set to the performance profile, checked on every PC before each round of runs, and the cells below stress load were run again, the earlier runs being kept. Table~\ref{tab:powermode} sets the two side by side. Each node now takes about 2.7~ms a plan below stress load, and node~1 believes it won about a third of the rounds at every load, against 6\% and 16\% before at 100 and 1,000 users per client PC. The reports' latency did not change beyond the runs' spread, since the other two nodes had carried the light load at full speed. The tables of this section give the runs of 4 December wherever a cell ran again.
+% PENDING-RERUN (D531): "the cells below stress load were run again" holds once batch 4 is in; the Phase 1 scenarios
+% are still the earlier runs.
+\textbf{The processors' power setting.} The three node PCs have the same processor, yet in the earlier runs node~1 planned about three times more slowly than the other two below stress load, and so won few reports. The cause was a setting, not the machine. Node~1, and client PCs 2 and 3, were on the operating system's balanced power profile, which keeps a lightly loaded processor at a low clock, while nodes 2 and 3 were on its performance profile; no document had set it. Under stress load a busy processor speeds up under either profile, so there the three nodes planned alike. Each node bids its own measured time per plan, so at light load the election measured the setting more than the load. On 4 December 2026 all six PCs were set to the performance profile, checked on every PC before each round of runs, and the cells below stress load were run again, the earlier runs being kept. Table~\ref{tab:powermode} sets the two side by side. Each node now takes about 2.7~ms a plan below stress load, and node~1 believes it won about a third of the rounds at every load, against 6\% and 16\% before at 100 and 1,000 users per client PC. The reports' latency did not change beyond the runs' spread, since the other two nodes had carried the light load at full speed. The tables of this section give the runs of 4 and 5 December wherever a cell ran again.
 % D531. Before: bid_sent.service_us medians per node in the runs of 2026-11-29 (ph2users), won shares from the old tab:wonshare
 % (analysis/out/powersave/phase2-races), p50_ms and p99_ms from analysis/out/powersave/phase2/summary.csv. After: service_us
 % medians over the 3 runs of 2026-12-04 (analysis/out/perf/service.log), won shares from perf/races_table.log, latency from
@@ -183,18 +186,18 @@ Users per PC & Plan time, ms, nodes 1 / 2 / 3 & Node 1 won, \% & Report p50, ms 
 \end{tabular}
 \end{table}
 
-\textbf{Profiles.} Each cell runs under one of two profiles. The \emph{quick} profile, used for tuning, is 3 runs per cell, each with 15 s of warm-up and 60 s measured. The \emph{full} profile, which every table in this section uses unless it says otherwise, is 5 runs per cell, each with 30 s of warm-up and 120 s measured; the cells run again on 4 December kept its timing, with 3 runs each.
+\textbf{Profiles.} Each cell runs under one of two profiles. The \emph{quick} profile, used for tuning, is 3 runs per cell, each with 15 s of warm-up and 60 s measured. The \emph{full} profile, which every table in this section uses unless it says otherwise, is 5 runs per cell, each with 30 s of warm-up and 120 s measured; the cells run again on 4 and 5 December kept its timing, with 3 runs each.
 
 \begin{itemize}
   % PENDING-RERUN (D531): the Phase 1 scenarios (batch 4).
-  \item \textbf{Design.} The ten cells ran on 4 December 2026, from 13:41 to 17:23, under the full profile with 3 runs a cell, in rounds: each round ran every cell once, the slowed-node cell and the election's three scores (Section~\ref{sec:races}) included. They ran on the node and load programs of the stress sweeps. An earlier series of the ten cells, 5 runs each, ran cell by cell on 29 November 2026, from 13:16 to 17:49, with node~1 on the slower power setting; the Phase~1 scenarios then ran on that build, from 17:49 to 18:36.
+  \item \textbf{Design.} The ten cells ran on 4 December 2026, from 13:41 to 17:23, under the full profile with 3 runs a cell, in rounds: each round ran every cell once, the slowed-node cell and the election's three scores (Section~\ref{sec:races}) included. They ran on the node and load programs of the stress sweeps. The parameter sweeps, the failure cells at 100 and 1,750 users per PC and the elected faults followed the same way, from 20:42 on 4 December to 01:49 on 5 December. An earlier series of the ten cells, 5 runs each, ran cell by cell on 29 November 2026, from 13:16 to 17:49, with node~1 on the slower power setting; the Phase~1 scenarios then ran on that build, from 17:49 to 18:36.
   \item \textbf{Load.} Closed loop: each user waits a think time between its actions, drawn at random between 0 and 2 s, so the load grows with the number of users, not with a set rate. The cloud's capacity at a set rate was measured in Phase 1. Every client PC runs 10 load programs, and its users are split evenly over them. Each program has its own seed in each run (Section~\ref{sec:workload}).
   \item \textbf{Settings.} One commit built on all six PCs, with the nodes' stored state wiped before each run. Leases of 10 s, with 5 s of grace and a tick every second; gossip with a fan-out of 3 and at most 7 forwards; peer ports 20000 to 20999 on the client PCs. As in the Phase 1 final runs: planning work 1000 per plan, 3,000 responders, 4 planning threads per node, rounds of 5 ms, and the expected-wait score. The timers are the code's defaults, a 20 ms bid window and heartbeats every 50 ms, with a silent node dropped after three missed, about 150 ms; Phase~1's lab runs had raised these to 60 ms and 1 s (Section~\ref{sec:p1changes}).
   \item \textbf{Measured.} The warm-up of each run is left out. Every duration comes from one machine's monotonic timer. That covers discovery on the client and on the node; write and claim latency at the proposing node; convergence, each node's own wait; the peer-to-peer round trip on the sender, retries included; and the reconciliation delay on the returning client, from its return to the end of its last flush, reports and claims. Report latency is measured on the client's clock, from when a report was due to go, as in Phase 1.
   \item \textbf{Two clocks.} A few figures compare two machines' clocks. They are flagged where they appear: the age of a zone update when it arrives, the time a reconciliation entry waited before its owner resolved it, and the age of a held update when another program delivers it. They are given beside the clock skew measured from the traffic, and no target is judged from them.
   \item \textbf{Statistics.} Means across runs with 95\% confidence intervals by Student's $t$; percentiles over all events of a run, then averaged over the runs. A maximum, a small count, or a count that stays at 0 gets no interval: the total over runs, or the worst run, is given instead.
-  \item \textbf{Runs left out.} The analysis names and leaves out a run with missing programs or logs, or a damaged log. None of the 42 runs of 4 December was left out.
-  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. Client PC~2 is cabled, but its route to the nodes went through the Wi-Fi (Section~\ref{sec:limits}). Client PCs 1 and 3 kept the operating system's default receive buffers for this series; client PC~2's and the nodes' were raised. No client PC dropped a datagram at its sockets in any run analysed in full, the 42 of 4 December among them, so the default buffers cost nothing measurable.
+  \item \textbf{Runs left out.} The analysis names and leaves out a run with missing programs or logs, or a damaged log. None of the 42 runs of 4 December, nor of the 63 of 4 and 5 December that followed them, was left out.
+  \item \textbf{The lab network.} All three client PCs and the second node PC were wired; the first and third node PCs were on the lab Wi-Fi, as all six PCs were in Phase~1. Every PC reached every other. Client PC~2 is cabled, but its route to the nodes went through the Wi-Fi (Section~\ref{sec:limits}). Client PCs 1 and 3 kept the operating system's default receive buffers for this series; client PC~2's and the nodes' were raised. No client PC dropped a datagram at its sockets in any run analysed in full, the 105 of 4 and 5 December among them, so the default buffers cost nothing measurable.
   \item \textbf{Analysis.} At 1,000 users per client PC a program logs about 1.4 million lines in a run, almost all of them one line per peer-to-peer copy, far more than one PC's memory holds at once. Each log was therefore read once, as a stream, with every figure defined as in the analysis of Phase~1; on a small run both ways gave the same figures. The runs were shared out over the six PCs, one run at a time on each. A run at 5,000 users per client PC holds about 11 million node lines, more than one PC holds, so for those runs the lines of bids, commits and received requests were left out, and with them the bid, commit, failover and clock-skew figures of that cell; every other figure in the scenario tables is complete, and a figure left out is marked --. A separate pass checked every report: sent, answered or given up, or unaccounted for.
 \end{itemize}
 
@@ -440,8 +443,7 @@ Outage chance a minute & Offline share, measured & Outages & Reports queued & An
 
 Reports are counted in the measured time, so a report queued in the warm-up and answered after it is in the answered column only, which is why that column is the larger. Over whole runs, warm-up included, every report of the six runs with outages was answered, those queued offline included, and none expired, gave up or was lost.
 
-The reconciliation delay is the queued reports' resend, 16 at a time, then the queued claims', one at a time in the order they were made so that the log keeps that order. The reports' part took about 6~s at the median in every run, for the 900 or so reports that a program's 100 users make in 20~s, and the claims' part 5 to 8~s. The p99 is far longer, 49 to 87~s: a claim that gets no answer holds the claims behind it for its whole call budget, about 36~s, and 1 to 13 claims a run got none. The 30\% row's median, 13.3~s, is that of the sweeps' baseline of the same cell, 14.4~s.
-% PENDING-RERUN (D531): the sweeps' baseline, 14.4 s (batch 2).
+The reconciliation delay is the queued reports' resend, 16 at a time, then the queued claims', one at a time in the order they were made so that the log keeps that order. The reports' part took about 6~s at the median in every run, for the 900 or so reports that a program's 100 users make in 20~s, and the claims' part 5 to 8~s. The p99 is far longer, 49 to 87~s: a claim that gets no answer holds the claims behind it for its whole call budget, about 36~s, and 1 to 13 claims a run got none. The 30\% row's median, 13.3~s, is that of the sweeps' baseline of the same cell, 13.2~s.
 % D531, runs of 2026-12-04: reconcile_reports_p50_ms 6.2-6.6 s in all 6 runs; reconcile_claims_p50_ms 4.8-8.2 s;
 % reconcile_p99_ms 48.5-86.8 s; claims_outbox_failed 1-2 at 10%, 5-13 at 30%. On 2026-11-29 two runs at 30% had a claims
 % median of 39 s. Call budget: client_retry 2 s doubling to 6 s, 5 retries, +1/5.
@@ -788,33 +790,33 @@ Users per PC & Runs & Bid rounds a second & Window, ms & Node 1, \% & Node 2, \%
 
 \begin{table}[!htb]
 \centering\small
-\caption{Server failure with Phase~2 on: one node silenced for 20 s a third of the way in, 5 runs per load, 3 at 1,000 users per PC on 4 December 2026, and the spec's elected faults, 3 runs of 5 minutes. Detected is the mean of every suspicion the nodes logged in the run, each the time a node had heard nothing from a peer when it went on without it, Wi-Fi drops included; counting only each other node's first suspicion of the silenced node gives about the same, 175 to 187~ms at the cells' timers (Table~\ref{tab:interrupted}). Recovery runs from the node's return to its being a full member again, each on one node's clock. Mismatches compare the nodes' state checkpoints at the same log index, 326 to 948 a run in the scripted cells and 1,739 to 1,769 in the elected-fault runs, none differing; their digest covers the incidents, the directory and the claims together. The claims' own digest, logged less often, met at the same index only 3 to 5 times a run, also never differing.}
+\caption{Server failure with Phase~2 on: one node silenced for 20 s a third of the way in, 3 runs per load on 4 and 5 December 2026, and the spec's elected faults, 3 runs. Detected is the mean of every suspicion the nodes logged in the run, each the time a node had heard nothing from a peer when it went on without it, Wi-Fi drops included; counting only each other node's first suspicion of the silenced node gives about the same, 175 to 188~ms at the cells' timers (Table~\ref{tab:interrupted}). Recovery runs from the node's return to its being a full member again, each on one node's clock. Mismatches compare the nodes' state checkpoints at the same log index, 347 to 959 a run in the scripted cells and 769 to 874 in the elected-fault runs, none differing; their digest covers the incidents, the directory and the claims together. The claims' own digest, logged less often, met at the same index only 3 to 5 times a run, also never differing.}
 \label{tab:faultload}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lrR{1.3cm}R{1.1cm}R{1.05cm}R{1.05cm}R{1.05cm}R{1.2cm}R{1.05cm}rr@{}}
 \toprule
 Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 during, ms & p99 after, ms & Recovery, ms & Rejoins confirmed & Gave up & Mismatches \\
 \midrule
-% PENDING-RERUN (D531)
-100 & 5 & 309 $\pm$ 2 & 179 $\pm$ 10 & 158 $\pm$ 12 & 129 $\pm$ 36 & 155 $\pm$ 9 & 80 $\pm$ 5 & 5 of 5 & 0 & 0 \\
+100 & 3 & 308 $\pm$ 4 & 184 $\pm$ 19 & 169 $\pm$ 17 & 112 $\pm$ 16 & 155 $\pm$ 20 & 74 $\pm$ 23 & 3 of 3 & 0 & 0 \\
 1,000 & 3 & 3,194 $\pm$ 203 & 176 $\pm$ 5 & 215 $\pm$ 8 & 163 $\pm$ 71 & 214 $\pm$ 22 & 543 $\pm$ 152 & 3 of 3 & 0 & 0 \\
-% PENDING-RERUN (D531)
-1,750 & 5 & 5,264 $\pm$ 357 & 176 $\pm$ 5 & 279$^{a}$ & 1,222$^{a}$ & 248$^{a}$ & 1,249 $\pm$ 285 & 5 of 5 & 0 & 0 \\
-% PENDING-RERUN (D531)
-1,000, elected faults & 3 & 2,907 $\pm$ 34 & 174 $\pm$ 4 & -- & -- & -- & 329 $\pm$ 98 & 32 of 33 & 0 & 0 \\
+1,750 & 3 & 5,250 $\pm$ 1,573 & 177 $\pm$ 6 & 219 $\pm$ 41 & 8,607$^{a}$ & 234 $\pm$ 61 & 727 $\pm$ 1,235 & 3 of 3 & 0 & 0 \\
+1,000, elected faults & 3 & 3,085 $\pm$ 227 & 177 $\pm$ 5 & -- & -- & -- & 233 $\pm$ 181 & 16 of 16 & 0 & 0 \\
 % PENDING-RERUN (D531)
 6,000, Phase~1's settings & 3 & 14,001 $\pm$ 437 & 1,031 $\pm$ 34 & 397$^{b}$ & 946$^{b}$ & 458$^{b}$ & 4,037 $\pm$ 143 & 3 of 3 & 1,238$^{b}$ & 0 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\raggedright\footnotesize $^{a}$ Runs 1 to 3, before client PC~2's path slowed; its resends raised every p99 of runs 4 and 5. $^{b}$ The p99s are client PCs 1 and 3's, means of the 3 runs; every report that gave up was on client PC~2, over its Wi-Fi route, and none on the other two.
+\par\smallskip\raggedright\footnotesize $^{a}$ The three runs: 266, 23,775 and 1,781~ms; in the second the two other nodes fell behind while node~1 was away (Section~\ref{sec:p2more}). $^{b}$ The p99s are client PCs 1 and 3's, means of the 3 runs; every report that gave up was on client PC~2, over its Wi-Fi route, and none on the other two.
 \end{table}
 % D531: the 1,000 row from the 3 runs of 2026-12-04 (checkpoints 853 to 914 a run, claims digests 3 or 4 a run).
 % ph2fault-100, ph2fault-1000 (final series), ph2fault-1750, ph2random-1000: detection_mean_ms, before/during/after_p99_ms,
 % recovery_mean_ms, rejoins_digest_confirmed of rejoins, gave_up, digest_mismatches + directory_ + claims_; operations from
 % analyze.operations_metrics. Elected faults: 11, 11 and 12 silenced_events; 33 rejoins in the runs, 32 confirmed.
+% D531: the 100, 1,750 and elected-fault rows from the 3 runs each of 2026-12-04 20:42 to 2026-12-05 01:49, means and
+% intervals over analysis/out/phase2/runs/<cell>-run-1..3.json (phase2_stream's cache; summary.csv not rewritten for these
+% cells). Elected faults now 120 s measured: 5, 5 and 6 silenced_events, 16 rejoins, all confirmed. ph2fault-1750 run 2:
+% during_p50_ms 19,753, plans_refused 2,069, takeovers_backstop 3,780, throughput 1,940 against 2,308 and 2,321.
 
-% PENDING-RERUN (D531): the 100- and 1,750-users failure figures in this paragraph (batch 2).
-\textbf{A failure at three loads.} One node is silenced for 20 s a third of the way into each run. At every load the other two went on without it in about 175 ms, and no report gave up. At 100 and 1,000 users per PC the reports kept their latency through the failure: their p99 while the node was away was no higher than before, and at 1,000 users per PC it was lower, 163 against 215~ms, though within the wide interval of 3 runs. The node silenced was node 1, on the Wi-Fi. In the 40~s before the silence, the 150~ms timer dropped and readmitted the Wi-Fi nodes 4 to 7 times in each of the earlier 1,000-users runs checked; while node 1 was away, no other node was dropped at all, so the rounds ran without those stalls. At 1,750, the top of what the cells' planners carry, two of the first three runs saw a p99 of about 1.7 s while the node was away, and the answers a second held at their level before it. Recovery, from the node's return until it was a full member again with its digest confirmed, grows with the load it has to catch up on: 80 ms at 100 users per PC, 543 ms at 1,000 and about 1,250 ms at 1,750. The nodes' state, directory and claims never differed at the same point of the log.
+\textbf{A failure at three loads.} One node is silenced for 20 s a third of the way into each run. At every load the other two went on without it in 176 to 184~ms, and no report gave up. At 100 and 1,000 users per PC the reports kept their latency through the failure: their p99 while the node was away was lower than before, 112 against 169~ms at 100 users per PC and 163 against 215~ms at 1,000, though within the wide intervals of 3 runs. The node silenced was node 1, on the Wi-Fi. In the 40~s before the silence, the 150~ms timer dropped and readmitted the Wi-Fi nodes 4 to 7 times in each of the earlier 1,000-users runs checked; while node 1 was away, no other node was dropped at all, so the rounds ran without those stalls. At 1,750, the top of what the cells' planners carry, the three runs differed. In the first the p99 while node~1 was away was 266~ms, in the third 1.8~s. In the second the two other nodes fell behind for the whole silence: they committed 439 log entries in the 20~s, against 7,300 to 8,200 in the other two runs, answered 183 reports a second against 2,320 before, and refused 2,069 plans; the reports sent in that time were answered once node~1 was back, after 19.8~s at the median and 23.8~s at p99. No node went degraded and no report gave up, and after node~1's return the p99 was 209~ms. Recovery, from the node's return until it was a full member again with its digest confirmed, grows with the load it has to catch up on: 74~ms at 100 users per PC, 543~ms at 1,000, and 0.96 and 1.07~s in two runs at 1,750; in the run that fell behind it took 156~ms, for the 439 entries. The nodes' state, directory and claims never differed at the same point of the log.
 
 % PENDING-RERUN (D531): the failure at stress load (batch 3).
 \textbf{A failure at stress load.} The same 20~s silence of node 1 was run 3 times at 6,000 users per client PC with Phase~1's stress settings, about 14,000 operations a second, on 3 December. The other two went on without node 1 in 1.03~s, Phase~1's 1~s timer, rather than the cells' 150~ms. On client PCs 1 and 3 the reports answered a second did not fall while it was away, about 5,050 before and 5,100 during, and their p99 rose from 0.40~s to 0.95~s, then came back to 0.46~s. Node 1 was a full member again 4.0~s after it returned, catching up on the log it had missed at that rate; its digest then matched the others' at every one of the 450 checkpoints after it in the first run, and no digest differed in any run. Client PC~2's programs, over its Wi-Fi route, which was slow again that afternoon, gave up 291 to 542 reports a run, and client PCs 1 and 3 none.
@@ -822,11 +824,10 @@ Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 
 % analysis/phase2_extra/tfault_read.py (analyze.fault_metrics' definitions; p99 over client PCs 1 and 3), phase2_ops.py (13,802,
 % 14,062, 14,139 ops/s), client_gave_up over whole runs (client PC 2: 542, 291, 405; PCs 1 and 3: 0), phase2_requests (0 unaccounted).
 
-% PENDING-RERUN (D531): the elected faults (batch 2).
-\textbf{The spec's fault model.} With the fault election on, the nodes elected one of themselves to go silent for 1 to 20 s, 20 to 30 s after the last silence ended, so 23 to 44 s apart, 11 or 12 times in each 5-minute run, 34 in all, while 3,000 users ran the whole lifecycle; 31 of them fell while the users ran, and the last of each run after they had stopped. Each silent node was left behind in about 174 ms and was a full member again about 330 ms after it returned. 32 of the 33 returns within the runs were confirmed by digest; the other came a second before its run ended, and the last fault of the third run outlasted it. No report gave up, and the state, directory and claims never differed. The reports answered a second fell 4\%, to 1,278 from 1,333 with no faults, beyond the two intervals; these runs fell in the evening, when client PC~2's path was slow, so the drop cannot be put on the faults alone.
+\textbf{The spec's fault model.} With the fault election on, the nodes elected one of themselves to go silent for 1 to 20 s, 20 to 30 s after the last silence ended, so 22 to 40 s apart, 5 or 6 times in each run, 16 in all, while 3,000 users ran the whole lifecycle; 15 of them fell while the users ran, and the last of the third run after they had stopped. Each silent node was left behind in about 177~ms and was a full member again about 233~ms after it returned. All 16 returns were confirmed by digest. No report gave up, and the state, directory and claims never differed. The reports answered a second were 1,326 against 1,331 with no faults, within the two intervals: at this load, faults every half minute cost the users no throughput.
 
-% PENDING-RERUN (D531): the 100- and 1,750-users, elected-fault and stress-load rows (batches 2 and 3).
-\textbf{Who finished the requests a failure interrupted.} A request is interrupted when the node that goes silent had won its bid round in the 5~s before, and no node had answered it by then. Table~\ref{tab:interrupted} follows each such request by its ID to its client. In every cell, not one was answered by the silent node: every answer came from one of the other two. About half the time the silent node's plan was already in the log, and a survivor answered with it; the rest a survivor planned again, after taking the report over from the silent winner. Clients sent about two in five of them again before the answer came, and none gave up, except at the stress load, where 4 of 403 gave up, all on client PC~2's Wi-Fi route. The scripted cells silence node~1 once a run and interrupt only what it had won in the 5~s before: at 1,000 users per PC, 38 requests a run, against 13 in the earlier runs, when node~1 won few rounds. The elected faults silence any node, and interrupted 1,329 requests over the 31 faults that fell while the users ran.
+% PENDING-RERUN (D531): the stress-load row (batch 3).
+\textbf{Who finished the requests a failure interrupted.} A request is interrupted when the node that goes silent had won its bid round in the 5~s before, and no node had answered it by then. Table~\ref{tab:interrupted} follows each such request by its ID to its client. Of the 1,120 in all, the other two nodes answered all but 10. Six were answered by the silent node itself, three at 1,750 users per PC and three in the elected faults, after it had returned and was current again; the other 4 gave up at the stress load, all on client PC~2's Wi-Fi route. Below stress load, about half the time the silent node's plan was already in the log, and a survivor answered with it; the rest a survivor planned again, after taking the report over from the silent winner. Clients sent about half of them again before the answer came, and none gave up outside the stress load. The scripted cells silence node~1 once a run and interrupt only what it had won in the 5~s before: at 1,000 users per PC, 38 requests a run, against 13 in the earlier runs, when node~1 won few rounds. The elected faults silence any node, and interrupted 367 requests over the 15 faults that fell while the users ran.
 
 \begin{table}[!htb]
 \centering\small
@@ -837,29 +838,27 @@ Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 
 \toprule
 Users per PC, fault & Runs & Faults & Elected & Interrupted & Answered by the others & By the silent node & Its plan carried & Planned again & Resent & Gave up & Replayed & Work before current \\
 \midrule
-% PENDING-RERUN (D531)
-100, node 1 silenced 20 s & 5 & 5 & 0 & 2 & 2 & 0 & 0 & 2 & 0 & 0 & 3,924 to 4,028 & 0 \\
+100, node 1 silenced 20 s & 3 & 3 & 0 & 2 & 2 & 0 & 1 & 1 & 1 & 0 & 3,968 to 4,024 & 0 \\
 1,000, node 1 silenced 20 s & 3 & 3 & 0 & 114 & 114 & 0 & 80 & 34 & 69 & 0 & 7,100 to 7,976 & 0 \\
-% PENDING-RERUN (D531)
-1,750, node 1 silenced 20 s & 5 & 5 & 0 & 337 & 337 & 0 & 164 & 173 & 99 & 0 & 6,691 to 8,185 & 0 \\
-% PENDING-RERUN (D531)
-1,000, elected faults & 3 & 34 & 34 & 1,329 & 1,329 & 0 & 651 & 678 & 363 & 0 & 649 to 7,591 & 0 \\
+1,750, node 1 silenced 20 s & 3 & 3 & 0 & 234 & 231 & 3 & 63 & 171 & 51 & 0 & 439 to 8,209 & 0 \\
+1,000, elected faults & 3 & 16 & 16 & 367 & 364 & 3 & 239 & 128 & 120 & 0 & 247 to 6,567 & 0 \\
 % PENDING-RERUN (D531)
 6,000, Phase~1's settings, node 1 silenced 20 s & 3 & 3 & 0 & 403 & 399 & 0 & 373 & 26 & 378 & 4 & 6,561 to 6,889 & 0 \\
 \bottomrule
 \end{tabular}
-\par\smallskip\raggedright\footnotesize Each other node's first suspicion of the silenced node came after 187, 175, 177 and 176~ms in the first four rows, and 1,031~ms with Phase~1's 1~s timer. Every returning node was current again, but the last elected fault of the third run, which outlasted its run.
+\par\smallskip\raggedright\footnotesize Each other node's first suspicion of the silenced node came after 188, 175, 179 and 179~ms in the first four rows, and 1,031~ms with Phase~1's 1~s timer. Every returning node was current again.
 \end{table}
-% D531: the 1,000 row over runs/ph2fault/1000/run-1..3 of 2026-12-04 (analysis/out/perf/failover_tables.log).
+% D531: the 1,000 row over runs/ph2fault/1000/run-1..3 of 2026-12-04 (analysis/out/perf/failover_tables.log); the 100,
+% 1,750 and elected-fault rows over run-1..3 of 2026-12-04/05 (failover_tables.py over the JSONs of those runs only; the
+% phase2-failover folder still holds run-4 and run-5 of 2026-12-01 for ph2fault-100 and -1750, left out).
 % D529. analysis/phase2_failover.py over runs/ph2fault/{100,1000,1750}/run-1..5, ph2random/1000/run-1..3,
 % ph2tfault/6000/run-1..3 -> analysis/out/phase2-failover/*.json (analysis/phase2_extra/failover_tables.py for the rows).
 
-% PENDING-RERUN (D531): the elected faults and their table (batch 2).
-\textbf{The 34 elected faults, one by one.} Table~\ref{tab:faultfaults} gives every fault the nodes elected. In every round all three nodes logged the same three tickets, and the node with the highest went silent, for a length drawn between 1 and 20~s: 1.6 to 19.8~s in these runs. Each was suspected by both others, after 160 to 195~ms. No returning node bid, planned, replied or took over before it was current, in any of the 33 returns.
+\textbf{The 16 elected faults, one by one.} Table~\ref{tab:faultfaults} gives every fault the nodes elected. In every round the node with the highest of the three tickets went silent, for a length drawn between 1 and 20~s: 1.0 to 16.6~s in these runs. Each was suspected by both others, after 156 to 194~ms. No returning node bid, planned, replied or took over before it was current, in any of the 16 returns.
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}R{0.6cm}R{0.8cm}R{0.7cm}R{0.9cm}R{1.1cm}R{1.3cm}R{1.4cm}R{0.9cm}R{0.9cm}R{1.1cm}R{1.2cm}R{1.3cm}@{}}
-\caption{Every elected fault of the three 5-minute runs at 1,000 users per client PC, in order. Silent: how long the node was out. Detected: the mean of the two other nodes' first suspicion of it. Recovery: from its return to its being current, on its own clock.}\label{tab:faultfaults}\\
+\caption{Every elected fault of the three runs at 1,000 users per client PC, 4 and 5 December 2026, in order. Silent: how long the node was out. Detected: the mean of the two other nodes' first suspicion of it. Recovery: from its return to its being current, on its own clock.}\label{tab:faultfaults}\\
 \toprule
 Run & Round & Node & Silent, s & Detected, ms & Interrupted & Answered by the others & Resent & Gave up & Replayed & Recovery, ms & Work before current \\
 \midrule
@@ -870,56 +869,41 @@ Run & Round & Node & Silent, s & Detected, ms & Interrupted & Answered by the ot
 \endhead
 \bottomrule
 \endlastfoot
-1 & 1 & 2 & 18.3 & 166 & 36 & 36 & 12 & 0 & 7,337 & 323 & 0 \\
-1 & 2 & 3 & 4.6 & 166 & 49 & 49 & 14 & 0 & 2,029 & 638 & 0 \\
-1 & 3 & 3 & 5.4 & 195 & 94 & 94 & 12 & 0 & 2,170 & 479 & 0 \\
-1 & 4 & 1 & 19.1 & 172 & 19 & 19 & 8 & 0 & 7,591 & 598 & 0 \\
-1 & 5 & 2 & 18.7 & 164 & 34 & 34 & 20 & 0 & 7,493 & 337 & 0 \\
-1 & 6 & 2 & 8.5 & 171 & 20 & 20 & 7 & 0 & 3,371 & 184 & 0 \\
-1 & 7 & 3 & 5.9 & 160 & 21 & 21 & 4 & 0 & 2,376 & 291 & 0 \\
-1 & 8 & 2 & 6.3 & 173 & 129 & 129 & 49 & 0 & 2,644 & 243 & 0 \\
-1 & 9 & 1 & 10.0 & 172 & 34 & 34 & 7 & 0 & 4,063 & 319 & 0 \\
-1 & 10 & 2 & 7.0 & 178 & 18 & 18 & 7 & 0 & 2,766 & 155 & 0 \\
-1 & 11 & 3 & 5.5 & 182 & 0 & 0 & 0 & 0 & 1,427 & 52 & 0 \\
-2 & 1 & 1 & 13.0 & 190 & 11 & 11 & 4 & 0 & 5,103 & 475 & 0 \\
-2 & 2 & 1 & 17.0 & 176 & 28 & 28 & 2 & 0 & 6,464 & 546 & 0 \\
-2 & 3 & 1 & 8.7 & 183 & 24 & 24 & 16 & 0 & 3,352 & 276 & 0 \\
-2 & 4 & 3 & 16.0 & 180 & 48 & 48 & 11 & 0 & 6,462 & 627 & 0 \\
-2 & 5 & 1 & 5.9 & 185 & 28 & 28 & 10 & 0 & 2,418 & 206 & 0 \\
-2 & 6 & 3 & 5.7 & 162 & 113 & 113 & 7 & 0 & 2,401 & 352 & 0 \\
-2 & 7 & 1 & 12.4 & 184 & 53 & 53 & 10 & 0 & 4,964 & 435 & 0 \\
-2 & 8 & 2 & 5.6 & 176 & 91 & 91 & 19 & 0 & 2,278 & 148 & 0 \\
-2 & 9 & 3 & 7.9 & 168 & 26 & 26 & 3 & 0 & 3,345 & 868 & 0 \\
-2 & 10 & 2 & 4.8 & 170 & 23 & 23 & 10 & 0 & 1,678 & 77 & 0 \\
-2 & 11 & 1 & 5.9 & 178 & 0 & 0 & 0 & 0 & 1,062 & 35 & 0 \\
-3 & 1 & 3 & 6.0 & 186 & 17 & 17 & 1 & 0 & 2,394 & 228 & 0 \\
-3 & 2 & 1 & 6.5 & 188 & 48 & 48 & 24 & 0 & 2,649 & 195 & 0 \\
-3 & 3 & 2 & 5.2 & 189 & 10 & 10 & 0 & 0 & 2,091 & 151 & 0 \\
-3 & 4 & 3 & 1.6 & 190 & 11 & 11 & 5 & 0 & 649 & 186 & 0 \\
-3 & 5 & 1 & 9.7 & 163 & 21 & 21 & 9 & 0 & 3,880 & 275 & 0 \\
-3 & 6 & 2 & 17.0 & 163 & 56 & 56 & 19 & 0 & 6,620 & 302 & 0 \\
-3 & 7 & 2 & 10.5 & 164 & 22 & 22 & 4 & 0 & 4,059 & 200 & 0 \\
-3 & 8 & 2 & 5.4 & 161 & 71 & 71 & 30 & 0 & 2,145 & 134 & 0 \\
-3 & 9 & 3 & 2.5 & 188 & 36 & 36 & 17 & 0 & 1,050 & 301 & 0 \\
-3 & 10 & 3 & 8.9 & 176 & 43 & 43 & 10 & 0 & 3,714 & 655 & 0 \\
-3 & 11 & 3 & 6.5 & 173 & 95 & 95 & 12 & 0 & 2,761 & 554 & 0 \\
-3 & 12 & 2 & 19.8 & 193 & 0 & 0 & 0 & 0 & -- & -- & 0 \\
+1 & 1 & 2 & 11.5 & 156 & 59 & 59 & 11 & 0 & 4,629 & 358 & 0 \\
+1 & 2 & 1 & 10.9 & 176 & 10 & 10 & 2 & 0 & 4,390 & 299 & 0 \\
+1 & 3 & 2 & 16.1 & 177 & 8 & 8 & 4 & 0 & 6,518 & 680 & 0 \\
+1 & 4 & 2 & 4.3 & 186 & 13 & 13 & 7 & 0 & 1,738 & 183 & 0 \\
+1 & 5 & 1 & 7.0 & 178 & 0 & 0 & 0 & 0 & 2,213 & 64 & 0 \\
+2 & 1 & 1 & 11.2 & 192 & 14 & 14 & 13 & 0 & 4,417 & 269 & 0 \\
+2 & 2 & 1 & 2.1 & 194 & 17 & 16 & 6 & 0 & 828 & 76 & 0 \\
+2 & 3 & 2 & 16.6 & 162 & 91 & 91 & 29 & 0 & 6,567 & 392 & 0 \\
+2 & 4 & 2 & 9.9 & 188 & 25 & 25 & 6 & 0 & 3,773 & 241 & 0 \\
+2 & 5 & 1 & 1.0 & 164 & 0 & 0 & 0 & 0 & 247 & 15 & 0 \\
+3 & 1 & 2 & 4.5 & 188 & 16 & 16 & 5 & 0 & 1,808 & 120 & 0 \\
+3 & 2 & 3 & 15.0 & 174 & 41 & 41 & 12 & 0 & 6,133 & 546 & 0 \\
+3 & 3 & 3 & 5.4 & 176 & 30 & 30 & 3 & 0 & 2,193 & 229 & 0 \\
+3 & 4 & 1 & 1.3 & 186 & 30 & 29 & 11 & 0 & 526 & 76 & 0 \\
+3 & 5 & 2 & 2.0 & 179 & 13 & 12 & 11 & 0 & 806 & 100 & 0 \\
+3 & 6 & 3 & 1.0 & 193 & 0 & 0 & 0 & 0 & 293 & 33 & 0 \\
 \end{longtable}}
-% fault_election (round, tickets, victim, ms) checked equal on all three nodes for all 34 rounds, and victim = highest ticket.
-% Round 12 of run 3 outlasted the run: no return. The last round of each run fell after the load stopped: 0 interrupted.
+% D531: rows from failover_tables.py over ph2random-1000 run-1..3 of 2026-12-04/05 (120 s measured; 5, 5 and 6 rounds).
+% victim = highest ticket in the victim's fault_election line for all 16; the check that all three nodes logged the same
+% tickets was made on the 34 rounds of 2026-12-01 (raw logs not read again). Round 6 of run 3 fell after the load stopped
+% (won_before 0): 0 interrupted. Every return confirmed (caught_up 16/16).
 
-% PENDING-RERUN (D531): the elected-fault, 100-, 1,750- and 6,000-users figures (batches 2 and 3).
-\textbf{What a returning node replays, and when it serves again.} A returning node is sent no snapshot: in every run analysed in full, the 42 of 4 December among them, the nodes sent none. It reads its own saved log, then asks the others for the entries it missed and applies them in order. How many depends on how long it was out and how busy the log was: 649 to 7,591 entries for the elected faults, about 4,000 for a 20~s silence at 100 users per PC and 6,700 to 8,200 at 1,000 and 1,750, and 6,561 to 6,889 at 6,000 users per PC with Phase~1's settings. Recovery does not follow the count alone. Node~3 on the Wi-Fi took 638~ms for 2,029 entries, and node~2 on cable 323~ms for 7,337, so the link sets the pace as much as the work. A node serves only once it is current, and the logs show it: across the 49 returns of the fault runs, no returning node sent a bid, planned, replied to a client or took a report over between its return and the moment it was current, and at that moment its applied index was at or past the highest index any other member had reported, every time.
-% messages.raft_snapshot = 0 (msgs_raft_snapshot_per_req 0.0 in all 106 cached runs, and in the 42 of 2026-12-04, D531);
+% PENDING-RERUN (D531): the 6,000-users figures (batch 3).
+\textbf{What a returning node replays, and when it serves again.} A returning node is sent no snapshot: in every run analysed in full, the 105 of 4 and 5 December among them, the nodes sent none. It reads its own saved log, then asks the others for the entries it missed and applies them in order. How many depends on how long it was out and how busy the log was: 247 to 6,567 entries for the elected faults, about 4,000 for a 20~s silence at 100 users per PC and 7,100 to 8,200 at 1,000 and 1,750, but 439 in the run at 1,750 whose log stalled, and 6,561 to 6,889 at 6,000 users per PC with Phase~1's settings. Recovery does not follow the count alone: node~2 took 392~ms for 6,567 entries after one elected fault and 680~ms for 6,518 after another. A node serves only once it is current, and the logs show it: across the 28 returns of the fault runs, no returning node sent a bid, planned, replied to a client or took a report over between its return and the moment it was current, and at that moment its applied index was at or past the highest index any other member had reported, every time.
+% messages.raft_snapshot = 0 (msgs_raft_snapshot_per_req 0.0 in all 106 cached runs, and in the 42 of 2026-12-04 and the 63 of 2026-12-04/05, D531);
 % rejoined.applied - rejoin_started.applied;
 % served_before_current and caught_up from phase2_failover.py.
 
 \textbf{Load imbalance.} With node 1's planning work made five times the others', its own measure rose to about 13~ms a plan, against 2.7~ms on the other two, and its bids carried that: the bid moved its share of the reports from 31.3\% to 3.8\%, and nodes 2 and 3 took the rest, 48.9\% and 47.3\%. As in Phase~1, no setting told the nodes which was slow: the expected-wait score saw it in node 1's own service time. No report gave up, and the p99 was 200~ms, against 217~ms without the skew.
 
-% PENDING-RERUN (D531): the 1,750-users failure and the elected faults (batch 2).
-Client PC~2's slower path from 18:00 on 1 December (Section~\ref{sec:stress}) fell on the last two runs of the 1,750-users failure and the elected faults: its programs answered 8 to 22\% fewer reports than the other two PCs' and sent more again. The cloud's figures above, its detection, recovery, shares and digests, are its own and did not change with it.
+% D531: the paragraph on client PC~2's slower path of 2026-12-01 evening (it fell on ph2fault-1750 runs 4-5 and the
+% earlier ph2random-1000) was dropped with those runs; the reruns of 2026-12-04/05 had a healthy peer link.
 % D456. Figures from phase2_stream with P2_DROP of the clients' peer-to-peer lines for ph2fault-1750, ph2skew and ph2random
 % (their P2P figures are the users cells'); ph2fault-100 in full. ph2fault-1000 is the final series' cell.
+% D531: the reruns of ph2fault-100, ph2fault-1750 and ph2random-1000 were analysed in full (their run JSONs carry the P2P figures).
 % D531: ph2skew-1000 ran again on 2026-12-04 (3 runs, 13:41-17:23), analysed in full; node 1's bid_sent.service_us median
 % 13.1 ms against 2.7 ms (analysis/out/perf/service.log); p99_ms 199.5, against 217.4 for ph2users-1000 the same day.
 
@@ -936,7 +920,7 @@ Table~\ref{tab:races} counts each from the nodes' logs, over whole runs. A split
 
 \begin{table}[!htb]
 \centering\small
-\caption{Races in the bid rounds, from every node's log, means of the runs with 95\% intervals. Bids seen: the share of the nodes' round closings that had heard all three bids, two or only their own. Split: rounds in which two or more nodes believed they won. Differ: rounds in which the nodes named different winners. Planned twice: second commits answered as duplicates, per report committed. Takeovers a run, by suspicion of the winner and by the backstop. The users cells and the slowed node: 3 runs each, 4 December 2026.}
+\caption{Races in the bid rounds, from every node's log, means of the runs with 95\% intervals. Bids seen: the share of the nodes' round closings that had heard all three bids, two or only their own. Split: rounds in which two or more nodes believed they won. Differ: rounds in which the nodes named different winners. Planned twice: second commits answered as duplicates, per report committed. Takeovers a run, by suspicion of the winner and by the backstop. The users cells and the slowed node: 3 runs each, 4 December 2026; the elected faults: 3 runs, 4 and 5 December.}
 \label{tab:races}
 \footnotesize\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{@{}P{2.3cm}rR{1.0cm}R{1.1cm}R{1.1cm}R{0.95cm}R{1.1cm}R{1.1cm}R{1.1cm}R{0.95cm}R{1.25cm}@{}}
@@ -947,8 +931,7 @@ Users per PC & Runs & Window, ms & All 3 bids, \% & 2 bids, \% & Own only, \% & 
 1,000 & 3 & 20.9 $\pm$ 0.0 & 59.6 $\pm$ 2.9 & 33.4 $\pm$ 2.1 & 7.0 $\pm$ 0.8 & 31.3 $\pm$ 1.9 & 34.5 $\pm$ 1.9 & 31.2 $\pm$ 1.6 & 65 $\pm$ 44 & 192 $\pm$ 127 \\
 5,000 & 3 & 21.0 $\pm$ 0.0 & 49.9 $\pm$ 0.9 & 39.7 $\pm$ 0.7 & 10.4 $\pm$ 0.4 & 44.6 $\pm$ 0.6 & 48.4 $\pm$ 0.6 & 17.5 $\pm$ 0.5 & 4,601 $\pm$ 2,334 & 439,230 $\pm$ 3,012 \\
 1,000, node 1 slowed & 3 & 20.9 $\pm$ 0.0 & 61.5 $\pm$ 5.6 & 31.8 $\pm$ 4.5 & 6.7 $\pm$ 1.2 & 24.0 $\pm$ 4.2 & 27.5 $\pm$ 4.4 & 22.8 $\pm$ 2.0 & 24 $\pm$ 76 & 100 $\pm$ 145 \\
-% PENDING-RERUN (D531)
-1,000, elected faults & 3 & 20.9 $\pm$ 0.0 & 36.9 $\pm$ 5.0 & 50.9 $\pm$ 2.8 & 12.1 $\pm$ 3.5 & 39.7 $\pm$ 3.6 & 41.3 $\pm$ 3.3 & 38.3 $\pm$ 3.3 & 233 $\pm$ 236 & 346 $\pm$ 699 \\
+1,000, elected faults & 3 & 20.9 $\pm$ 0.0 & 50.3 $\pm$ 10.0 & 40.3 $\pm$ 6.6 & 9.4 $\pm$ 3.5 & 27.9 $\pm$ 4.3 & 30.4 $\pm$ 4.1 & 28.2 $\pm$ 3.3 & 78 $\pm$ 62 & 551 $\pm$ 1,372 \\
 % PENDING-RERUN (D531)
 4,500, Phase~1's pool & 3 & 21.9 $\pm$ 0.1 & 35.0 $\pm$ 1.5 & 47.1 $\pm$ 0.9 & 17.9 $\pm$ 1.1 & 52.8 $\pm$ 2.8 & 56.2 $\pm$ 2.6 & 54.8 $\pm$ 1.1 & 736 $\pm$ 693 & 924 $\pm$ 377 \\
 % PENDING-RERUN (D531)
@@ -959,16 +942,19 @@ Users per PC & Runs & Window, ms & All 3 bids, \% & 2 bids, \% & Own only, \% & 
 \end{tabular}
 \end{table}
 % D528. analysis/phase2_races.py -> analysis/out/phase2-races/*.json; rows from analysis/phase2_extra/races_table.py.
-% D531: the first four rows over the runs of 2026-12-04 (analysis/out/perf/races_table.log); the rest still 2026-12-01.
+% D531: the first four rows over the runs of 2026-12-04 (analysis/out/perf/races_table.log), the elected faults over run-1..3 of
+% 2026-12-04/05 (races_table.py, perf/races-b2.log); the rest still 2026-12-01.
 
-% PENDING-RERUN (D531): the evening runs, Phase 1's pool, the sweeps and Phase 1's timers in this paragraph (batches 2 and 3).
-\textbf{What the races cost, and what removes them.} With the cells' 20~ms window, a round heard all three bids 75\% of the time at 100 users per client PC and 60\% at 1,000, and two nodes believed they won 17\% and 31\% of the rounds. About as many reports were planned twice: the second plan was thrown away at commit, so no report was answered twice and no responder held twice, but nearly a third of the planner time at 1,000 users per PC went to plans that could not win. The races grow with the load and with the state of the lab Wi-Fi on the day: the evening runs of 1 and 2 December, the elected faults, Phase~1's pool and the six sweeps split 35 to 54\% of their rounds, and the imbalance cell 49\% on 1 December, 13\% late on 3 December and 24\% on 4 December. With Phase~1's lab timers, a 60~ms window and a silent node dropped after 1~s, 93\% of the rounds heard every bid at 5,000 users per PC and only 3.9\% split; at 9,000, 9.8\%. The two timers changed together, so these runs do not say which mattered more, and they are single runs. Phase~1's plan had fixed, before measuring, that the window should be the smallest with split decisions under 1\%, and Phase~1's lab runs used 60~ms; the Phase~2 cells ran with the code's default of 20~ms, and at the lab's loads their split rate is far above that rule. The races never broke a rule the design depends on: in every run no report went unaccounted for, and the nodes' state was the same at every checkpoint compared.
+% PENDING-RERUN (D531): Phase 1's pool and Phase 1's timers in this paragraph (batch 3).
+% D531: sweeps' split shares from bid_split_decisions / bid_rounds in analysis/out/phase2-sweeps/summary.csv (24.4-32.1%;
+% the earlier sweeps 36.3-46.2% in analysis/out/powersave/phase2-sweeps).
+\textbf{What the races cost, and what removes them.} With the cells' 20~ms window, a round heard all three bids 75\% of the time at 100 users per client PC and 60\% at 1,000, and two nodes believed they won 17\% and 31\% of the rounds. About as many reports were planned twice: the second plan was thrown away at commit, so no report was answered twice and no responder held twice, but nearly a third of the planner time at 1,000 users per PC went to plans that could not win. The races grow with the load and with the state of the lab Wi-Fi on the day: Phase~1's pool split 53\% of its rounds and the earlier evening runs of 1 and 2 December 35 to 46\%, while the elected faults and the six sweeps, run again on 4 and 5 December, split 24 to 32\%, as the cells did; the imbalance cell split 49\% on 1 December, 13\% late on 3 December and 24\% on 4 December. With Phase~1's lab timers, a 60~ms window and a silent node dropped after 1~s, 93\% of the rounds heard every bid at 5,000 users per PC and only 3.9\% split; at 9,000, 9.8\%. The two timers changed together, so these runs do not say which mattered more, and they are single runs. Phase~1's plan had fixed, before measuring, that the window should be the smallest with split decisions under 1\%, and Phase~1's lab runs used 60~ms; the Phase~2 cells ran with the code's default of 20~ms, and at the lab's loads their split rate is far above that rule. The races never broke a rule the design depends on: in every run no report went unaccounted for, and the nodes' state was the same at every checkpoint compared.
 
 \textbf{Who believed it won, and who planned first.} The shares in Table~\ref{tab:election} are of the plans committed first. Table~\ref{tab:wonshare} sets beside them the share of rounds each node believed it won. At 1,000 users per PC each node believed it won about a third of the rounds, 33.9\%, 31.8\% and 34.3\%, but node~2, the only node on cable, planned 36.1\% of the reports first, against 30.9\% and 33.0\% for nodes 1 and 3, on the Wi-Fi. In a split round the plan that reaches the log first wins, and node~2's does more often. So the bid decides most of the shares, and the commit race between two winners moves the rest towards the wired node.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Each node's share of the rounds it believed it won, against its share of the plans committed first, in percent. Means of the runs with 95\% intervals. The users cells and the slowed node: 3 runs each, 4 December 2026.}
+\caption{Each node's share of the rounds it believed it won, against its share of the plans committed first, in percent. Means of the runs with 95\% intervals. The users cells and the slowed node: 3 runs each, 4 December 2026; the elected faults: 3 runs, 4 and 5 December.}
 \label{tab:wonshare}
 \footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}P{3.0cm}rR{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.35cm}@{}}
@@ -979,8 +965,7 @@ Users per PC & Runs & Node 1 won & Node 1 first & Node 2 won & Node 2 first & No
 1,000 & 3 & 33.9 $\pm$ 1.1 & 30.9 $\pm$ 3.5 & 31.8 $\pm$ 0.8 & 36.1 $\pm$ 2.7 & 34.3 $\pm$ 0.8 & 33.0 $\pm$ 6.2 \\
 5,000 & 3 & 35.4 $\pm$ 0.2 & 31.4 $\pm$ 2.1 & 29.1 $\pm$ 0.1 & 35.0 $\pm$ 0.4 & 35.5 $\pm$ 0.3 & 33.6 $\pm$ 2.1 \\
 1,000, node 1 slowed & 3 & 6.3 $\pm$ 0.4 & 3.9 $\pm$ 0.5 & 45.5 $\pm$ 0.2 & 49.6 $\pm$ 2.0 & 48.2 $\pm$ 0.3 & 46.5 $\pm$ 2.4 \\
-% PENDING-RERUN (D531)
-1,000, elected faults & 3 & 23.4 $\pm$ 6.7 & 22.5 $\pm$ 6.7 & 37.1 $\pm$ 8.3 & 41.4 $\pm$ 4.6 & 39.5 $\pm$ 3.2 & 36.1 $\pm$ 2.4 \\
+1,000, elected faults & 3 & 35.2 $\pm$ 3.8 & 33.1 $\pm$ 7.0 & 28.3 $\pm$ 8.3 & 32.4 $\pm$ 8.6 & 36.5 $\pm$ 12.0 & 34.5 $\pm$ 14.2 \\
 % PENDING-RERUN (D531)
 4,500, Phase~1's pool & 3 & 25.7 $\pm$ 1.3 & 24.2 $\pm$ 1.8 & 36.5 $\pm$ 1.5 & 49.2 $\pm$ 1.8 & 37.8 $\pm$ 0.5 & 26.7 $\pm$ 3.6 \\
 % PENDING-RERUN (D531)
@@ -1017,196 +1002,198 @@ CPU only & 3 & 17.3 $\pm$ 0.2 & 8.9 $\pm$ 1.3 & 50.4 $\pm$ 1.9 & 40.7 $\pm$ 3.3 
 
 \subsection{The Phase 2 settings tried in the lab: six parameter sweeps}
 \label{sec:sweeps}
-% PENDING-RERUN (D531): this whole subsection, its tables and figures (sweeps, batch 2); only the series' own 1,000-users figures quoted
-% in it (48.0%, 119,000 peer messages a second, 217 ms) are of 4 December.
-% D457. Cells in experiments/phase2-sweeps.list, run 2026-12-02 18:47 to 2026-12-03 04:54 on the build of main 3fa4013
-% (only doc comments differ on the collecting PC). Figures and table rows from analysis/phase2_sweeps.py over
-% analysis/out/phase2-sweeps/summary.csv (phase2_stream.py, the 90 runs shared out over the six PCs); reports from
-% phase2_requests.py; the per-PC peer round trips from the p2p_sent lines of ph2fanout-3 run 1, ph2lease-40000 run 5,
-% ph2tries-5 run 1 and ph2procs-* run 1, and from ph2users-1000 run 1 of the final series.
+% D457, D531. Cells in experiments/phase2-sweeps.list, run again 2026-12-04 20:42 to 2026-12-05 01:49 with all six PCs on
+% the performance profile, 3 runs a cell, a round of every cell per run number (analysis/phase2_extra/perf-series2.sh),
+% same build as the reruns of the ten cells (main 3fa4013). Figures and table rows from analysis/phase2_sweeps.py over
+% analysis/out/phase2-sweeps/summary.csv (phase2_stream.py, the 54 runs). The per-PC copy counts quoted below (3.3 million
+% and 31,521; 19.5 million and 29,000) are from the p2p_sent lines of the earlier sweeps of 2026-12-02/03 (ph2fanout-3 run 1,
+% ph2procs-20 run 1), not recounted on the reruns (p2p_by_pc.py reads the raw logs). The earlier sweeps, 5 runs a cell,
+% are in analysis/out/powersave/phase2-sweeps.
 
-Every Phase~2 setting was chosen before any lab run. The gossip's fan-out of 3 and hop limit of 7 came from a simulation of the gossip rules, with one publisher, every program subscribed and no loss. The presence lease is 10~s, renewed at a third of it so that two renewals can be lost before it runs out. The peer link tries a message 3 times, 500~ms apart, so that a peer that has gone costs about 1.5~s at worst. Each client PC runs its users in 10 load programs, as in Phase~1, and the offline cells take a program away for 20~s at a time. The cells above measure the system at those values only. Six sweeps therefore change one setting at a time and keep everything else, so that each choice can be read against what the lab measures on either side of it (Table~\ref{tab:sweeps}). Four sweeps start from the 1,000-users cell: the fan-out, the hop limit, the lease, and the number of programs that share a client PC's 1,000 users. Two start from the offline cell with outages at a 30\% chance a minute: the outage's length, and the tries per peer message. Every point ran 5 times under the full profile, on all six PCs with all three client PCs. Each sweep's baseline, its point at the chosen value, ran again in the same session, so the points of a sweep share the build, the PCs and the network.
+Every Phase~2 setting was chosen before any lab run. The gossip's fan-out of 3 and hop limit of 7 came from a simulation of the gossip rules, with one publisher, every program subscribed and no loss. The presence lease is 10~s, renewed at a third of it so that two renewals can be lost before it runs out. The peer link tries a message 3 times, 500~ms apart, so that a peer that has gone costs about 1.5~s at worst. Each client PC runs its users in 10 load programs, as in Phase~1, and the offline cells take a program away for 20~s at a time. The cells above measure the system at those values only. Six sweeps therefore change one setting at a time and keep everything else, so that each choice can be read against what the lab measures on either side of it (Table~\ref{tab:sweeps}). Four sweeps start from the 1,000-users cell: the fan-out, the hop limit, the lease, and the number of programs that share a client PC's 1,000 users. Two start from the offline cell with outages at a 30\% chance a minute: the outage's length, and the tries per peer message. Every point ran 3 times under the full profile, on all six PCs with all three client PCs and every PC on the performance power setting. Each sweep's baseline, its point at the chosen value, ran again in the same session, so the points of a sweep share the build, the PCs and the network.
 
 \begin{table}[!htb]
 \centering\small
-\caption{The six parameter sweeps: 18 cells and 90 runs at 1,000 users per client PC, each cell one setting changed from a cell of Table~\ref{tab:cells}. The fan-out sweep's point at 3 is also the baseline of the hop-limit, lease and programs sweeps, and the outage sweep's point at 20~s that of the tries sweep.}
+\caption{The six parameter sweeps: 18 cells and 54 runs at 1,000 users per client PC, each cell one setting changed from a cell of Table~\ref{tab:cells}. The fan-out sweep's point at 3 is also the baseline of the hop-limit, lease and programs sweeps, and the outage sweep's point at 20~s that of the tries sweep.}
 \label{tab:sweeps}
 \footnotesize
 \begin{tabularx}{\linewidth}{@{}P{2.6cm}P{1.9cm}P{1.7cm}P{1.0cm}rL@{}}
 \toprule
 Sweep & Values & From & Chosen & Runs & What it weighs \\
 \midrule
-Gossip fan-out & 1, 2, 3, 5 & 1,000 users & 3 & 20 & how much of a zone an update reaches, against the copies it costs and their delay \\
-Gossip hop limit & 1, 3, 7, 12 & 1,000 users & 7 & 15 & how far a copy needs to travel \\
-Presence lease & 5, 10, 20, 40~s & 1,000 users & 10~s & 15 & the renewal load, against how long a user who has gone stays listed \\
-Programs per client PC & 5, 10, 20, 40 & 1,000 users & 10 & 15 & the same users in fewer or more processes \\
-Outage length & 5, 20, 45~s & 30\% offline & 20~s & 15 & what a longer absence costs on return \\
-Tries per peer message & 1, 3, 5 & 30\% offline & 3 & 10 & delivery, against resends, when peers go away \\
+Gossip fan-out & 1, 2, 3, 5 & 1,000 users & 3 & 12 & how much of a zone an update reaches, against the copies it costs and their delay \\
+Gossip hop limit & 1, 3, 7, 12 & 1,000 users & 7 & 9 & how far a copy needs to travel \\
+Presence lease & 5, 10, 20, 40~s & 1,000 users & 10~s & 9 & the renewal load, against how long a user who has gone stays listed \\
+Programs per client PC & 5, 10, 20, 40 & 1,000 users & 10 & 9 & the same users in fewer or more processes \\
+Outage length & 5, 20, 45~s & 30\% offline & 20~s & 9 & what a longer absence costs on return \\
+Tries per peer message & 1, 3, 5 & 30\% offline & 3 & 6 & delivery, against resends, when peers go away \\
 \midrule
-All & & & & 90 & \\
+All & & & & 54 & \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{What every run showed.} The 90 runs sent 17.4 million reports. None gave up, and every one was answered but 30, all in the cell with 45~s outages. Each of those 30 was sent once, and then its program went offline, or was still sending again what it had queued, when its run ended; each was in that program's outbox on disk at the end, kept there for the program's next start, as the offline design intends. The nodes compared 81,140 state checkpoints, whose digest chains every command applied, the directory's and the claims' included, and the directory's and the claims' own digests at the 310 log positions where two nodes logged them, with no difference.
+% PENDING-RERUN (D531): the reports sent and answered over whole runs (phase2_requests.py reads the raw client logs, not
+% run while the stress series runs); the measured-time figures below are from the summary.
+\textbf{What every run showed.} In the 54 runs' measured time the programs had 8.7 million reports answered, and none gave up or expired. The nodes compared 48,002 state checkpoints, whose digest chains every command applied, the directory's and the claims' included, and the claims' own digests at the 173 log positions where two nodes logged them, with no difference.
 
-\textbf{The lab during the sweeps.} The sweeps ran from 18:47 on 2 December to 04:54 on 3 December 2026, on the node and load programs of the final series, with a pause from 20:36 to 22:17 while the collecting PC's full disk was cleared by compressing the logs it had copied. Client PC~2 reaches the other client PCs over the lab Wi-Fi, and through the sweeps that link was slow: peer messages to or from it had a round trip of 180 to 680~ms at p99, against 43~ms between client PCs 1 and 3, and its programs sent about 18 times as many reports again as the other two PCs' did, 343 a run against 18 and 19. In the final series the same link's p99 was about 58~ms. The sweeps' baseline therefore reached less of its zone than the series' own 1,000-users cell, 34.7\% against 48.0\%, with 84,000 peer messages a second against 119,000 and a report p99 of 292~ms against 217~ms. Each sweep is read against its own baseline, not against the series.
+\textbf{The lab during the sweeps.} The sweeps ran from 20:42 on 4 December to 01:49 on 5 December 2026, on the node and load programs of the series of 4 December, in rounds: each round ran every sweep cell once. The peer link was healthy throughout: the peer round trip's p99 was 47 to 56~ms in every cell of every sweep, against 180 to 680~ms to and from client PC~2 in an earlier series of the sweeps, run on 2 and 3 December while that PC's Wi-Fi link was slow. The sweeps' baseline matched the series' own 1,000-users cell of the same day: it reached 47.5\% of its zone against 48.0\%, with 118,000 peer messages a second against 119,000 and a report p99 of 208~ms against 217~ms. Each sweep is still read against its own baseline.
 
-\textbf{A zone's peer list.} One property of the design bounds every gossip figure in the sweeps. A program learns a zone's members from one discovery, which returns at most 16 records, one per program first, in the order of the programs' numbers. Section~\ref{sec:dissem} notes that a larger zone is therefore seen 16 programs at a time, always the same 16. The sweeps show which 16: the lowest-numbered, the same on every program's list. With 10 programs on each of three client PCs, those are client PC~1's ten and six of client PC~2's, and client PC~3's programs are on no list at all. In one run of the baseline, client PC~1's programs sent 3.3 million copies to client PC~2's and 31,521 to client PC~3's. An update can therefore reach at most 16 of a zone's 29 other programs, 55\%. The dashed lines in Figures~\ref{fig:swfanout}, \ref{fig:swhops} and~\ref{fig:swprocs} mark this bound.
+\textbf{A zone's peer list.} One property of the design bounds every gossip figure in the sweeps. A program learns a zone's members from one discovery, which returns at most 16 records, one per program first, in the order of the programs' numbers. Section~\ref{sec:dissem} notes that a larger zone is therefore seen 16 programs at a time, always the same 16. The sweeps show which 16: the lowest-numbered, the same on every program's list. With 10 programs on each of three client PCs, those are client PC~1's ten and six of client PC~2's, and client PC~3's programs are on no list at all. In one run of the baseline in the earlier series, client PC~1's programs sent 3.3 million copies to client PC~2's and 31,521 to client PC~3's. An update can therefore reach at most 16 of a zone's 29 other programs, 55\%. The dashed lines in Figures~\ref{fig:swfanout}, \ref{fig:swhops} and~\ref{fig:swprocs} mark this bound.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_fanout.png}
-\caption{Gossip fan-out: the share of the zone's other programs an update reached, the copies sent per update, the duplicates per new copy, and the median age of a copy when it arrived, which compares two clocks (Section~\ref{sec:method}). Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\caption{Gossip fan-out: the share of the zone's other programs an update reached, the copies sent per update, the duplicates per new copy, and the median age of a copy when it arrived, which compares two clocks (Section~\ref{sec:method}). Means of 3 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
 \label{fig:swfanout}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Gossip fan-out, 5 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
+\caption{Gossip fan-out, 3 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
 \label{tab:swfanout}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.6cm}R{1.5cm}R{1.6cm}R{1.7cm}R{1.7cm}R{1.6cm}r@{}}
 \toprule
 Fan-out & Zone reached, \% & Sends per update & Duplicates per new copy & Age at delivery, ms, p50 & Peer round trip, ms, p99 & Reports, ms, p99 & Runs \\
 \midrule
-1 & 18.3 $\pm$ 0.0 & 6.12 $\pm$ 0.01 & 0.16 $\pm$ 0.00 & 67.4 $\pm$ 0.7 & 125 $\pm$ 8 & 238 $\pm$ 8 & 5 \\
-2 & 47.2 $\pm$ 0.2 & 29.1 $\pm$ 0.1 & 1.08 $\pm$ 0.01 & 283 $\pm$ 21 & 163 $\pm$ 6 & 267 $\pm$ 8 & 5 \\
-\textbf{3} & 34.7 $\pm$ 0.8 & 33.2 $\pm$ 0.7 & 1.45 $\pm$ 0.02 & 1,889 $\pm$ 42 & 185 $\pm$ 10 & 292 $\pm$ 9 & 5 \\
-5 & 16.3 $\pm$ 1.0 & 28.7 $\pm$ 1.5 & 1.86 $\pm$ 0.06 & 3,405 $\pm$ 231 & 565 $\pm$ 26 & 396 $\pm$ 80 & 5 \\
+1 & 18.3 $\pm$ 0.0 & 6.13 $\pm$ 0.00 & 0.16 $\pm$ 0.00 & 57.3 $\pm$ 1.4 & 55.2 $\pm$ 1.1 & 192 $\pm$ 21 & 3 \\
+2 & 45.8 $\pm$ 0.1 & 28.5 $\pm$ 0.1 & 1.14 $\pm$ 0.00 & 43.0 $\pm$ 2.5 & 55.3 $\pm$ 1.9 & 196 $\pm$ 14 & 3 \\
+\textbf{3} & 47.5 $\pm$ 1.5 & 44.4 $\pm$ 1.4 & 1.75 $\pm$ 0.02 & 1,346 $\pm$ 13 & 55.9 $\pm$ 0.8 & 208 $\pm$ 14 & 3 \\
+5 & 28.0 $\pm$ 0.8 & 45.7 $\pm$ 1.1 & 2.35 $\pm$ 0.05 & 2,243 $\pm$ 18 & 55.9 $\pm$ 1.6 & 213 $\pm$ 23 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Fan-out: in this lab, 2 reaches more of the zone than 3.} Figure~\ref{fig:swfanout} and Table~\ref{tab:swfanout} give the sweep. With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 67~ms. A fan-out of 2 reached 47\% of it, close to the bound, with 29 copies an update, 1.1 duplicates per new copy and a median age of 0.28~s. Past 2 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them. At a fan-out of 3 an update was sent 33 times, a copy arrived 1.9~s after it was made at the median, 1.45 duplicates came for each new copy, and the update reached 35\% of the zone. At 5 it reached 16\%, after 3.4~s. The extra copies also crowd the slow link to client PC~2. The peer round trip's p99 rose from 125~ms at a fan-out of 1 to 565~ms at 5, and the reports' p99 from 238 to 396~ms. No report gave up, and at most 0.3\% of peer messages failed. The simulation behind the chosen 3 had no peer list of 16, no limit on messages in flight and no slow link, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates. In this lab a fan-out of 2 reaches about a third more of the zone than 3, with fewer duplicates and a seventh of the delay. The series ran with 3, so every other result in this report is at 3. The ranking holds for the sweep's evening, with client PC~2's link slow: the series' own cell at a fan-out of 3, run on 4 December with that link healthy, reached 48.0\% of the zone, about the same as the sweep's 2. With the link healthy, 2 and 3 reach about the same share, and 2 sends fewer copies; the sweep ran each fan-out once a cell, 5 runs, and the two were not run back to back.
+\textbf{Fan-out: 2 reaches about as much of the zone as 3, for two thirds of the copies.} Figure~\ref{fig:swfanout} and Table~\ref{tab:swfanout} give the sweep. With a fan-out of 1, an update went to 6 programs and reached 18\% of the zone, at a median age of 57~ms. A fan-out of 2 reached 45.8\% of it, close to the bound, with 28.5 copies an update, 1.14 duplicates per new copy and a median age of 43~ms. A fan-out of 3 reached a little more, 47.5\%, but sent 44.4 copies an update, with 1.75 duplicates per new copy, and a copy arrived 1.35~s after it was made at the median. Past 3 the copies stop growing. Each program has at most 256 gossip copies in flight, and the copies of every update it publishes or forwards wait their turn behind them; a copy that finds its peer's queue full is held for later. At a fan-out of 2 the programs sent 77,000 peer messages a second and held almost none; at 3 they sent 118,000 and held 2.1 million copies a run, and at 5, 121,000 and 6.0 million. At 5 an update was still sent about 46 times, reached 28\% of the zone, and arrived after 2.2~s. No report gave up, at most 0.1\% of peer messages failed, the peer round trip's p99 stayed at 55 to 56~ms and the reports' p99 at 192 to 213~ms, within the runs' spread. The simulation behind the chosen 3 had no peer list of 16 and no limit on messages in flight, and in it any fan-out of 3 or more covered zones of 5 to 500 programs well. It also found that in a small zone a fan-out of 2 gives the same coverage with fewer duplicates, and the lab agrees: within a 16-program list, 2 reached within 2 points of 3 for 36\% fewer copies, and its copies arrived in a thirtieth of the time. The series ran with 3, so every other result in this report is at 3; the series' own cell at 3 reached 48.0\%, as the sweep's baseline did. An earlier series of the sweeps, run on 2 and 3 December while client PC~2's link was slow, had ranked 2 above 3, 47\% against 35\%; with the link healthy the two reach about the same share.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_hops.png}
-\caption{Gossip hop limit: the share of the zone's other programs an update reached, the mean hops of the new copies (the publisher's own copies are hop 0), the copies sent per update and the duplicates per new copy. Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\caption{Gossip hop limit: the share of the zone's other programs an update reached, the mean hops of the new copies (the publisher's own copies are hop 0), the copies sent per update and the duplicates per new copy. Means of 3 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
 \label{fig:swhops}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Gossip hop limit, 5 runs a point, the chosen value in bold. The age at delivery compares two clocks.}
+\caption{Gossip hop limit, 3 runs a point, the chosen value in bold. The age at delivery compares two clocks.}
 \label{tab:swhops}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.6cm}R{1.5cm}R{1.5cm}R{1.6cm}R{1.7cm}R{1.6cm}r@{}}
 \toprule
 Hop limit & Zone reached, \% & Hops, mean & Sends per update & Duplicates per new copy & Age at delivery, ms, p50 & Reports, ms, p99 & Runs \\
 \midrule
-1 & 31.5 $\pm$ 0.0 & 0.68 $\pm$ 0.00 & 11.8 $\pm$ 0.0 & 0.29 $\pm$ 0.00 & 33.6 $\pm$ 0.7 & 281 $\pm$ 16 & 5 \\
-3 & 38.9 $\pm$ 4.6 & 1.52 $\pm$ 0.01 & 30.4 $\pm$ 3.4 & 1.18 $\pm$ 0.12 & 1,396 $\pm$ 166 & 306 $\pm$ 68 & 5 \\
-\textbf{7} & 34.7 $\pm$ 0.8 & 2.05 $\pm$ 0.01 & 33.2 $\pm$ 0.7 & 1.45 $\pm$ 0.02 & 1,889 $\pm$ 42 & 292 $\pm$ 9 & 5 \\
-12 & 33.7 $\pm$ 0.6 & 2.10 $\pm$ 0.02 & 32.5 $\pm$ 0.6 & 1.44 $\pm$ 0.02 & 1,932 $\pm$ 21 & 282 $\pm$ 12 & 5 \\
+1 & 31.5 $\pm$ 0.1 & 0.68 $\pm$ 0.00 & 11.8 $\pm$ 0.0 & 0.29 $\pm$ 0.00 & 28.3 $\pm$ 3.8 & 182 $\pm$ 16 & 3 \\
+3 & 50.5 $\pm$ 0.1 & 1.39 $\pm$ 0.01 & 40.6 $\pm$ 0.2 & 1.77 $\pm$ 0.01 & 63.7 $\pm$ 14.1 & 212 $\pm$ 17 & 3 \\
+\textbf{7} & 47.5 $\pm$ 1.5 & 1.93 $\pm$ 0.03 & 44.4 $\pm$ 1.4 & 1.75 $\pm$ 0.02 & 1,346 $\pm$ 13 & 208 $\pm$ 14 & 3 \\
+12 & 47.9 $\pm$ 2.1 & 1.98 $\pm$ 0.01 & 45.0 $\pm$ 1.9 & 1.76 $\pm$ 0.03 & 1,356 $\pm$ 9 & 201 $\pm$ 14 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Hop limit: past 3 it changes nothing.} Figure~\ref{fig:swhops} and Table~\ref{tab:swhops} give the sweep. A program forwards a copy only while the copy has been forwarded fewer times than the limit. With a limit of 1, the publisher's 3 copies are each forwarded once more, to 12 programs at most. That alone reached 31.5\% of the zone with 11.8 copies an update, 0.29 duplicates per new copy and a median age of 34~ms. Limits of 3, 7 and 12 reached 38.9\%, 34.7\% and 33.7\%, within the runs' spread of each other. Copies stop on their own well before a limit of 7: 2.05 hops on average at 7 and 2.10 at 12. By then nearly every program on the list holds the update, and each further copy is a duplicate that goes no further. The simulation found the same: above about 3, the limit adds nothing in a small zone, and here every zone's list is 16 programs at most. A limit of 7 therefore costs nothing over 3. It was chosen to keep the coverage of zones of hundreds of programs, and a list of 16 never shows gossip a zone that large. A limit of 1 reached four fifths of what 3 did, for two fifths of the copies and a fortieth of the delay.
+\textbf{Hop limit: past 3 it adds nothing.} Figure~\ref{fig:swhops} and Table~\ref{tab:swhops} give the sweep. A program forwards a copy only while the copy has been forwarded fewer times than the limit. With a limit of 1, the publisher's 3 copies are each forwarded once more, to 12 programs at most. That alone reached 31.5\% of the zone with 11.8 copies an update, 0.29 duplicates per new copy and a median age of 28~ms. A limit of 3 reached 50.5\%, and limits of 7 and 12 reached 47.5\% and 47.9\%. Copies stop on their own well before a limit of 7: 1.93 hops on average at 7 and 1.98 at 12. By then nearly every program on the list holds the update, and each further copy is a duplicate that goes no further. The simulation found the same: above about 3, the limit adds nothing in a small zone, and here every zone's list is 16 programs at most. In this lab a limit of 3 did a little better than 7: it sent 40.6 copies an update against 44.4, stayed under each program's 256 copies in flight, so that almost no copy was held, and its copies arrived at a median of 64~ms against 1.35~s. The limit of 7 was chosen to keep the coverage of zones of hundreds of programs, and a list of 16 never shows gossip a zone that large. A limit of 1 reached three fifths of what 3 did, for under a third of the copies and less than half the delay.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_lease.png}
-\caption{Presence lease, on a log scale: renewals and all operations the cloud answered a second, the renewals' p99 at the proposing node, and the reports' p99. Means of 5 runs with 95\% intervals; the ring marks the chosen value.}
+\caption{Presence lease, on a log scale: renewals and all operations the cloud answered a second, the renewals' p99 at the proposing node, and the reports' p99. Means of 3 runs with 95\% intervals; the ring marks the chosen value.}
 \label{fig:swlease}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Presence lease, 5 runs a point, the chosen value in bold. Node CPU and network are means per node PC.}
+\caption{Presence lease, 3 runs a point, the chosen value in bold. Node CPU and network are means per node PC.}
 \label{tab:swlease}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.5cm}R{1.6cm}R{1.6cm}R{1.5cm}R{1.4cm}R{1.4cm}r@{}}
 \toprule
 Lease, s & Renewals a second & Operations a second & Renewals, ms, p99 & Reports, ms, p99 & Node CPU, cores & Node network, KB/s & Runs \\
 \midrule
-5 & 1,899 $\pm$ 161 & 4,045 $\pm$ 145 & 147 $\pm$ 4 & 297 $\pm$ 26 & 1.92 $\pm$ 0.01 & 623 $\pm$ 6 & 5 \\
-\textbf{10} & 990 $\pm$ 44 & 3,098 $\pm$ 45 & 163 $\pm$ 3 & 292 $\pm$ 9 & 1.96 $\pm$ 0.03 & 590 $\pm$ 6 & 5 \\
-20 & 441 $\pm$ 39 & 2,605 $\pm$ 28 & 149 $\pm$ 10 & 276 $\pm$ 21 & 1.90 $\pm$ 0.06 & 584 $\pm$ 12 & 5 \\
-40 & 202 $\pm$ 23 & 2,379 $\pm$ 24 & 141 $\pm$ 5 & 268 $\pm$ 10 & 1.89 $\pm$ 0.05 & 577 $\pm$ 14 & 5 \\
+5 & 1,996 $\pm$ 72 & 4,199 $\pm$ 86 & 134 $\pm$ 7 & 211 $\pm$ 5 & 1.57 $\pm$ 0.12 & 656 $\pm$ 21 & 3 \\
+\textbf{10} & 963 $\pm$ 126 & 3,201 $\pm$ 190 & 133 $\pm$ 17 & 208 $\pm$ 14 & 1.52 $\pm$ 0.17 & 620 $\pm$ 55 & 3 \\
+20 & 416 $\pm$ 72 & 2,656 $\pm$ 100 & 127 $\pm$ 25 & 199 $\pm$ 33 & 1.71 $\pm$ 0.28 & 670 $\pm$ 108 & 3 \\
+40 & 215 $\pm$ 8 & 2,445 $\pm$ 83 & 130 $\pm$ 18 & 208 $\pm$ 6 & 1.47 $\pm$ 0.02 & 582 $\pm$ 11 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Lease: the renewals follow it, the latency does not.} Figure~\ref{fig:swlease} and Table~\ref{tab:swlease} give the sweep. A user renews at a third of its lease, so the renewals a second fall as the lease grows: 1,899 at 5~s, 990 at 10~s, 441 at 20~s and 202 at 40~s, close to the 1,800, 900, 450 and 225 that 3,000 users renewing at a third of their lease would send. The cloud's operations fall with them, from 4,045 to 2,379 a second; at a 5~s lease nearly half of them are renewals. A renewal is one small write in the log and needs no planning, so the extra load cost little. The renewals' p99 stayed between 141 and 163~ms, the reports' between 268 and 297~ms, the nodes' CPU between 1.89 and 1.96 cores and their network within 8\% of each other. What the lease buys is how long a user who has gone without a word stays listed: its lease and 5~s of grace, from 10~s to 45~s along the sweep. At this scale a shorter lease would also do. The chosen 10~s drops a gone user from discovery within 15~s for half the renewals of 5~s, and the sweep gives no reason to move it.
+\textbf{Lease: the renewals follow it, the latency does not.} Figure~\ref{fig:swlease} and Table~\ref{tab:swlease} give the sweep. A user renews at a third of its lease, so the renewals a second fall as the lease grows: 1,996 at 5~s, 963 at 10~s, 416 at 20~s and 215 at 40~s, close to the 1,800, 900, 450 and 225 that 3,000 users renewing at a third of their lease would send. The cloud's operations fall with them, from 4,199 to 2,445 a second; at a 5~s lease nearly half of them are renewals. A renewal is one small write in the log and needs no planning, so the extra load cost little. The renewals' p99 stayed between 127 and 134~ms, the reports' between 199 and 211~ms, the nodes' CPU between 1.47 and 1.71 cores with no trend in the lease, and their network within 15\% of each other. What the lease buys is how long a user who has gone without a word stays listed: its lease and 5~s of grace, from 10~s to 45~s along the sweep. At this scale a shorter lease would also do. The chosen 10~s drops a gone user from discovery within 15~s for half the renewals of 5~s, and the sweep gives no reason to move it.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_procs.png}
-\caption{Programs per client PC, on a log scale, with the same 1,000 users per PC: the reports' p99, the peer round trip's median, the client PCs' CPU at the 95th percentile, and the share of the zone's other programs an update reached. Means of 5 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
+\caption{Programs per client PC, on a log scale, with the same 1,000 users per PC: the reports' p99, the peer round trip's median, the client PCs' CPU at the 95th percentile, and the share of the zone's other programs an update reached. Means of 3 runs with 95\% intervals; the ring marks the chosen value. The dashed line is the most a 16-program peer list can reach.}
 \label{fig:swprocs}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Programs per client PC, 5 runs a point, the chosen value in bold. Peer sends are all programs' together.}
+\caption{Programs per client PC, 3 runs a point, the chosen value in bold. Peer sends are all programs' together.}
 \label{tab:swprocs}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.4cm}R{1.5cm}R{1.5cm}R{1.5cm}R{1.8cm}R{1.6cm}r@{}}
 \toprule
 Programs & Reports, ms, p99 & Peer round trip, ms, p50 & Client PC CPU, \% busy, p95 & Zone reached, \% & Peer sends a second & Whole zone reached, \% of updates & Runs \\
 \midrule
-5 & 208 $\pm$ 11 & 39.8 $\pm$ 0.2 & 19.0 $\pm$ 1.2 & 80.5 $\pm$ 0.9 & 98,928 $\pm$ 437 & 19.8 $\pm$ 0.7 & 5 \\
-\textbf{10} & 292 $\pm$ 9 & 41.3 $\pm$ 0.1 & 12.7 $\pm$ 0.4 & 34.7 $\pm$ 0.8 & 84,314 $\pm$ 1,322 & 0.46 $\pm$ 0.18 & 5 \\
-20 & 226 $\pm$ 5 & 40.6 $\pm$ 0.1 & 13.8 $\pm$ 1.3 & 26.6 $\pm$ 1.2 & 129,778 $\pm$ 435 & 0.01 $\pm$ 0.01 & 5 \\
-40 & 276 $\pm$ 7 & 40.6 $\pm$ 0.1 & 15.1 $\pm$ 1.7 & 13.2 $\pm$ 0.1 & 132,739 $\pm$ 648 & 0 & 5 \\
+5 & 190 $\pm$ 23 & 37.9 $\pm$ 0.5 & 7.40 $\pm$ 0.56 & 87.0 $\pm$ 0.4 & 106,641 $\pm$ 918 & 27.5 $\pm$ 1.2 & 3 \\
+\textbf{10} & 208 $\pm$ 14 & 37.4 $\pm$ 0.4 & 11.3 $\pm$ 2.0 & 47.5 $\pm$ 1.5 & 118,322 $\pm$ 230 & 2.73 $\pm$ 1.00 & 3 \\
+20 & 197 $\pm$ 17 & 40.5 $\pm$ 0.0 & 16.0 $\pm$ 2.3 & 25.9 $\pm$ 1.5 & 130,778 $\pm$ 623 & 0.00 $\pm$ 0.00 & 3 \\
+40 & 195 $\pm$ 2 & 40.5 $\pm$ 0.0 & 17.7 $\pm$ 2.5 & 13.0 $\pm$ 0.1 & 133,982 $\pm$ 1,901 & 0 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Programs per client PC: the peer list decides, not the processes.} The same 1,000 users per client PC ran in 5, 10, 20 or 40 programs. With 5 programs a PC, 15 in all, every program is on every list, and an update reached 80.5\% of its zone and the whole zone 19.8\% of the time. With more programs the share follows the 16-program bound: 34.7\% with 10, 26.6\% with 20 against a bound of 27.1\%, and 13.2\% with 40 against 13.4\%. With 20 and 40 programs a PC, the 16 programs on every list were all on client PC~1, so almost every peer message went there. In one run with 20, client PC~1's programs sent 19.5 million copies to each other and 29,000 to the other two PCs. The peer messages a second rose with the programs, from 99,000 to 133,000, since each program brings its own 256 copies in flight. The processes themselves cost nothing that was measured. The reports' p99 varied between 208 and 292~ms with no trend in the number of programs, the peer round trip's median stayed at 40 to 41~ms, and the client PCs were at most 19\% busy at the 95th percentile, the most with 5 programs of 200 users each. The choice of 10 programs a PC, from Phase~1, holds, but with more programs than a peer list holds, the gossip reaches a smaller share of them.
+\textbf{Programs per client PC: the peer list decides, not the processes.} The same 1,000 users per client PC ran in 5, 10, 20 or 40 programs. With 5 programs a PC, 15 in all, every program is on every list, and an update reached 87.0\% of its zone and the whole zone 27.5\% of the time. With more programs the share follows the 16-program bound: 47.5\% with 10, 25.9\% with 20 against a bound of 27.1\%, and 13.0\% with 40 against 13.4\%. With 20 and 40 programs a PC, the 16 programs on every list were all on client PC~1, so almost every peer message went there; in one run with 20 in the earlier series, client PC~1's programs sent 19.5 million copies to each other and 29,000 to the other two PCs. The peer messages a second rose with the programs, from 107,000 to 134,000, since each program brings its own 256 copies in flight. The processes themselves cost little that was measured. The reports' p99 stayed between 190 and 208~ms with no trend in the number of programs, and the peer round trip's median at 37 to 41~ms. The client PCs' CPU rose with the programs, from 7\% busy at the 95th percentile with 5 programs to 18\% with 40, far from a limit. The choice of 10 programs a PC, from Phase~1, holds, but with more programs than a peer list holds, the gossip reaches a smaller share of them.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_outage.png}
-\caption{Outage length, at a 30\% chance a minute: the reconciliation delay's median, from a program's return to the end of its last flush, of the reports and the claims it queued; the reports queued offline a run; the updates held for absent peers, in thousands a run; and the offline claims that went to reconciliation a run. Means of 5 runs with 95\% intervals; the ring marks the series' value.}
+\caption{Outage length, at a 30\% chance a minute: the reconciliation delay's median, from a program's return to the end of its last flush, of the reports and the claims it queued; the reports queued offline a run; the updates held for absent peers, in thousands a run; and the offline claims that went to reconciliation a run. Means of 3 runs with 95\% intervals; the ring marks the series' value.}
 \label{fig:swoutage}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Outage length, 5 runs a point, the series' value in bold. Offline claims are sent on return marked speculative; unknown is the answer to a claim on an offer that has ended.}
+\caption{Outage length, 3 runs a point, the series' value in bold. Offline claims are sent on return marked speculative; unknown is the answer to a claim on an offer that has ended.}
 \label{tab:swoutage}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}r@{}}
 \toprule
 Outage, s & Reconciliation, s, p50 & Reports queued a run & Updates held, thousands a run & Claims to reconcile a run & Offline claims sent a run & Answered unknown a run & Runs \\
 \midrule
-5 & 3.66 $\pm$ 0.62 & 3,091 $\pm$ 717 & 2,667 $\pm$ 57 & 109 $\pm$ 42 & 261 $\pm$ 66 & 73.8 $\pm$ 16.0 & 5 \\
-\textbf{20} & 14.4 $\pm$ 1.2 & 13,429 $\pm$ 4,706 & 2,466 $\pm$ 176 & 419 $\pm$ 186 & 1,189 $\pm$ 175 & 612 $\pm$ 119 & 5 \\
-45 & 29.1 $\pm$ 4.1 & 25,886 $\pm$ 6,146 & 2,490 $\pm$ 103 & 0 & 1,848 $\pm$ 603 & 1,851 $\pm$ 603 & 5 \\
+5 & 3.07 $\pm$ 0.75 & 3,384 $\pm$ 1,379 & 2,339 $\pm$ 53 & 112 $\pm$ 76 & 273 $\pm$ 193 & 55.7 $\pm$ 90.2 & 3 \\
+\textbf{20} & 13.2 $\pm$ 2.7 & 15,407 $\pm$ 1,925 & 2,363 $\pm$ 226 & 433 $\pm$ 529 & 1,294 $\pm$ 527 & 672 $\pm$ 298 & 3 \\
+45 & 41.4 $\pm$ 53.6 & 27,328 $\pm$ 7,650 & 2,160 $\pm$ 226 & 3.00 $\pm$ 8.61 & 2,637 $\pm$ 930 & 2,637 $\pm$ 927 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Outage length: the cost on return grows with the absence, up to the offers' life.} Figure~\ref{fig:swoutage} and Table~\ref{tab:swoutage} give the sweep. With outages of 5, 20 and 45~s, the programs queued 3,091, 13,429 and 25,886 reports a run on disk, and every report a program sent again after returning was answered; none expired. The reconciliation took 3.7, 14.4 and 29.1~s at the median, between two thirds and three quarters of the outage's length each time. The updates held for absent peers did not grow with the outage: 2.5 to 2.7 million a run at every length, because each program holds at most 100 for each absent peer. The retention limit, not the outage, sets the memory a program spends on others. The claims show how two settings meet. A claim made offline is sent on return marked speculative, and only one whose offer is still on can conflict and go to reconciliation. An offer lasts at most 60~s, and its provider replaces it once less than half of that is left, so an offer a responder heard of before going offline can end during its outage. After 5~s outages, 74 of the 261 offline claims a run found their offer ended and were answered unknown, 28\%. After 20~s it was 612 of 1,189, 51\%, and after 45~s all of the 1,848; the 1,851 claims answered unknown in that cell also count the few online claims, 3 a run, that reached an offer just as it ended. So 109 offline claims a run went to reconciliation at 5~s, 419 at 20~s and none at 45~s. An outage longer than the offers' life leaves no conflict to reconcile, because what was claimed has gone. At 45~s, a responder also found no offer still on to claim 249 times a run.
+\textbf{Outage length: the cost on return grows with the absence, up to the offers' life.} Figure~\ref{fig:swoutage} and Table~\ref{tab:swoutage} give the sweep. With outages of 5, 20 and 45~s, the programs queued 3,384, 15,407 and 27,328 reports a run on disk, and none expired. The reconciliation took 3.1, 13.2 and 41.4~s at the median, about two thirds of the outage's length at 5 and 20~s and in two of the three runs at 45~s, 28 and 30~s; in the third it took 66~s. The updates held for absent peers did not grow with the outage: 2.2 to 2.4 million a run at every length, because each program holds at most 100 for each absent peer. The retention limit, not the outage, sets the memory a program spends on others. The claims show how two settings meet. A claim made offline is sent on return marked speculative, and only one whose offer is still on can conflict and go to reconciliation. An offer lasts at most 60~s, and its provider replaces it once less than half of that is left, so an offer a responder heard of before going offline can end during its outage. After 5~s outages, 56 of the 273 offline claims a run found their offer ended and were answered unknown, 20\%. After 20~s it was 672 of 1,294, 52\%, and after 45~s nearly all: 2,637 a run were answered unknown, as many as were sent. So 112 offline claims a run went to reconciliation at 5~s, 433 at 20~s and 3 at 45~s, 9 in the three runs. An outage longer than the offers' life leaves almost no conflict to reconcile, because what was claimed has gone. At 45~s, a responder also found no offer still on to claim 103 times in each of two runs.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=\linewidth]{figures/ph2_sweep_tries.png}
-\caption{Tries per peer message, with outages at a 30\% chance a minute: the share of peer messages acknowledged, the tries sent a second by all programs, the messages that failed every try a run, and the updates held for absent peers, in thousands a run. Means of 5 runs with 95\% intervals; the ring marks the chosen value.}
+\caption{Tries per peer message, with outages at a 30\% chance a minute: the share of peer messages acknowledged, the tries sent a second by all programs, the messages that failed every try a run, and the updates held for absent peers, in thousands a run. Means of 3 runs with 95\% intervals; the ring marks the chosen value.}
 \label{fig:swtries}
 \end{figure}
 
 \begin{table}[!htb]
 \centering\small
-\caption{Tries per peer message, 5 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
+\caption{Tries per peer message, 3 runs a point, the chosen value in bold. The peer round trip is the sender's, retries included.}
 \label{tab:swtries}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}rR{1.6cm}R{1.6cm}R{1.8cm}R{1.6cm}R{1.6cm}R{1.4cm}r@{}}
 \toprule
 Tries & Acknowledged, \% & Tries a second & Failed a run & Updates held, thousands a run & Peer round trip, ms, p99 & Reports, ms, p99 & Runs \\
 \midrule
-1 & 94.3 $\pm$ 2.0 & 56,185 $\pm$ 9,153 & 402,178 $\pm$ 90,160 & 2,804 $\pm$ 101 & 180 $\pm$ 17 & 311 $\pm$ 47 & 5 \\
-\textbf{3} & 96.6 $\pm$ 1.7 & 47,942 $\pm$ 10,189 & 184,740 $\pm$ 56,242 & 2,466 $\pm$ 176 & 398 $\pm$ 234 & 331 $\pm$ 64 & 5 \\
-5 & 97.1 $\pm$ 1.5 & 45,402 $\pm$ 13,332 & 141,622 $\pm$ 42,479 & 2,316 $\pm$ 240 & 310 $\pm$ 224 & 280 $\pm$ 18 & 5 \\
+1 & 96.3 $\pm$ 3.5 & 79,649 $\pm$ 27,410 & 362,986 $\pm$ 245,802 & 2,711 $\pm$ 249 & 55.8 $\pm$ 4.1 & 207 $\pm$ 18 & 3 \\
+\textbf{3} & 97.5 $\pm$ 2.5 & 68,476 $\pm$ 28,584 & 201,736 $\pm$ 133,529 & 2,363 $\pm$ 226 & 55.3 $\pm$ 0.8 & 202 $\pm$ 29 & 3 \\
+5 & 98.2 $\pm$ 1.2 & 68,105 $\pm$ 19,934 & 139,814 $\pm$ 46,345 & 2,359 $\pm$ 496 & 55.5 $\pm$ 1.7 & 197 $\pm$ 42 & 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Tries per peer message: 3 halves the failures of 1, and 5 adds little.} Figure~\ref{fig:swtries} and Table~\ref{tab:swtries} give the sweep. While programs go offline, a peer message can fail because its peer is away, or because it or its acknowledgement is lost or late on the slow link to client PC~2. With one try, 94.3\% of peer messages were acknowledged and 402,000 a run failed every try; with 3 tries, 96.6\% and 185,000; with 5, 97.1\% and 142,000. A message that fails every try is held for its peer, within the retention limit, and sent if the peer returns. The second and third tries saved over half of what a single try lost. The fourth and fifth saved about a quarter of the rest, within the runs' spread, and they make a message to a peer that has gone take 2.5~s instead of 1.5~s to give up on. The tries sent a second fell a little as the tries rose, from 56,000 to 45,000, within the spread too: a message waiting for its next try keeps its place among the program's 256 copies in flight. The chosen 3 sits at the bend: it halves the failures for at most 1.5~s a message.
+\textbf{Tries per peer message: each try saves some, and the lab cannot rank 3 against 5.} Figure~\ref{fig:swtries} and Table~\ref{tab:swtries} give the sweep. While programs go offline, a peer message can fail because its peer is away, or because it or its acknowledgement is lost or late. With one try, 96.3\% of peer messages were acknowledged and 363,000 a run failed every try; with 3 tries, 97.5\% and 202,000; with 5, 98.2\% and 140,000. A message that fails every try is held for its peer, within the retention limit, and sent if the peer returns. The runs' spread is wider than either step, but the three runs of each number had the same outages, 16, 19 and 18 a run, and run by run the second and third tries saved 44 to 45\% of what a single try lost, and the fourth and fifth 15 to 36\% of the rest. The two extra tries make a message to a peer that has gone take 2.5~s instead of 1.5~s to give up on. The tries sent a second fell a little as the tries rose, from 80,000 to 68,000, within the spread: a message waiting for its next try keeps its place among the program's 256 copies in flight. The peer round trip's p99 stayed at 55 to 56~ms. The chosen 3 takes the larger share of what retries save, for at most 1.5~s a message.
 
 \begin{table}[!htb]
 \centering\small
@@ -1217,17 +1204,17 @@ Tries & Acknowledged, \% & Tries a second & Failed a run & Updates held, thousan
 \toprule
 Setting & Chosen & What the lab showed & Reading \\
 \midrule
-Gossip fan-out & 3 & 2 reached 47\% of the zone against 35\%, with fewer duplicates and a seventh of the delay & In this lab 2 is better; the simulation behind 3 had no 16-program list, no limit in flight and no slow link \\
-Gossip hop limit & 7 & 3, 7 and 12 reached the same share; copies stop after about 2 hops & As the simulation found: 7 costs nothing over 3 and bounds the worst case \\
+Gossip fan-out & 3 & 2 reached 45.8\% of the zone against 47.5\%, with 36\% fewer copies and a thirtieth of the delay; past 3 the copies queue & 3 reaches the most, by little; 2 costs far less for nearly the same reach. The simulation behind 3 had no 16-program list and no limit in flight \\
+Gossip hop limit & 7 & 3 reached 50.5\%, 7 and 12 about 48\%; copies stop after about 2 hops & As the simulation found, nothing is gained past 3; here 3 also stayed under the limit in flight, so its copies came sooner \\
 Presence lease & 10~s & renewals scale with one over the lease; no latency or CPU cost from 5 to 40~s & A balance the sweep leaves as it is \\
-Programs per PC & 10 & no cost in latency or CPU from 5 to 40 programs; gossip held to 16 programs a zone & Holds; the 16-program list bounds the gossip above 5 programs a PC \\
+Programs per PC & 10 & no cost in latency from 5 to 40 programs, client CPU from 7 to 18\%; gossip held to 16 programs a zone & Holds; the 16-program list bounds the gossip above 5 programs a PC \\
 Outage length & 20~s & the cost on return grows with the outage; past the offers' life no offline claim conflicts & A condition, not a setting: the offline design holds from 5 to 45~s \\
-Peer tries & 3 & 3 halves the failures of 1; 5 adds about a quarter more & At the bend; holds \\
+Peer tries & 3 & 3 saved 44\% of the failures of 1, and 5 a further 15 to 36\%, run by run & Holds; the spread is too wide to rank 3 against 5 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{What the sweeps change in the reading of the results.} Table~\ref{tab:sweepverdicts} sums up. Four of the six choices hold in the lab, and the outage's length is a condition rather than a setting. The fan-out does not: in this lab a fan-out of 2 reached more of a zone than the chosen 3 while client PC~2's link was slow, and as much with fewer copies when it was healthy. Two findings about the gossip go with it, neither of which the simulation behind its settings had. The same 16 programs are on every list, so client PC~3's programs are left out of zone gossip. And the copies queue behind each program's 256 in flight at once, so a larger fan-out delays copies rather than spreading them. Neither setting was changed for this report. The series and every other table ran at the chosen values, and changing a value now would leave them measured on a different build. Section~\ref{sec:limits} lists both as limits.
+\textbf{What the sweeps change in the reading of the results.} Table~\ref{tab:sweepverdicts} sums up. The lease, the programs a PC and the peer tries hold in the lab, and the outage's length is a condition rather than a setting. The fan-out of 3 and the hop limit of 7 hold for the share of a zone they reach, but not for its cost: at those values each program's 256 copies in flight are full, so copies wait over a second, while a fan-out of 2 reached within 2 points of the share with 36\% fewer copies, and a hop limit of 3 a little more, each with copies arriving in tens of milliseconds. Two findings about the gossip go with it, neither of which the simulation behind its settings had. The same 16 programs are on every list, so client PC~3's programs are left out of zone gossip. And the copies queue behind each program's 256 in flight at once, so past a fan-out of 3 more copies delay the gossip rather than spread it. Neither setting was changed for this report. The series and every other table ran at the chosen values, and changing a value now would leave them measured on a different build. Section~\ref{sec:limits} lists both as limits.
 
 \subsection{Across the experiments}
 \label{sec:across}
@@ -1236,34 +1223,34 @@ Peer tries & 3 & 3 halves the failures of 1; 5 adds about a quarter more & At th
 % every run but ph2tuned-hold10500 (20).
 
 The sections above take one scenario at a time. This section reads the same runs across experiments, one measure at a time, so that each design choice can be seen under every load and fault the series put on it. % PENDING-RERUN (D531): the figures are still drawn from the runs of 29 November and 1 to 3 December (68 runs); regenerate after batch 3.
-Table~\ref{tab:catalogue} lists every experiment in this report: 197 runs on the six lab PCs, besides the Phase~1 scenarios, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
+Table~\ref{tab:catalogue} lists every experiment in this report: 157 runs on the six lab PCs, besides the Phase~1 scenarios, all with three client PCs but one 5-minute hold. Figures~\ref{fig:opsmix} to~\ref{fig:resources} draw on the ten Phase~2 cells and the four extra cells, 68 runs, and the last on the stress sweeps too. Each bar is a mean over the cell's runs, and each whisker its 95\% interval, cut at 0. A cell whose figure the analysis could not make has no bar: the peer-to-peer lines were left out of the runs too large to hold (Section~\ref{sec:method}), and the 5,000-users cell has no bid or commit figures.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every experiment in this report. Users are per client PC, on three client PCs. Each Phase~2 cell runs 2 minutes after 30 s of warm-up, and a hold 5 minutes. The users, offline, conflict, slowed-node and score cells and the failure at 1,000 users per PC count their runs of 4 December 2026; the earlier runs they replace are in Table~\ref{tab:totals} only.}
+\caption{Every experiment in this report. Users are per client PC, on three client PCs. Each Phase~2 cell runs 2 minutes after 30 s of warm-up, and a hold 5 minutes. The users, offline, conflict, slowed-node and score cells, the server failures, the elected faults and the parameter sweeps count their runs of 4 and 5 December 2026; the earlier runs they replace are in Table~\ref{tab:totals} only.}
 \label{tab:catalogue}
 \footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabularx}{\linewidth}{@{}P{2.3cm}P{3.3cm}rLP{1.4cm}@{}}
 \toprule
 Experiment & Cells & Runs & What it answers & Where \\
 \midrule
-% PENDING-RERUN (D531): every row but the four of 4 December below (users, offline, conflict, slowed node, election score), and the total.
+% PENDING-RERUN (D531): the stress, network, session, repeated-use-case, stress-failure and Phase 1 rows (batches 3 and 4).
 Users & 100, 1,000 and 5,000 users & 9 & discovery, the peer link and gossip, scale: scenarios 5, 6 and 9 & \ref{sec:s5}, \ref{sec:s6}, \ref{sec:s9} \\
 Offline & a 20 s outage at a 0, 10 or 30\% chance a minute & 9 & the outboxes, held updates, reconciliation: scenario 7 & \ref{sec:s7} \\
 Conflict & the responder waits 0, 0.5 or 2 s before claiming & 9 & conflicts and the reconciliation state: scenario 8 & \ref{sec:s8} \\
-Server failure & one node silenced for 20 s, at 100, 1,000 and 1,750 users & 13 & failover and recovery under different loads: scenarios 3 and 4 & \ref{sec:s5}, \ref{sec:p2more} \\
+Server failure & one node silenced for 20 s, at 100, 1,000 and 1,750 users & 9 & failover and recovery under different loads: scenarios 3 and 4 & \ref{sec:s5}, \ref{sec:p2more} \\
 Slowed node & node 1 plans with five times the work & 3 & load imbalance: scenario 2 & \ref{sec:p2more} \\
 Elected faults & a node elected to go silent for 1 to 20 s every 20 to 30 s & 3 & the spec's fault model with every Phase~2 operation on & \ref{sec:p2more} \\
 Stress, the cells' pool & 1,500 to 2,500 users, and a 5-minute hold & 16 & where the cells' own settings break & \ref{sec:stress} \\
 Stress, Phase~1's pool & 3,000 to 7,000 users, and two holds & 11 & the planner pool as the limit & \ref{sec:stress} \\
 Stress, Phase~1's settings & 5,000 to 13,000 users, and two holds, one on two client PCs & 10 & the edge by a rule of Phase~1's kind, like for like with Phase~1, and the peak & \ref{sec:stress} \\
 Stress, no planning & 6,000 to 12,000 users & 6 & Phase~1's condition for its highest rate & \ref{sec:stress} \\
-Gossip fan-out & 1, 2, 3 and 5 peers a copy & 20 & coverage against copies and delay & \ref{sec:sweeps} \\
-Gossip hop limit & 1, 3 and 12 hops & 15 & how far a copy must travel & \ref{sec:sweeps} \\
-Presence lease & 5, 20 and 40 s & 15 & the renewal load against how long a gone user stays listed & \ref{sec:sweeps} \\
-Programs per PC & the same users in 5, 20 and 40 programs & 15 & throughput and gossip as processes grow & \ref{sec:sweeps} \\
-Outage length & 5 and 45 s, and 20 s again & 15 & the cost of a longer absence & \ref{sec:sweeps} \\
-Peer tries & 1 and 5 tries a message & 10 & delivery against resends & \ref{sec:sweeps} \\
+Gossip fan-out & 1, 2, 3 and 5 peers a copy & 12 & coverage against copies and delay & \ref{sec:sweeps} \\
+Gossip hop limit & 1, 3 and 12 hops & 9 & how far a copy must travel & \ref{sec:sweeps} \\
+Presence lease & 5, 20 and 40 s & 9 & the renewal load against how long a gone user stays listed & \ref{sec:sweeps} \\
+Programs per PC & the same users in 5, 20 and 40 programs & 9 & throughput and gossip as processes grow & \ref{sec:sweeps} \\
+Outage length & 5 and 45 s, and 20 s again & 9 & the cost of a longer absence & \ref{sec:sweeps} \\
+Peer tries & 1 and 5 tries a message & 6 & delivery against resends & \ref{sec:sweeps} \\
 Failure at stress load & Phase~1's settings at 6,000 users, one node silenced for 20 s & 3 & failover and recovery at about 14,000 operations a second & \ref{sec:p2more} \\
 Network & the 1,000- and 5,000-users cells, the peak and the collapse again, each PC's interfaces read every second & 4 & each PC's bandwidth & \ref{sec:stress} \\
 End-to-end session & 100 users, 10 minutes, the page through every scenario & 1 & the use cases on the lab & \ref{sec:usecases} \\
@@ -1271,7 +1258,7 @@ Repeated use cases & 1,000 users, 5.5 minutes: 20 staged conflicts, 10 offline r
 Election score & node 1 slowed, bidding by expected wait, queue only and CPU only, interleaved & 9 & whether the choice adapts to what each node measures: scenarios 1 and 2 & \ref{sec:races} \\
 Phase~1 scenarios & Phase~1's cells, lifecycle off & 15 & that Phase~2 broke nothing & \ref{sec:regression} \\
 \midrule
-All & & 212 & & \\
+All & & 172 & & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1319,7 +1306,7 @@ Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no 
 \label{fig:oplat}
 \end{figure}
 
-\textbf{How far a zone update travels.} Figure~\ref{fig:gossip} follows the gossip. At 1,000 users per client PC, 69.5\% of the new copies arrived within two hops of the program that published them, and 0.5\% at the hop limit of 7. The mean is 1.93 hops. An update reached 48.0\% of its zone's programs and the whole zone in 3.0\% of cases, with 1.76 duplicates for each new copy and 44.9 sends per update. That coverage matches the design's intent: a zone update is a best-effort summary, and the report itself is in the cloud for anyone to read. Outages lower the coverage, to 39.1\% at a 10\% chance and 24.0\% at a 30\% chance, as programs away miss their copies, and the duplicates fall with it. At 5,000 users per client PC the programs sent about as many peer messages a second as at 1,000 (Table~\ref{tab:s6cloud}), so each of the many more updates was sent 19.5 times instead of 44.9 and reached 19.0\% of its zone. The forwarding stays bounded either way: never more than 7 hops, and at most about 47 sends per update. The parameter sweeps show what bounds the coverage (Section~\ref{sec:sweeps}): every program's list of a zone is the same 16 lowest-numbered programs, 16 of the 29 others at 10 programs a PC, and past a fan-out of 2 the copies queue behind each program's sends in flight.
+\textbf{How far a zone update travels.} Figure~\ref{fig:gossip} follows the gossip. At 1,000 users per client PC, 69.5\% of the new copies arrived within two hops of the program that published them, and 0.5\% at the hop limit of 7. The mean is 1.93 hops. An update reached 48.0\% of its zone's programs and the whole zone in 3.0\% of cases, with 1.76 duplicates for each new copy and 44.9 sends per update. That coverage matches the design's intent: a zone update is a best-effort summary, and the report itself is in the cloud for anyone to read. Outages lower the coverage, to 39.1\% at a 10\% chance and 24.0\% at a 30\% chance, as programs away miss their copies, and the duplicates fall with it. At 5,000 users per client PC the programs sent about as many peer messages a second as at 1,000 (Table~\ref{tab:s6cloud}), so each of the many more updates was sent 19.5 times instead of 44.9 and reached 19.0\% of its zone. The forwarding stays bounded either way: never more than 7 hops, and at most about 47 sends per update. The parameter sweeps show what bounds the coverage (Section~\ref{sec:sweeps}): every program's list of a zone is the same 16 lowest-numbered programs, 16 of the 29 others at 10 programs a PC, and from a fan-out of 3 the copies queue behind each program's sends in flight.
 
 \begin{figure}[!htb]
 \centering
@@ -1330,7 +1317,7 @@ Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no 
 \end{figure}
 
 \textbf{What the election costs.} Figure~\ref{fig:msgs} counts the messages the nodes send for each report. At 100 users per client PC a report costs 9.0 messages, at 1,000 users 2.2 and at 5,000 users 1.5. Heartbeats run on a timer whatever the load, and the log's rounds and the bids each go out once every 5~ms with all that gathered since, one message to each peer, so a message carries more as the reports grow. The bids, the election itself, cost 2.4 messages a report at 100 users, 0.35 at 1,000 and 0.16 at 5,000. The election runs once for each report: 135 rounds a second at 100 users and 1,333 at 1,000, about as many as the reports answered. Its window was 20.9~ms on average in every cell whose bids were logged. Outages and claim delays leave all of this unchanged, since they act on the clients. The elected faults' own election adds 0.0002 messages a report.
-% PENDING-RERUN (D531): the elected faults' 0.0002 messages (batch 2).
+% D531: msgs_fault_bid_per_req 0.00015-0.00019 in the 3 runs of 2026-12-04/05 (0.00016 in those of 2026-12-01).
 
 \begin{figure}[!htb]
 \centering
@@ -1340,8 +1327,8 @@ Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no 
 \label{fig:msgs}
 \end{figure}
 
-\textbf{Where the work went.} Figure~\ref{fig:share} shows the share of reports each node planned, with Jain's fairness index \cite{jain}. The policy does not aim at equal shares. It sends a report to the node expected to finish it first, as in Phase~1. With the three nodes alike, the shares are near a third at every load: node 1 won 30.9\% of the reports at 100 users per client PC and 31.3\% at 1,000, an index of 0.99 and 1.00. At 5,000 users every queue is long, the expected waits even out, and so do the shares: 31.7\%, 34.4\% and 33.9\%, an index of 0.998. When node 1 plans with five times the work, its share falls from 31.3\% to 3.8\%: the bid sees the slower node and routes around it. With nodes going silent in turn, the work moves between them and the index is 0.95.
-% PENDING-RERUN (D531): the elected faults' index (batch 2); the figure is still the earlier runs'.
+\textbf{Where the work went.} Figure~\ref{fig:share} shows the share of reports each node planned, with Jain's fairness index \cite{jain}. The policy does not aim at equal shares. It sends a report to the node expected to finish it first, as in Phase~1. With the three nodes alike, the shares are near a third at every load: node 1 won 30.9\% of the reports at 100 users per client PC and 31.3\% at 1,000, an index of 0.99 and 1.00. At 5,000 users every queue is long, the expected waits even out, and so do the shares: 31.7\%, 34.4\% and 33.9\%, an index of 0.998. When node 1 plans with five times the work, its share falls from 31.3\% to 3.8\%: the bid sees the slower node and routes around it. With nodes going silent in turn, the work moves between them and the index is 0.98.
+% D531: fairness_jain 0.984 in the elected faults of 2026-12-04/05 (0.945 on 2026-12-01); the figure is still the earlier runs'.
 
 \begin{figure}[!htb]
 \centering
@@ -1351,8 +1338,7 @@ Users per PC & Runs & Offers timed out & Releases timed out & Claims queued, no 
 \label{fig:share}
 \end{figure}
 
-% PENDING-RERUN (D531): the 100- and 1,750-users and elected-fault figures (batch 2).
-\textbf{A failure, as the load grows.} Figure~\ref{fig:failover} puts the server failure at three loads beside the elected faults. Detection does not depend on load: 179, 176 and 176~ms, and 174~ms for the elected faults. It is set by the heartbeat timers, which are sent first and never wait behind reports. Recovery does grow with load: 80~ms at 100 users, 543~ms at 1,000 and 1.25~s at 1,750, because the returning node has more of the log to fetch and apply before it serves again. For the clients the failure barely shows. At 1,000 users the p99 was 215~ms before, 163~ms during and 214~ms after, and 1,328, 1,339 and 1,326 reports a second were answered. No report gave up in any of the four cells. At 1,750 users, the top of what the cells' planners carry, the p99 varies widely from run to run (Section~\ref{sec:p2more}), but the answers a second held there too.
+\textbf{A failure, as the load grows.} Figure~\ref{fig:failover} puts the server failure at three loads beside the elected faults. Detection does not depend on load: 184, 176 and 177~ms, and 177~ms for the elected faults. It is set by the heartbeat timers, which are sent first and never wait behind reports. Recovery grows with load: 74~ms at 100 users, 543~ms at 1,000 and about 1~s at 1,750 in two of the three runs, because the returning node has more of the log to fetch and apply before it serves again. For the clients the failure barely shows at the lower loads. At 1,000 users the p99 was 215~ms before, 163~ms during and 214~ms after, and 1,328, 1,339 and 1,326 reports a second were answered. No report gave up in any of the four cells. At 1,750 users, the top of what the cells' planners carry, one run of three fell behind while the node was away: its reports waited until the node returned (Section~\ref{sec:p2more}).
 
 \begin{figure}[!htb]
 \centering

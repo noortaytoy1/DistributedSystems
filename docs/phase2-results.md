@@ -6,9 +6,14 @@ bids. The ten Phase 2 cells, `ph2skew-1000` and the three score cells (`ph2polwa
 again on 2026-12-04 13:41 to 17:23, 3 runs a cell, full profile, a round of every cell per run number, on main `3fa4013`
 (the runs' `commit.txt` reads `673413e`, which differs only in docs and analysis). The tables of those cells below are the
 reruns (`analysis/out/phase2/summary.csv`, `analysis/out/perf/*.log`); the earlier runs' figures are in
-`analysis/out/powersave/`. Sections marked PENDING-RERUN still hold the earlier runs: the sweeps, `ph2fault-100`,
-`ph2fault-1750` and `ph2random-1000` (batch 2), the stress series (batch 3), and the Phase 1 scenarios, network runs,
-repeated use cases and session (batch 4).
+`analysis/out/powersave/`. Batch 2, the six sweeps of `experiments/phase2-sweeps.list` with `ph2fault-100`,
+`ph2fault-1750` and `ph2random-1000`, ran again 2026-12-04 20:42 to 2026-12-05 01:49, 3 runs a cell, same build and order
+(`analysis/out/phase2-sweeps/summary.csv`; the three extra cells from their cached run JSONs in `analysis/out/phase2/runs`,
+`analysis/out/phase2-failover`, `analysis/out/phase2-races`). `ph2random-1000` now ran the full profile's 120 s, not 300 s.
+Sections marked PENDING-RERUN still hold the earlier runs: the directory's hard-case rows of the outage and lease
+sweeps and the sweeps' directory recount (their readers stream the raw node logs, not run while the stress series uses the
+lab), the stress series (batch 3), and the Phase 1 scenarios, network
+runs, repeated use cases and session (batch 4).
 
 | Users per PC | Plan time ms, nodes 1/2/3, before -> after | Node 1 won %, before -> after | Report p50 ms | Report p99 ms |
 |---|---|---|---|---|
@@ -224,14 +229,14 @@ the Wi-Fi at 540 Mbit/s. The busiest PC used about 3% of its link.
 
 ## Scenarios 1 to 4 with Phase 2 on (D456)
 
-<!-- PENDING-RERUN (D531) --> Rows other than 1,000 (failure), the users cells and the slowed node.
+The failure rows and the elected faults are the reruns of 2026-12-04/05; the pool and tuned rows of the second table <!-- PENDING-RERUN (D531) -->.
 
 | Users per PC | Runs | Operations/s | Detected ms | p99 before ms | p99 during ms | p99 after ms | Recovery ms | Rejoins confirmed | Gave up | Mismatches |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 100 | 5 | 309 ± 2 | 179 ± 10 | 158 ± 12 | 129 ± 36 | 155 ± 9 | 80 ± 5 | 5 of 5 | 0 | 0 |
+| 100 | 3 | 308 ± 4 | 184 ± 19 | 169 ± 17 | 112 ± 16 | 155 ± 20 | 74 ± 23 | 3 of 3 | 0 | 0 |
 | 1,000 (2026-12-04) | 3 | 3,194 ± 203 | 176 ± 5 | 215 ± 8 | 163 ± 71 | 214 ± 22 | 543 ± 152 | 3 of 3 | 0 | 0 |
-| 1,750 | 5 | 5,264 ± 357 | 176 ± 5 | 279 (runs 1-3) | 1,222 (runs 1-3) | 248 (runs 1-3) | 1,249 ± 285 | 5 of 5 | 0 | 0 |
-| 1,000, elected faults (34) | 3 | 2,907 ± 34 | 174 ± 4 | -- | -- | -- | 329 ± 98 | 32 of 33 | 0 | 0 |
+| 1,750 | 3 | 5,250 ± 1,573 | 177 ± 6 | 219 ± 41 | 8,607 (266, 23,775, 1,781) | 234 ± 61 | 727 ± 1,235 | 3 of 3 | 0 | 0 |
+| 1,000, elected faults (16) | 3 | 3,085 ± 227 | 177 ± 5 | -- | -- | -- | 233 ± 181 | 16 of 16 | 0 | 0 |
 
 | Users per PC | Runs | Bid rounds/s | Window ms | Node 1 % | Node 2 % | Node 3 % | Fairness | Bid msgs/report | All msgs/report |
 |---|---|---|---|---|---|---|---|---|---|
@@ -245,7 +250,11 @@ the Wi-Fi at 540 Mbit/s. The busiest PC used about 3% of its link.
 The users and slowed-node rows are the reruns of 2026-12-04. In the slowed-node rerun node 1's plans took 13.1 ms against
 2.7 ms; p99 200 ms against 217 ms for `ph2users-1000`, 0 gave up.
 
-Client PC 2's slowed path from about 18:00 on 2026-12-01 fell on `ph2fault-1750` runs 4 and 5, the earlier `ph2skew-1000` and `ph2random-1000`: its programs answered 8 to 22% fewer reports and resent more; the cloud's figures above did not change with it.
+`ph2fault-1750` run 2 fell behind while node 1 was away: the log advanced 439 entries in the 20 s (7,296 and 8,209 in runs 1
+and 3), 183 reports/s answered during against 2,320 before, `during_p50_ms` 19,753, `plans_refused` 2,069,
+`takeovers_backstop` 3,780, 0 gave up, no node degraded; p99 after 209 ms. Why is not established (the raw node logs were
+not read while the stress series ran). Elected faults: 1,326 reports/s against 1,331 for `ph2users-1000`; 5, 5 and 6
+faults, 15 under load; fault-election messages 0.00016 per report; fairness 0.98.
 
 <!-- PENDING-RERUN (D531) -->
 ### Failure at stress load (2026-12-03)
@@ -269,19 +278,22 @@ to `client_done` / `client_gave_up` by request ID.
 
 | Users per PC, fault | Runs | Faults | Elected | Interrupted | Answered by the others | By the silent node | Its plan carried | Planned again | Resent | Gave up | Replayed | Work before current |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 100, node 1 silenced 20 s | 5 | 5 | 0 | 2 | 2 | 0 | 0 | 2 | 0 | 0 | 3,924 to 4,028 | 0 |
+| 100, node 1 silenced 20 s | 3 | 3 | 0 | 2 | 2 | 0 | 1 | 1 | 1 | 0 | 3,968 to 4,024 | 0 |
 | 1,000, node 1 silenced 20 s (2026-12-04) | 3 | 3 | 0 | 114 | 114 | 0 | 80 | 34 | 69 | 0 | 7,100 to 7,976 | 0 |
-| 1,750, node 1 silenced 20 s | 5 | 5 | 0 | 337 | 337 | 0 | 164 | 173 | 99 | 0 | 6,691 to 8,185 | 0 |
-| 1,000, elected faults | 3 | 34 | 34 | 1,329 | 1,329 | 0 | 651 | 678 | 363 | 0 | 649 to 7,591 | 0 |
+| 1,750, node 1 silenced 20 s | 3 | 3 | 0 | 234 | 231 | 3 | 63 | 171 | 51 | 0 | 439 to 8,209 | 0 |
+| 1,000, elected faults | 3 | 16 | 16 | 367 | 364 | 3 | 239 | 128 | 120 | 0 | 247 to 6,567 | 0 |
 | 6,000, Phase 1's settings, node 1 silenced 20 s | 3 | 3 | 0 | 403 | 399 | 0 | 373 | 26 | 378 | 4 | 6,561 to 6,889 | 0 |
 
-Rows other than 1,000 users per PC: <!-- PENDING-RERUN (D531) --> (batches 2 and 3).
+The 100, 1,750 and elected rows are the reruns of 2026-12-04/05 (run-4 and run-5 JSONs of 2026-12-01 left out); the 6,000 row <!-- PENDING-RERUN (D531) --> (batch 3).
 
-- First suspicion of the silenced node by each other node: 187, 175, 177, 176 ms (150 ms timers), 1,031 ms (1 s).
-- All 34 elected faults: the same tickets logged by all three nodes, the highest ticket silenced, 1.6 to 19.8 s,
-  elections 23 to 44 s apart; 31 under load. The 4 that gave up at 6,000 users per PC were all on client PC 2.
-- 49 returns: no bid, plan, reply or takeover before current; applied at or past the highest index reported. No
-  snapshot in any of the 106 cached runs, nor in the 42 reruns.
+- First suspicion of the silenced node by each other node: 188, 175, 179, 179 ms (150 ms timers), 1,031 ms (1 s).
+- All 16 elected faults: the highest ticket silenced (from the victim's `fault_election` line; equality on all three
+  nodes was checked on the 34 rounds of 2026-12-01 only), 1.0 to 16.6 s, silences 22 to 40 s apart; 15 under load;
+  suspected by both others after 156 to 194 ms; every return confirmed. The 4 that gave up at 6,000 users per PC were all on
+  client PC 2.
+- 6 interrupted requests (3 at 1,750, 3 elected) were answered by the silent node after it was current again.
+- 28 returns: no bid, plan, reply or takeover before current; applied at or past the highest index reported. No
+  snapshot in any of the 106 cached runs, nor in the 105 reruns.
 
 <!-- PENDING-RERUN (D531) -->
 ### 3 December afternoon, in total
@@ -337,14 +349,14 @@ Messages a run (mean of 3, a run with none counting 0); round trip p50 / p99, th
 <!-- PENDING-RERUN (D531) -->
 ### Directory comparisons, recounted
 
-`analyze.directory_states_compared` counts every log index any node logged. Recounted over the 90 sweep runs, only
+`analyze.directory_states_compared` counts every log index any node logged. Recounted over the 90 earlier sweep runs of 2026-12-02/03, only
 310 of 49,067 logged positions were logged by two or more nodes, the same as the claims' 310, with 0 mismatches. The
 state checkpoints (81,140 compared) chain every command, directory and claims commands included.
 
 ## Races in the election (2026-12-03, D528, `analysis/phase2_races.py`, whole runs)
 
-The 100, 1,000, 5,000, slowed, again, queue only and CPU only rows are the reruns of 2026-12-04, 3 runs each; the others
-<!-- PENDING-RERUN (D531) -->.
+The 100, 1,000, 5,000, slowed, again, queue only and CPU only rows are the reruns of 2026-12-04, 3 runs each, and the
+elected faults those of 2026-12-04/05; the pool and tuned rows <!-- PENDING-RERUN (D531) -->.
 
 | Users per PC | Runs | Window ms | All 3 bids % | 2 bids % | Own only % | Split % | Differ % | Planned twice % | Takeovers, suspected | Takeovers, backstop |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -352,7 +364,7 @@ The 100, 1,000, 5,000, slowed, again, queue only and CPU only rows are the rerun
 | 1,000 | 3 | 20.9 ± 0.0 | 59.6 ± 2.9 | 33.4 ± 2.1 | 7.0 ± 0.8 | 31.3 ± 1.9 | 34.5 ± 1.9 | 31.2 ± 1.6 | 65 ± 44 | 192 ± 127 |
 | 5,000 | 3 | 21.0 ± 0.0 | 49.9 ± 0.9 | 39.7 ± 0.7 | 10.4 ± 0.4 | 44.6 ± 0.6 | 48.4 ± 0.6 | 17.5 ± 0.5 | 4,601 ± 2,334 | 439,230 ± 3,012 |
 | 1,000, node 1 slowed | 3 | 20.9 ± 0.0 | 61.5 ± 5.6 | 31.8 ± 4.5 | 6.7 ± 1.2 | 24.0 ± 4.2 | 27.5 ± 4.4 | 22.8 ± 2.0 | 24 ± 76 | 100 ± 145 |
-| 1,000, elected faults | 3 | 20.9 ± 0.0 | 36.9 ± 5.0 | 50.9 ± 2.8 | 12.1 ± 3.5 | 39.7 ± 3.6 | 41.3 ± 3.3 | 38.3 ± 3.3 | 233 ± 236 | 346 ± 699 |
+| 1,000, elected faults | 3 | 20.9 ± 0.0 | 50.3 ± 10.0 | 40.3 ± 6.6 | 9.4 ± 3.5 | 27.9 ± 4.3 | 30.4 ± 4.1 | 28.2 ± 3.3 | 78 ± 62 | 551 ± 1,372 |
 | 4,500, Phase 1's pool | 3 | 21.9 ± 0.1 | 35.0 ± 1.5 | 47.1 ± 0.9 | 17.9 ± 1.1 | 52.8 ± 2.8 | 56.2 ± 2.6 | 54.8 ± 1.1 | 736 ± 693 | 924 ± 377 |
 | 5,000, Phase 1's settings | 1 | 61.4 | 92.8 | 7.2 | 0.1 | 3.9 | 4.4 | 3.9 | 0 | 0 |
 | 9,000, Phase 1's settings | 1 | 62.6 | 85.0 | 14.7 | 0.3 | 9.8 | 11.3 | 9.9 | 0 | 0 |
@@ -368,7 +380,7 @@ Rows "again", "queue only", "CPU only" are the score comparison below. Shares be
 | 1,000 | 3 | 33.9 ± 1.1 | 30.9 ± 3.5 | 31.8 ± 0.8 | 36.1 ± 2.7 | 34.3 ± 0.8 | 33.0 ± 6.2 |
 | 5,000 | 3 | 35.4 ± 0.2 | 31.4 ± 2.1 | 29.1 ± 0.1 | 35.0 ± 0.4 | 35.5 ± 0.3 | 33.6 ± 2.1 |
 | 1,000, node 1 slowed | 3 | 6.3 ± 0.4 | 3.9 ± 0.5 | 45.5 ± 0.2 | 49.6 ± 2.0 | 48.2 ± 0.3 | 46.5 ± 2.4 |
-| 1,000, elected faults | 3 | 23.4 ± 6.7 | 22.5 ± 6.7 | 37.1 ± 8.3 | 41.4 ± 4.6 | 39.5 ± 3.2 | 36.1 ± 2.4 |
+| 1,000, elected faults | 3 | 35.2 ± 3.8 | 33.1 ± 7.0 | 28.3 ± 8.3 | 32.4 ± 8.6 | 36.5 ± 12.0 | 34.5 ± 14.2 |
 | 4,500, Phase 1's pool | 3 | 25.7 ± 1.3 | 24.2 ± 1.8 | 36.5 ± 1.5 | 49.2 ± 1.8 | 37.8 ± 0.5 | 26.7 ± 3.6 |
 | 5,000, Phase 1's settings | 1 | 19.6 | 19.1 | 36.1 | 37.0 | 44.3 | 43.9 |
 | 9,000, Phase 1's settings | 1 | 33.8 | 33.7 | 30.8 | 32.7 | 35.4 | 33.6 |
@@ -398,87 +410,91 @@ are in `analysis/out/powersave/`.
 - 1,765,866 reports, all answered, 0 unaccounted; 8,009 checkpoints compared, 0 differing.
 - CPU only: the refusals are node 1's (`plans_refused_node_1` 6,782 of 6,835 a run in the stream analysis).
 
-<!-- PENDING-RERUN (D531) -->
-## Parameter sweeps (D457)
+## Parameter sweeps (D457, D531)
 
-From `analysis/phase2_stream.py` over the 90 sweep runs (shared out over the six PCs, then joined on client PC 1),
-`analysis/phase2_sweeps.py` for the figures and these rows. 2026-12-02 18:47 to 2026-12-03 04:54, paused 20:36 to 22:17 while
-client PC 1's full disk was cleared by gzipping the logs; node and load programs of main `3fa4013` on all six PCs. 1,000 users
-per client PC, 5 runs a point, the chosen value in bold. Each sweep's baseline ran in the same session: `ph2fanout-3` for
-fan-out, hops, lease and programs, `ph2outage-20000` for outage and tries. Client PC 2's peer link (its Wi-Fi address,
-10.40.1.240) was slow throughout: p99 180 to 680 ms to and from it, 43 ms between client PCs 1 and 3, about 58 ms in the final
-series; its programs resent 343 reports a run against 18 and 19. Compare a sweep with its own baseline only.
+From `analysis/phase2_stream.py` over the 54 sweep runs of 2026-12-04 20:42 to 2026-12-05 01:49 (all six PCs on the
+performance profile, a round of every cell per run number, `analysis/phase2_extra/perf-series2.sh`), `analysis/phase2_sweeps.py`
+for the figures and these rows; node and load programs of main `3fa4013` on all six PCs. 1,000 users per client PC, 3 runs a
+point, the chosen value in bold. Each sweep's baseline ran in the same session: `ph2fanout-3` for fan-out, hops, lease and
+programs, `ph2outage-20000` for outage and tries. The peer link was healthy: peer p99 47 to 56 ms in every cell (the earlier
+sweeps of 2026-12-02/03, 5 runs a point, had client PC 2's Wi-Fi link slow, 180 to 680 ms; they are in
+`analysis/out/powersave/phase2-sweeps`). Measured time: 8,677,334 reports answered, 0 gave up, 0 expired; 48,002 checkpoints
+and 173 claims digests compared, 0 mismatches. Whole-run request accounting (`phase2_requests.py`) <!-- PENDING-RERUN (D531) -->:
+not run while the stress series uses the lab.
 
 ### Gossip fan-out
 
 | Fan-out | Zone reached (% of the zone's other programs) | Sends per update (copies sent) | Duplicates (per new delivery) | Age at delivery (ms, median) | Peer round trip (ms, p99) | Reports (ms, p99) | Runs |
 |---|---|---|---|---|---|---|---|
-| 1 | 18.3 ± 0.0 | 6.12 ± 0.01 | 0.16 ± 0.00 | 67.4 ± 0.7 | 125 ± 8 | 238 ± 8 | 5 |
-| 2 | 47.2 ± 0.2 | 29.1 ± 0.1 | 1.08 ± 0.01 | 283 ± 21 | 163 ± 6 | 267 ± 8 | 5 |
-| **3** | 34.7 ± 0.8 | 33.2 ± 0.7 | 1.45 ± 0.02 | 1,889 ± 42 | 185 ± 10 | 292 ± 9 | 5 |
-| 5 | 16.3 ± 1.0 | 28.7 ± 1.5 | 1.86 ± 0.06 | 3,405 ± 231 | 565 ± 26 | 396 ± 80 | 5 |
+| 1 | 18.3 ± 0.0 | 6.13 ± 0.00 | 0.16 ± 0.00 | 57.3 ± 1.4 | 55.2 ± 1.1 | 192 ± 21 | 3 |
+| 2 | 45.8 ± 0.1 | 28.5 ± 0.1 | 1.14 ± 0.00 | 43.0 ± 2.5 | 55.3 ± 1.9 | 196 ± 14 | 3 |
+| **3** | 47.5 ± 1.5 | 44.4 ± 1.4 | 1.75 ± 0.02 | 1,346 ± 13 | 55.9 ± 0.8 | 208 ± 14 | 3 |
+| 5 | 28.0 ± 0.8 | 45.7 ± 1.1 | 2.35 ± 0.05 | 2,243 ± 18 | 55.9 ± 1.6 | 213 ± 23 | 3 |
 
 ### Gossip hop limit
 
 | Hop limit | Zone reached (% of the zone's other programs) | Hops travelled (mean) | Sends per update (copies sent) | Duplicates (per new delivery) | Age at delivery (ms, median) | Reports (ms, p99) | Runs |
 |---|---|---|---|---|---|---|---|
-| 1 | 31.5 ± 0.0 | 0.68 ± 0.00 | 11.8 ± 0.0 | 0.29 ± 0.00 | 33.6 ± 0.7 | 281 ± 16 | 5 |
-| 3 | 38.9 ± 4.6 | 1.52 ± 0.01 | 30.4 ± 3.4 | 1.18 ± 0.12 | 1,396 ± 166 | 306 ± 68 | 5 |
-| **7** | 34.7 ± 0.8 | 2.05 ± 0.01 | 33.2 ± 0.7 | 1.45 ± 0.02 | 1,889 ± 42 | 292 ± 9 | 5 |
-| 12 | 33.7 ± 0.6 | 2.10 ± 0.02 | 32.5 ± 0.6 | 1.44 ± 0.02 | 1,932 ± 21 | 282 ± 12 | 5 |
+| 1 | 31.5 ± 0.1 | 0.68 ± 0.00 | 11.8 ± 0.0 | 0.29 ± 0.00 | 28.3 ± 3.8 | 182 ± 16 | 3 |
+| 3 | 50.5 ± 0.1 | 1.39 ± 0.01 | 40.6 ± 0.2 | 1.77 ± 0.01 | 63.7 ± 14.1 | 212 ± 17 | 3 |
+| **7** | 47.5 ± 1.5 | 1.93 ± 0.03 | 44.4 ± 1.4 | 1.75 ± 0.02 | 1,346 ± 13 | 208 ± 14 | 3 |
+| 12 | 47.9 ± 2.1 | 1.98 ± 0.01 | 45.0 ± 1.9 | 1.76 ± 0.03 | 1,356 ± 9 | 201 ± 14 | 3 |
 
 ### Presence lease
 
 | Lease | Renewals (a second, at the cloud) | All operations (a second, at the cloud) | Renewal latency (ms, p99) | Report latency (ms, p99) | Node CPU (cores, mean) | Node network (KB/s) | Runs |
 |---|---|---|---|---|---|---|---|
-| 5 | 1,899 ± 161 | 4,045 ± 145 | 147 ± 4 | 297 ± 26 | 1.92 ± 0.01 | 623 ± 6 | 5 |
-| **10** | 990 ± 44 | 3,098 ± 45 | 163 ± 3 | 292 ± 9 | 1.96 ± 0.03 | 590 ± 6 | 5 |
-| 20 | 441 ± 39 | 2,605 ± 28 | 149 ± 10 | 276 ± 21 | 1.90 ± 0.06 | 584 ± 12 | 5 |
-| 40 | 202 ± 23 | 2,379 ± 24 | 141 ± 5 | 268 ± 10 | 1.89 ± 0.05 | 577 ± 14 | 5 |
+| 5 | 1,996 ± 72 | 4,199 ± 86 | 134 ± 7 | 211 ± 5 | 1.57 ± 0.12 | 656 ± 21 | 3 |
+| **10** | 963 ± 126 | 3,201 ± 190 | 133 ± 17 | 208 ± 14 | 1.52 ± 0.17 | 620 ± 55 | 3 |
+| 20 | 416 ± 72 | 2,656 ± 100 | 127 ± 25 | 199 ± 33 | 1.71 ± 0.28 | 670 ± 108 | 3 |
+| 40 | 215 ± 8 | 2,445 ± 83 | 130 ± 18 | 208 ± 6 | 1.47 ± 0.02 | 582 ± 11 | 3 |
 
 ### Programs per client PC
 
 | Programs | Report latency (ms, p99) | Peer latency (ms, median) | Client PC CPU (% busy, p95) | Zone reached (% of the zone's other programs) | Peer sends (a second, all programs) | Whole zone reached (% of updates) | Runs |
 |---|---|---|---|---|---|---|---|
-| 5 | 208 ± 11 | 39.8 ± 0.2 | 19.0 ± 1.2 | 80.5 ± 0.9 | 98,928 ± 437 | 19.8 ± 0.7 | 5 |
-| **10** | 292 ± 9 | 41.3 ± 0.1 | 12.7 ± 0.4 | 34.7 ± 0.8 | 84,314 ± 1,322 | 0.46 ± 0.18 | 5 |
-| 20 | 226 ± 5 | 40.6 ± 0.1 | 13.8 ± 1.3 | 26.6 ± 1.2 | 129,778 ± 435 | 0.01 ± 0.01 | 5 |
-| 40 | 276 ± 7 | 40.6 ± 0.1 | 15.1 ± 1.7 | 13.2 ± 0.1 | 132,739 ± 648 | 0 | 5 |
+| 5 | 190 ± 23 | 37.9 ± 0.5 | 7.40 ± 0.56 | 87.0 ± 0.4 | 106,641 ± 918 | 27.5 ± 1.2 | 3 |
+| **10** | 208 ± 14 | 37.4 ± 0.4 | 11.3 ± 2.0 | 47.5 ± 1.5 | 118,322 ± 230 | 2.73 ± 1.00 | 3 |
+| 20 | 197 ± 17 | 40.5 ± 0.0 | 16.0 ± 2.3 | 25.9 ± 1.5 | 130,778 ± 623 | 0.00 ± 0.00 | 3 |
+| 40 | 195 ± 2 | 40.5 ± 0.0 | 17.7 ± 2.5 | 13.0 ± 0.1 | 133,982 ± 1,901 | 0 | 3 |
 
 ### Outage length
 
 | Outage | Reconciliation (s, median) | Reports queued offline (a run) | Updates held for peers (thousands a run) | Claims to reconcile (a run) | Offline claims resent (a run) | Answered unknown (a run) | Runs |
 |---|---|---|---|---|---|---|---|
-| 5 | 3.66 ± 0.62 | 3,091 ± 717 | 2,667 ± 57 | 109 ± 42 | 261 ± 66 | 73.8 ± 16.0 | 5 |
-| **20** | 14.4 ± 1.2 | 13,429 ± 4,706 | 2,466 ± 176 | 419 ± 186 | 1,189 ± 175 | 612 ± 119 | 5 |
-| 45 | 29.1 ± 4.1 | 25,886 ± 6,146 | 2,490 ± 103 | 0 | 1,848 ± 603 | 1,851 ± 603 | 5 |
+| 5 | 3.07 ± 0.75 | 3,384 ± 1,379 | 2,339 ± 53 | 112 ± 76 | 273 ± 193 | 55.7 ± 90.2 | 3 |
+| **20** | 13.2 ± 2.7 | 15,407 ± 1,925 | 2,363 ± 226 | 433 ± 529 | 1,294 ± 527 | 672 ± 298 | 3 |
+| 45 | 41.4 ± 53.6 | 27,328 ± 7,650 | 2,160 ± 226 | 3.00 ± 8.61 | 2,637 ± 930 | 2,637 ± 927 | 3 |
 
 ### Tries per peer message
 
 | Tries | Acknowledged (% of peer messages) | Sends (a second, all programs) | Failed (peer messages a run) | Updates held for peers (thousands a run) | Peer round trip (ms, p99) | Reports (ms, p99) | Runs |
 |---|---|---|---|---|---|---|---|
-| 1 | 94.3 ± 2.0 | 56,185 ± 9,153 | 402,178 ± 90,160 | 2,804 ± 101 | 180 ± 17 | 311 ± 47 | 5 |
-| **3** | 96.6 ± 1.7 | 47,942 ± 10,189 | 184,740 ± 56,242 | 2,466 ± 176 | 398 ± 234 | 331 ± 64 | 5 |
-| 5 | 97.1 ± 1.5 | 45,402 ± 13,332 | 141,622 ± 42,479 | 2,316 ± 240 | 310 ± 224 | 280 ± 18 | 5 |
+| 1 | 96.3 ± 3.5 | 79,649 ± 27,410 | 362,986 ± 245,802 | 2,711 ± 249 | 55.8 ± 4.1 | 207 ± 18 | 3 |
+| **3** | 97.5 ± 2.5 | 68,476 ± 28,584 | 201,736 ± 133,529 | 2,363 ± 226 | 55.3 ± 0.8 | 202 ± 29 | 3 |
+| 5 | 98.2 ± 1.2 | 68,105 ± 19,934 | 139,814 ± 46,345 | 2,359 ± 496 | 55.5 ± 1.7 | 197 ± 42 | 3 |
 
 Findings:
 
 - **A zone's peer list is the same 16 programs everywhere.** `discover` returns at most 16 records, one per program first,
   in client-ID order (D321, D288, D357), so every program lists the 16 lowest-numbered programs of a zone: at 10 programs a
-  PC, client PC 1's ten and 20000-20005; client PC 3's programs get almost no copies (one baseline run: PC 1 sent 3.3 million
-  copies to PC 2 and 31,521 to PC 3). Coverage follows 16 / (3 x programs - 1): 26.6% at 20 programs (bound 27.1%), 13.2% at
-  40 (13.4%); at 5 programs (15 in all) 80.5%, and peer sends spread evenly over the three PCs.
-- **Fan-out 2 beats 3 in the lab**: 47.2% of the zone against 34.7%, 1.08 duplicates per new copy against 1.45, median age
-  283 ms against 1,889 ms. Past 2 the sends per update stop growing (29, 33, 29) as copies queue behind each program's 256 in
-  flight (D362). D345's simulation had no 16-program list, no in-flight limit and no slow link.
-- **Hop limit**: 3, 7 and 12 reach the same share (38.9 ± 4.6, 34.7, 33.7%); copies stop at about 2 hops.
-- **Lease**: renewals ~ 3 x 3,000 / lease (1,899, 990, 441, 202 a second); no latency, CPU or network cost from 5 to 40 s.
-- **Outage**: at 45 s every offline claim resent found its offer ended (60 s offers, D441): 1,848 speculative, 1,851 unknown,
-  0 to reconciliation; 28% unknown at 5 s and 51% at 20 s.
-- **30 reports "unaccounted" at 45 s** (runs 2, 3, 4: 12, 16, 2): each was sent once and then its program went offline, or was
-  still resending its outbox, when the run ended; all 30 are in that program's outbox file at the end, where the load program
-  leaves an outage still on when it stops. Not lost.
-- **Tries**: 1 try fails 402k peer messages a run, 3 fail 185k, 5 fail 142k (the last step within the spread).
+  PC, client PC 1's ten and 20000-20005; client PC 3's programs get almost no copies (one baseline run of the earlier sweeps:
+  PC 1 sent 3.3 million copies to PC 2 and 31,521 to PC 3; not recounted on the reruns). Coverage follows 16 / (3 x programs - 1):
+  25.9% at 20 programs (bound 27.1%), 13.0% at 40 (13.4%); at 5 programs (15 in all) 87.0%.
+- **Fan-out 2 reaches nearly as much as 3 for far less**: 45.8% of the zone against 47.5%, 28.5 sends per update against
+  44.4, 1.14 duplicates per new copy against 1.75, median age 43 ms against 1,346 ms. At 3 and 5 the 256 copies in flight
+  (D362) are full: 2.1 and 6.0 million copies held a run, against 799 at 2; peer sends 77k/s at 2, 118k at 3, 121k at 5.
+  The earlier sweeps' "2 beats 3" (47.2% against 34.7%) was the slow link's; it does not hold on the reruns.
+- **Hop limit**: 3 reached 50.5%, 7 and 12 47.5% and 47.9%; 3 held almost no copies (1,139 a run) and its median age was
+  64 ms against 1,346 ms; copies stop at about 2 hops.
+- **Lease**: renewals ~ 3 x 3,000 / lease (1,996, 963, 416, 215 a second); no latency or CPU trend from 5 to 40 s, network
+  within 15%.
+- **Programs**: no latency trend; client PC CPU p95 7.4% at 5 programs to 17.7% at 40.
+- **Outage**: reconciliation median 3.1, 13.2 and 41.4 s (45 s runs: 66.3, 27.8, 30.2 s). At 45 s nearly every offline
+  claim found its offer ended (60 s offers, D441): 2,637 speculative, 2,637 unknown a run, 9 to reconciliation in all
+  (1, 1, 7); 20% unknown at 5 s and 52% at 20 s. `workload_claim_no_offer` at 45 s: 103, 0, 103.
+- **Tries**: 1 try fails 363k peer messages a run, 3 fail 202k, 5 fail 140k, all within the spread; the runs of one
+  number had the same outages (16, 19, 18), and run by run 3 saved 44-45% of 1's failures and 5 a further 15-36%.
 
 <!-- PENDING-RERUN (D531) -->
 ## The end-to-end session on the six PCs (2026-12-03)
@@ -502,25 +518,31 @@ the page on client PC 1 (client ID 11) driven through its API in the order of `d
 
 | | Phase 2 cells, 2026-12-04 | Earlier Phase 2 cells, 2026-11-29 | Stress and extra runs | Parameter sweeps | Phase 1 scenarios again |
 |---|---|---|---|---|---|
-| Runs | 42 | 50 | 61 | 90 | 15 |
+| Runs | 42 | 50 | 57 | 54 (2026-12-04/05) | 15 |
 | Simulated users, most at once | 15,000 | 15,000 | 39,000 | 3,000 | -- |
-| Requests sent | 8,649,332 | 10,433,376 | 40,387,304 | 17,369,170 | 14,742,164 |
-| Answered | 8,648,187 | 10,431,181 | 40,184,610 | 17,369,140 | 14,742,164 |
-| Gave up after all retries | 1,145 | 2,195 | 202,694 | 0 | 0 |
-| Still in an outbox when the run ended | 0 | 0 | 0 | 30 | -- |
-| Unaccounted for | 0 | 0 | 0 | 0 | 0 |
-| Phase 2 actions | 14,168,631 | 17,130,849 | -- | 28,137,561 | -- |
-| Digest checkpoints compared | 36,067 | 43,632 | 48,872 | 81,140 | 8,514 |
+| Requests sent | 8,649,332 | 10,433,376 | -- | -- | 14,742,164 |
+| Answered | 8,648,187 | 10,431,181 | -- | -- | 14,742,164 |
+| Gave up after all retries | 1,145 | 2,195 | -- | -- | 0 |
+| Still in an outbox when the run ended | 0 | 0 | -- | -- | -- |
+| Unaccounted for | 0 | 0 | -- | -- | 0 |
+| Phase 2 actions | 14,168,631 | 17,130,849 | -- | 17,477,172 | -- |
+| Digest checkpoints compared | 36,067 | 43,632 | 43,659 | 48,002 | 8,514 |
 | Digest mismatches | 0 | 0 | 0 | 0 | 0 |
 | Directory digest mismatches | 0 | 0 | 2 (one node's copy in `ph2light-12000`, repaired) | 0 | -- |
 | Claims digest mismatches | 0 | 0 | 2 (the same) | 0 | -- |
 
 The 2026-12-04 column is the ten cells (30 runs), `ph2skew-1000` (3) and the three score cells (9); all 1,145 that gave
-up were in `ph2users-5000`. The stress and extra column still holds the 5 runs of `ph2skew-1000` of 2026-12-01.
+up were in `ph2users-5000`. The stress and extra column still holds the 5 runs of `ph2skew-1000` of 2026-12-01; with batch 2
+it drops the 13 runs of `ph2fault-100`, `ph2fault-1750` and `ph2random-1000` of 2026-12-01 (3,015,965 sent, all answered,
+11,490 checkpoints) and adds their 9 reruns (6,277 checkpoints, 0 mismatches). The request rows of the stress and extra
+column and the sweeps column <!-- PENDING-RERUN (D531) --> wait for `phase2_requests.py` over the batch-2 runs (the stress
+runs alone: 202,694 gave up, 0 unaccounted). The earlier sweeps (90 runs of 2026-12-02/03: 17,369,170 sent, 17,369,140
+answered, 30 in an outbox, 0 unaccounted, 28,137,561 actions, 81,140 checkpoints, 0 mismatches) are kept as the earlier record.
 <!-- PENDING-RERUN (D531) --> every column but the first. The 3 December runs come on top: the afternoon's 9 (5,357,083 sent, 36,173 gave
 up, all on client PC 2, 0 unaccounted, 8,812 checkpoints, 0 mismatches) and the evening's 15 of the score comparison
-(2,837,454 sent, all answered, 0 unaccounted, 13,256 checkpoints, 0 mismatches), since run again. 282 runs in all;
-without the Phase 1 scenarios, 267 runs and 85,033,719 reports.
+(2,837,454 sent, all answered, 0 unaccounted, 13,256 checkpoints, 0 mismatches), since run again. Before batch 2: 282 runs in all;
+without the Phase 1 scenarios, 267 runs and 85,033,719 reports. With batch 2 and the earlier runs kept: 345 runs, 330
+without the Phase 1 scenarios; reports to be totalled once batch 2's requests are counted.
 
 <!-- PENDING-RERUN (D531) -->
 ## Phase 1 scenarios on the Phase 2 build
