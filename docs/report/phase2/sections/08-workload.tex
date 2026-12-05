@@ -156,7 +156,7 @@ Step & What is done & Scenarios \\
 \subsection{One report, traced through the system}
 \label{sec:trace}
 
-Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it. Table~\ref{tab:trace} follows one report of the session: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
+Every request carries one ID from its first send to its last event, the client's ID and the client's own counter, and every node and program logs that ID with each step. A report can therefore be followed through every process that touched it, which makes the incident service traceable request by request. Table~\ref{tab:trace} follows one report of the session: the page's first report, a medical need of severity 4 in zone~2, made while 300 load users ran the whole lifecycle. Its times are from the page's send, each on the clock of the machine that logged the step; the nodes' clocks were within a few milliseconds of the client PC's.
 
 \begin{table}[!htb]
 \centering\small

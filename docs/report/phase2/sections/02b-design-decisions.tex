@@ -346,7 +346,7 @@ Table~\ref{tab:tradeoffs} sets the fourteen decisions side by side, and Table~\r
 
 {\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{longtable}{@{}P{2.25cm}P{3.25cm}P{3.0cm}P{3.75cm}P{3.0cm}@{}}
-\caption{The fourteen major decisions of Phase~2: what was chosen, the main alternative turned down, what the choice costs, and the measured evidence.}\label{tab:tradeoffs}\\
+\caption{The fourteen major decisions of Phase~2: what was chosen, the main alternative turned down, what the choice costs, and the measured evidence. Each names the design-log entries where its options and reasons are recorded in full.}\label{tab:tradeoffs}\\
 \toprule
 Decision & Chosen & Rejected & Cost or trade-off & Evidence \\
 \midrule
@@ -356,30 +356,30 @@ Decision & Chosen & Rejected & Cost or trade-off & Evidence \\
 \midrule
 \endhead
 \multicolumn{5}{@{}l}{\textit{Carried over from Phase~1}} \\
-Ordering the log & rotating rounds: each node sends its batches by round, all apply one merged order & keeping Raft's leader; a share of responders per node & a silent node holds every round until dropped; every node sends every round & 12,000 reports a second held on the Phase~2 build (Table~\ref{tab:regression}); 15,171 operations a second (Table~\ref{tab:stress}) \\
-Who plans a report & a bid round per report; lowest expected wait plans; bid order is takeover order & leader dispatch; ranking from old heartbeats & 20~ms window per report; split rounds plan a report twice & fairness 0.99 to 1.00; slowed node 3.8\% (Table~\ref{tab:election}); 31\% split at 1,000 users per PC (Table~\ref{tab:races}) \\
-Who fails & the three nodes draw tickets; the highest goes silent for 1 to 20~s & votes through the log; the leader's own draw & a new message and state machine; nodes may log a round differently & 16 elected faults, all rejoins confirmed, none gave up (Table~\ref{tab:faultload}) \\
+Ordering the log {\scriptsize\newline Design log D249} & rotating rounds: each node sends its batches by round, all apply one merged order & keeping Raft's leader; a share of responders per node & a silent node holds every round until dropped; every node sends every round & 12,000 reports a second held on the Phase~2 build (Table~\ref{tab:regression}); 15,171 operations a second (Table~\ref{tab:stress}) \\
+Who plans a report {\scriptsize\newline Design log D2, D45, D110} & a bid round per report; lowest expected wait plans; bid order is takeover order & leader dispatch; ranking from old heartbeats & 20~ms window per report; split rounds plan a report twice & fairness 0.99 to 1.00; slowed node 3.8\% (Table~\ref{tab:election}); 31\% split at 1,000 users per PC (Table~\ref{tab:races}) \\
+Who fails {\scriptsize\newline Design log D158} & the three nodes draw tickets; the highest goes silent for 1 to 20~s & votes through the log; the leader's own draw & a new message and state machine; nodes may log a round differently & 16 elected faults, all rejoins confirmed, none gave up (Table~\ref{tab:faultload}) \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{The directory}} \\
-Where presence and claims live & two more state machines on the one shared log & a separate gossip-replicated directory & every renewal is a log write; a lone node takes no writes & 0 directory mismatches; converged within 183~ms at p99 (Table~\ref{tab:s5}) \\
-How leases end & a clock carried in the log; 10~s lease, 5~s grace, 1~s tick & rounds of the log; each node's own clock & a node's clock running ahead shortens leases; nothing expires while the cloud cannot commit & 0 records expired with 5~s outages, about 1,640 with 20~s (Table~\ref{tab:hardlab}); renewals follow the lease, latency does not (Table~\ref{tab:swlease}) \\
-Who writes & one node per user or resource, chosen by a hash over the view; any node answers a discovery & every node proposes; a bid per write & no backstop: a write whose proposer is dropped gets no answer & writes at most 172~ms p99 at the node (Figure~\ref{fig:oplat}); 2 to 3\% unanswered at the client (Table~\ref{tab:clientcalls}) \\
+Where presence and claims live {\scriptsize\newline Design log D280, D289, D370} & two more state machines on the one shared log & a separate gossip-replicated directory & every renewal is a log write; a lone node takes no writes & 0 directory mismatches; converged within 183~ms at p99 (Table~\ref{tab:s5}) \\
+How leases end {\scriptsize\newline Design log D281, D284} & a clock carried in the log; 10~s lease, 5~s grace, 1~s tick & rounds of the log; each node's own clock & a node's clock running ahead shortens leases; nothing expires while the cloud cannot commit & 0 records expired with 5~s outages, about 1,640 with 20~s (Table~\ref{tab:hardlab}); renewals follow the lease, latency does not (Table~\ref{tab:swlease}) \\
+Who writes {\scriptsize\newline Design log D287, D376} & one node per user or resource, chosen by a hash over the view; any node answers a discovery & every node proposes; a bid per write & no backstop: a write whose proposer is dropped gets no answer & writes at most 172~ms p99 at the node (Figure~\ref{fig:oplat}); 2 to 3\% unanswered at the client (Table~\ref{tab:clientcalls}) \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{The peer link and dissemination}} \\
-How peers talk & UDP with the cloud's remote-call library; 3 tries of 500~ms, one ID & TCP between every pair; relaying through the cloud & 1,400 bytes per message; loss seen only by a missing acknowledgement & 37.2~ms p50, 99.9\% acknowledged (Table~\ref{tab:s6}); cloud ratio 1.000 (Table~\ref{tab:s6cloud}) \\
-How zone updates spread & push gossip, fan-out 3, hop limit 7, by the reporter after commit & pull gossip; the cloud pushing to zones & duplicates; at most 16 programs per zone list; copies queue past 256 in flight & 48.0\% reached (Table~\ref{tab:s6}); fan-out 2 and hop limit 3 reached about as much with fewer copies and less delay (Tables~\ref{tab:swfanout}, \ref{tab:swhops}) \\
+How peers talk {\scriptsize\newline Design log D312, D339} & UDP with the cloud's remote-call library; 3 tries of 500~ms, one ID & TCP between every pair; relaying through the cloud & 1,400 bytes per message; loss seen only by a missing acknowledgement & 37.2~ms p50, 99.9\% acknowledged (Table~\ref{tab:s6}); cloud ratio 1.000 (Table~\ref{tab:s6cloud}) \\
+How zone updates spread {\scriptsize\newline Design log D340, D345} & push gossip, fan-out 3, hop limit 7, by the reporter after commit & pull gossip; the cloud pushing to zones & duplicates; at most 16 programs per zone list; copies queue past 256 in flight & 48.0\% reached (Table~\ref{tab:s6}); fan-out 2 and hop limit 3 reached about as much with fewer copies and less delay (Tables~\ref{tab:swfanout}, \ref{tab:swhops}) \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{Claims and conflicts}} \\
-How claims are decided & counted against capacity; first in log order; token is the log index; online conflicts refused, offline ones reconciled & vector clocks; a quorum confirmation; exclusive claims & claims need a majority; owner self-stated; entries do not run out & 0 claims mismatches (Table~\ref{tab:s8}); 402 entries a run, 104 settled by a release (Table~\ref{tab:s8settle}) \\
+How claims are decided {\scriptsize\newline Design log D374--D376, D378} & counted against capacity; first in log order; token is the log index; online conflicts refused, offline ones reconciled & vector clocks; a quorum confirmation; exclusive claims & claims need a majority; owner self-stated; entries do not run out & 0 claims mismatches (Table~\ref{tab:s8}); 402 entries a run, 104 settled by a release (Table~\ref{tab:s8settle}) \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{Offline operation}} \\
-What offline means & a gate in every socket; reports and claims kept on disk under their own IDs & only stopping new sends; a queue in memory & an answer on its way is lost and resent; 10,000 per outbox & every queued report answered; 13.3~s reconciliation at p50 (Table~\ref{tab:s7}) \\
-Updates for absent peers & held by the sender: 100 a peer, 10,000 in all, 300~s & a second holder; the cloud & lost if the sender leaves for good; most held copies dropped at the limit & 55,691 delivered later, 2.3 million dropped at the limit a run (Table~\ref{tab:s7held}) \\
-What offline users may do & only add: a report, a peer update, a speculative claim & offline edits with merge rules; a cloud catch-up & no offers offline; no zone updates after 300~s away & none expired (Table~\ref{tab:s7}); offers end during long outages (Table~\ref{tab:swoutage}) \\
+What offline means {\scriptsize\newline Design log D400, D402, D414} & a gate in every socket; reports and claims kept on disk under their own IDs & only stopping new sends; a queue in memory & an answer on its way is lost and resent; 10,000 per outbox & every queued report answered; 13.3~s reconciliation at p50 (Table~\ref{tab:s7}) \\
+Updates for absent peers {\scriptsize\newline Design log D407--D409} & held by the sender: 100 a peer, 10,000 in all, 300~s & a second holder; the cloud & lost if the sender leaves for good; most held copies dropped at the limit & 55,691 delivered later, 2.3 million dropped at the limit a run (Table~\ref{tab:s7held}) \\
+What offline users may do {\scriptsize\newline Design log D412, D417} & only add: a report, a peer update, a speculative claim & offline edits with merge rules; a cloud catch-up & no offers offline; no zone updates after 300~s away & none expired (Table~\ref{tab:s7}); offers end during long outages (Table~\ref{tab:swoutage}) \\
 \midrule
 \multicolumn{5}{@{}l}{\textit{The planner and the experiments}} \\
-Planner resources & volunteers and offer units as rows of the responder table & a new plan field; a responder of several kinds & volunteer at its zone's centre; not told it was sent & by tests; Phase~1 scenarios unchanged (Table~\ref{tab:regression}) \\
-Experiments & one variable a sweep; six parameter sweeps; throughput in operations & a 27-cell grid; two points a sweep & interactions not measured; 3 runs a point & 330 runs, 0 unaccounted (Table~\ref{tab:totals}) \\
+Planner resources {\scriptsize\newline Design log D491} & volunteers and offer units as rows of the responder table & a new plan field; a responder of several kinds & volunteer at its zone's centre; not told it was sent & by tests; Phase~1 scenarios unchanged (Table~\ref{tab:regression}) \\
+Experiments {\scriptsize\newline Design log D446, D457} & one variable a sweep; six parameter sweeps; throughput in operations & a 27-cell grid; two points a sweep & interactions not measured; 3 runs a point & 330 runs, 0 unaccounted (Table~\ref{tab:totals}) \\
 \bottomrule
 \end{longtable}}
 

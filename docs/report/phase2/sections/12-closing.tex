@@ -49,7 +49,7 @@ This section lists what the results do not show, and what the system does not do
 % Checked: no dependency was added in Phase 2 (Cargo.toml is unchanged since Phase 1, and the
 % design log records no new library, AGENTS.md rule 6). Owners: say if your part uses a library.
 
-The spec requires the report to make clear which functions come from libraries, and which distributed protocols, consistency mechanisms and recovery procedures the team designed and built. Phase 2 added no library. The same two libraries do distributed-systems work as in Phase 1: tarpc makes the remote calls, now between peers as well, and openraft is still compiled in but is off in every lab run. Table~\ref{tab:library} draws the line for Phase 2.
+The spec requires the report to make clear which functions come from libraries, and which distributed protocols, consistency mechanisms and recovery procedures the team designed and built. Phase 2 added no library. The same two libraries do distributed-systems work as in Phase 1: tarpc makes the remote calls, now between peers as well, and openraft is still compiled in but is off in every lab run. Table~\ref{tab:library} draws the line for Phase 2: its left column is the library side of the implementation boundary, and its right column what the team implemented.
 
 \begin{table}[!htb]
 \centering\small
@@ -81,7 +81,7 @@ Raft: openraft 0.9.25 \cite{openraft}, built in but off in every lab run & The o
 \section{Team contributions}
 \label{sec:team}
 
-The team worked as one: decisions were discussed together, the parts were split for ownership but built to fit one system, and every member can explain the whole of it. For Phase 2 each member owned one mechanism, with its tests, its measurements, its demonstration scenario and its section of this report. Table~\ref{tab:team} lists the areas each member mainly built, from the project's history.
+The team worked as one: decisions were discussed together, the parts were split for ownership but built to fit one system, and every member can explain the whole of it. For Phase 2 each member owned one mechanism, with its tests, its measurements, its demonstration scenario and its section of this report. Table~\ref{tab:team} lists the areas each member mainly built, from the project's history. Each member's team role was the owner of one part, with a review pair: Noor Part~L, Omar Part~G, Wahiba Part~H, Yahia Part~I, Ahmed Part~J and Aabed Part~K, as the paragraphs below give.
 % From the team's Phase 2 progress and design-decision sheets (2026-11-29), which name each task's owners.
 
 \begin{table}[!htb]
