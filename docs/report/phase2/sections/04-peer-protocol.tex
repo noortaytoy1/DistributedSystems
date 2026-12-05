@@ -135,6 +135,30 @@ The application still opens no socket. The endpoint's socket is opened by the sa
 \textbf{Why UDP with the remote-call library.} Peers use the same remote-call library \cite{tarpc} and the same datagram adapter as the calls from clients to the cloud. That path was measured on the lab PCs in Phase 1 \cite{phase1}, so its delay and its losses were already known. UDP also keeps no connection state between dozens of programs, and a program that is offline or gone simply stops hearing, as a silenced node does. The cost is that every peer message must fit one datagram of 1,400 bytes with the library's wrapping. A test encodes the largest peer update, the largest acknowledgement and the largest discovery answer, and checks that each fits.
 % D312, D321. MAX_DATAGRAM_BYTES = 1,400 in proto.rs.
 
+\subsection{Local and remote: three ways users meet}
+\label{sec:localremote}
+
+A user's update can travel three ways, depending on where the other user runs, and the design uses the cheapest each time (Table~\ref{tab:localremote}). Users of the same program are tasks in one process: they share the program's peer endpoint, so an update that reaches the program reaches each of its users in the zone by a local call in memory, and a user never sends over the network to a user of its own program. Two programs on the same PC are separate processes: they exchange UDP datagrams through the operating system, addressed to the PC's own address, which the kernel delivers internally without touching the cable. Programs on different PCs exchange the same datagrams over the lab network. The code that sends is the same for the last two; only the address differs, which is location transparency at the level of the peer link. The calls to the cloud are a fourth kind, remote procedure calls to all three nodes at once, made transparent by the middleware: the application makes one call and does not know there are three nodes.
+
+\begin{table}[!htb]
+\centering\small
+\caption{The three ways an update reaches another user, and the calls to the cloud, with the course concept each illustrates. Round trips are those of the 1,000-users cell, p50 at the sender (Table~\ref{tab:p2ppc}).}
+\label{tab:localremote}
+\begin{tabularx}{\linewidth}{@{}P{2.6cm}LP{2.8cm}@{}}
+\toprule
+Between & How & Concept \\
+\midrule
+Users of one program & One process, shared endpoint: a zone update reaching the program is handed to each of its users in the zone in memory; no message, no socket & local invocation, shared memory, tasks in one process \\
+Programs on one PC & A UDP datagram to the PC's own address and the other program's port, delivered inside the kernel; acknowledged and retried like any peer message; round trip 34 to 41~ms & inter-process communication on one host \\
+Programs on different PCs & The same datagram over the lab network to the other PC's address and port; round trip 39 to 49~ms & remote communication by message passing, location transparency \\
+A program and the cloud & A remote procedure call (tarpc over UDP) sent to all three nodes; the first committed answer wins & remote procedure call, replication and failure transparency through middleware \\
+\bottomrule
+\end{tabularx}
+\end{table}
+% Code: gossip.rs (a peer is a program, D341), client.rs/p2p.rs (one endpoint per program, D319), loadgen.rs discover
+% filters out the program's own users (r.user.client != owner.client). Round trips from tab:p2ppc (same PC 33.6-41.1,
+% different PCs 38.6-48.9 ms at p50).
+
 \subsection{The peer update and its acknowledgement}
 
 All peer traffic uses one message, the peer update (Table~\ref{tab:p2pupdate}). It goes from one program to one other program and is answered by an acknowledgement. The acknowledgement is the call's reply, not a second kind of message, so the sender can time the round trip on its own clock. It covers one hop only: a program that forwards an update gets its own acknowledgement from the next one.
