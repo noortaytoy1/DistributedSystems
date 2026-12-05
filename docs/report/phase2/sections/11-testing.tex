@@ -57,6 +57,7 @@ Clocks & the node and client clock skew, measured from the traffic, before the s
 End-to-end session & every scenario in one session, in the order of Section~\ref{sec:session} & Yes: run on 5 December 2026 with 100 users per client PC, every step as planned (Table~\ref{tab:usecases}) \\
 Every request accounted for & every report a client sent is answered, given up or found in a node's log; the state, directory and claims digests are equal at equal log indexes & Yes: 8,649,332 reports in the 42 runs of 4 December, 0 unaccounted; 0 digest mismatches of any kind \\
 The cloud out of the peer path & the cloud's client-port bytes while programs exchange peer updates & Yes: the cloud carried 1.00 times the programs' cloud traffic, with up to 15.6 million peer sends a run \\
+Peers without the cloud & all three nodes silenced together for 20~s while 300 users run, and 20 more register & Yes: 412 peer updates delivered and acknowledged with no node reachable; the 20 registrations answered once the cloud was back; no report given up (Table~\ref{tab:cloudoff}) \\
 Phase 1 still passes & scenarios 1 to 4 and 9 on the Phase 2 build, with the lifecycle off & Yes: 15 runs, none gave up (Table~\ref{tab:regression}) \\
 \bottomrule
 \end{tabularx}

@@ -19,6 +19,7 @@ from the repository root with `.venv/bin/python analysis/phase2_extra/<script> <
 | `failover_tables.py` | tab:interrupted, tab:faultfaults (D529) | `analysis/out/phase2-failover/*.json` |
 | `races_table.py` | tab:races, tab:wonshare (D528) | `analysis/out/phase2-races/*.json` |
 | `perf-series.sh`, `perf-series2.sh` to `perf-series4.sh`, `spread-b1.sh`, `spread5000.sh` | the D531 reruns and their spread analysis | the six PCs, all on the performance profile |
+| `cloudoff_read.py` | tab:cloudoff (D532), with `cloudoff-driver.sh` and its cell `ph2cloudoff-100.toml` | the nodes' `silenced`/`rejoined`, every program's peer, report and presence lines |
 | `policy_summary.py` | tab:policy (D527), with `--latex` | the races JSON, the programs' summaries, `overloaded` |
 
 The lab drivers ran the extra series on the six PCs: `bw-series.sh` (D521), `tfault.sh` (D522), `session.sh` and

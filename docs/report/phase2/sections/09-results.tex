@@ -11,22 +11,22 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 
 \begin{table}[!htb]
 \centering\small
-\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs, the failure cells at 100 and 1,750 users per PC and the elected faults run 3 times each on 4 and 5 December; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build, 3 runs a cell on 4 and 5 December; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November, the 15 runs of the election's score on the evening of 3 December, the 90 runs of the parameter sweeps of 2 and 3 December and the 13 runs of the failure cells at 100 and 1,750 users per PC and the elected faults of 1 December, kept as the earlier record; and the runs of 5 December, with every PC on the performance power setting: the Phase~1 scenarios run again, 15 runs, and the end-to-end session, the repeated use cases and the 1,000-users network run, run again (their runs of 3 December stay in the afternoon column as the earlier record). The stress and extra column also holds the slowed-node cell's earlier 5 runs, of 1 December. Requests are counted over whole runs, warm-up included. The stress and extra runs' digests are those of the 52 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions are those of 29 November, the sweeps and the failure cells, and their directory and claims digests those of 29 November and the sweeps.}
+\caption{Every run, in total: the ten Phase~2 cells, the slowed-node cell and the election's three scores, which ran 3 times each on 4 December 2026 with every PC on the performance power setting (Section~\ref{sec:method}); the stress sweeps and the four extra cells (Sections~\ref{sec:stress} and~\ref{sec:p2more}), on the merged build with the same node and load programs, the failure cells at 100 and 1,750 users per PC and the elected faults run 3 times each on 4 and 5 December; the six parameter sweeps (Section~\ref{sec:sweeps}), on the same build, 3 runs a cell on 4 and 5 December; the nine runs of 3 December's afternoon, the end-to-end session, the repeated use cases, the four network runs and the failure at stress load (Sections~\ref{sec:usecases}, \ref{sec:stress} and~\ref{sec:p2more}); the earlier runs of the cells that ran again, the ten cells' 50 runs of 29 November, the 15 runs of the election's score on the evening of 3 December, the 90 runs of the parameter sweeps of 2 and 3 December and the 13 runs of the failure cells at 100 and 1,750 users per PC and the elected faults of 1 December, kept as the earlier record; and the runs of 5 December, with every PC on the performance power setting: the Phase~1 scenarios run again, 15 runs, and the end-to-end session, the repeated use cases and the 1,000-users network run, run again (their runs of 3 December stay in the afternoon column as the earlier record), and the run with the whole cloud off (Section~\ref{sec:p2more}). The stress and extra column also holds the slowed-node cell's earlier 5 runs, of 1 December. Requests are counted over whole runs, warm-up included. The stress and extra runs' digests are those of the 52 runs whose analysis fitted one PC; the earlier runs' Phase~2 actions are those of 29 November, the sweeps and the failure cells, and their directory and claims digests those of 29 November and the sweeps.}
 \label{tab:totals}
 \begin{tabular}{@{}P{3.4cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.6cm}@{}}
 \toprule
- & Phase 2 cells, 4 December & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Earlier runs, run again & 5 December: Phase 1 scenarios and three runs \\
+ & Phase 2 cells, 4 December & Stress and extra runs & Parameter sweeps & 3 December, afternoon & Earlier runs, run again & 5 December: Phase 1 scenarios and four runs \\
 \midrule
 % D531: columns 2, 3 and 5 changed with batch 2 (see the comment below the table).
-Runs & 42 & 57 & 54 & 9 & 168 & 18 \\
+Runs & 42 & 57 & 54 & 9 & 168 & 19 \\
 Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 15,000 & 3,000 \\
-Requests sent & 8,649,332 & 39,011,825 & 10,696,908 & 5,357,083 & 33,655,965 & 15,512,565 \\
-Answered & 8,648,187 & 38,809,131 & 10,696,875 & 5,320,910 & 33,653,740 & 15,512,565 \\
+Requests sent & 8,649,332 & 39,011,825 & 10,696,908 & 5,357,083 & 33,655,965 & 15,542,471 \\
+Answered & 8,648,187 & 38,809,131 & 10,696,875 & 5,320,910 & 33,653,740 & 15,542,471 \\
 Gave up after all retries & 1,145 & 202,694 & 0 & 36,173 & 2,195 & 0 \\
 Still in an outbox when the run ended & 0 & 0 & 33 & 0 & 30 & 0 \\
 Unaccounted for & 0 & 0 & 0 & 0 & 0 & 0 \\
-Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & 1,425,850 \\
-Digest checkpoints compared & 36,067 & 43,659 & 48,002 & 8,812 & 149,518 & 12,507 \\
+Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & 1,479,382 \\
+Digest checkpoints compared & 36,067 & 43,659 & 48,002 & 8,812 & 149,518 & 13,010 \\
 Digest mismatches & 0 & 0 & 0 & 0 & 0 & 0 \\
 Directory digest mismatches & 0 & 2 & 0 & 0 & 0 & 0 \\
 Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & 0 \\
@@ -41,7 +41,8 @@ Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & 0 \\
 % given up, per run. Column 6 (D531, batch 4, 2026-12-05 13:41-14:51): the 15 p2regress runs (analysis/out/p2regress/runs.csv:
 % sent, done, checkpoints) plus ph2session/100, ph2repeat/1000 and ph2bw/users1000 run-1 (phase2_requests: 85,034 + 484,452
 % + 200,905 sent, all answered; checkpoints 1,426 + 1,931 + 820; directory and claims digests 3 positions each, 0 mismatches;
-% actions from workload_done without peer_received: 168,215 + 918,890 + 338,745). D531: column 1 is the 42 runs of 2026-12-04 13:41-17:23 (analysis/out/phase2/summary.csv
+% actions from workload_done without peer_received: 168,215 + 918,890 + 338,745); plus ph2cloudoff/100 run-1 (D532: 29,906 sent,
+% all answered, 503 checkpoints, 5 + 5 digest positions, 53,532 actions). D531: column 1 is the 42 runs of 2026-12-04 13:41-17:23 (analysis/out/phase2/summary.csv
 % workload_actions and digest_checkpoints_compared summed over runs; requests from phase2_requests, perf/requests.log);
 % column 5 is the old column 1 (50 runs of 2026-11-29) plus the old evening column (15 score runs of 2026-12-03).
 % Batch 2 (D531): column 3 is the 54 sweep reruns of 2026-12-04/05 (analysis/out/phase2-sweeps/summary.csv, workload_actions
@@ -826,6 +827,34 @@ Users per PC & Runs & Operations a second & Detected, ms & p99 before, ms & p99 
 % runs/ph2tfault/6000/run-1..3 (a copy of ph2tuned-6000 with victim=leader silence_ms=20000, not kept in experiments/):
 % analysis/phase2_extra/tfault_read.py (analyze.fault_metrics' definitions; p99 over client PCs 1 and 3), phase2_ops.py (13,802,
 % 14,062, 14,139 ops/s), client_gave_up over whole runs (client PC 2: 542, 291, 405; PCs 1 and 3: 0), phase2_requests (0 unaccounted).
+
+\textbf{The whole cloud off, and the users between themselves.} A failure of all three nodes at once was run on 5 December, on the six PCs with every PC on the performance setting, to see what the users can still do without the cloud, and whether the cloud is ever a relay between them. 100 users on each client PC registered and ran the whole lifecycle with the cloud up. After 90~s all three nodes were silenced together for 20~s, the longest silence a node accepts, so no node read or answered anything; 3~s into the silence a new program of 20 users started on client PC~1 and tried to register. Table~\ref{tab:cloudoff} gives each period, summed over the client PCs.
+
+\begin{table}[!htb]
+\centering\small
+\caption{All three nodes silenced together for 20~s, with 100 users per client PC: what the users did, per second, summed over the three client PCs. One run, 5 December 2026. A peer update delivered is a new copy that its receiver acknowledged; zone updates are published only for committed results.}
+\label{tab:cloudoff}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Per second & 40 s before & Cloud off, 20 s & First 20 s back & 20 to 40 s back \\
+\midrule
+Reports sent & 135.1 & 44.0 & 111.0 & 143.8 \\
+Reports answered & 135.3 & 0.1 & 108.5 & 144.8 \\
+Peer updates delivered, peer to peer & 4,358 & 20.6 & 1,912 & 4,477 \\
+Zone updates published & 270.6 & 0.3 & 217.1 & 289.5 \\
+Discoveries answered & 75.8 & 0.1 & 61.5 & 78.5 \\
+Presence renewals & 81.1 & 0.1 & 50.0 & 87.5 \\
+Registrations, first or again & 14.8 & 0 & 24.6 & 13.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+While the cloud was off, the users kept talking to each other directly. 412 peer updates were delivered and acknowledged in the 20~s, sent by 29 of the 31 programs to programs on all three client PCs, with no node able to read or forward any of them: the peer link needs the cloud only to find a peer, and a program keeps the peers it found. What fell was everything that starts in the cloud. No report was answered, so no zone update was published, since a program publishes only a committed result, and each simulated user waits for its report before its next action, so the users made few peer sends of their own; that is the workload's pace, not a limit of the link. Discoveries, renewals and registrations got no answer and were retried. The 20 users that tried to register during the outage were not refused: each registration kept retrying and was answered 20 to 27~s after it was sent, once the cloud was back, and all 20 were in the directory, then found and renewed like the others. The nodes came back 20.0~s after the silence began, in step, with the same state. The first commit after the outage moved the log clock on by the 20~s it had stood still, past the lease and grace of the users whose renewal had not yet landed, so 278 of the 320 records expired at that commit on every node; their next renewal was answered as unknown, and each registered again at once, as the directory is designed to do (Section~\ref{sec:directory}). Within 20 to 40~s of the return, reports, peer updates and renewals were back at their rate before. Over the whole run no report gave up: all 29,906 were answered, none unaccounted for, and the nodes' state, directory and claims digests matched at every log position compared.
+% D532. runs/ph2cloudoff/100/run-1 (a copy of ph2users-100, WARMUP=30 MEASURED=210, driver cloudoff-driver.sh: ctl silence
+% --node 1,2,3 --ms 20000 at once at 90 s; start-users.sh --machine 1 --batch 9 --users 20 at +3 s). Table from
+% analysis/phase2_extra/cloudoff_read.py; the 412 accepted p2p_sent in the outage from 29 programs to 10.7.57.{193,140,129},
+% the late program's 20 first registrations at 25.1-31.8 s after the silence with latency 20.3-26.8 s; presence_lost 278 in
+% the first 20 s back; phase2_requests 29,906 sent and answered; checkpoints 503, directory and claims 5 positions, 0 mismatches.
 
 \textbf{The spec's fault model.} With the fault election on, the nodes elected one of themselves to go silent for 1 to 20 s, 20 to 30 s after the last silence ended, so 22 to 40 s apart, 5 or 6 times in each run, 16 in all, while 3,000 users ran the whole lifecycle; 15 of them fell while the users ran, and the last of the third run after they had stopped. Each silent node was left behind in about 177~ms and was a full member again about 233~ms after it returned. All 16 returns were confirmed by digest. No report gave up, and the state, directory and claims never differed. The reports answered a second were 1,326 against 1,331 with no faults, within the two intervals: at this load, faults every half minute cost the users no throughput.
 

@@ -493,6 +493,7 @@ table below in sync.
 | D529 | Each fault followed: elected or scripted, the requests it interrupted and who answered them, readiness and replay | L | Decided |
 | D530 | The stress comparison with Phase 1 uses Phase 1's own kind of rule; the peak is reported apart | L, amends D455 and D456's report text | Decided |
 | D531 | All six PCs on the performance power profile; the cells below stress load run again, and the report gives both | L | Decided, run 2026-12-04 |
+| D532 | The whole cloud off for 20 s: the users keep talking peer to peer, and registrations wait for the cloud | L | Decided, run 2026-12-05 |
 
 **Open decisions.** None remain in Phase 1's code: D5, D17, D39, D42, D52, D63 and D95 are settled, each in its
 own entry. Any entry marked `Open` in future was a conflict between the Phase 1 architecture document and the
@@ -12181,3 +12182,38 @@ These add to older entries without changing their text. An entry can have more t
   Phase 1 scenarios now share the work 30-35% a node, as in Phase 1 (node 1 had won 13-32% on 29 Nov).
   `session_facts.py` takes `SESSION_DAY` for the session's date. The report's regression, network, use-case and
   repeat tables, the totals, the series table and the lab-week figure give batch 4's runs.
+
+### D532 · The whole cloud off for 20 s: the users keep talking peer to peer, and registrations wait for the cloud
+
+- **Date:** 2026-12-05 · **Part:** L · **Status:** Decided, run 2026-12-05 · **Decided by:** Noor Emam ("make the users
+  register and the cloud nodes are there … then disconnect the cloud nodes … see if the p2p still works … this makes sure
+  that the cloud nodes dont function as a relay"), the method on the agent's recommendation.
+- **Context.** The report showed the cloud carries no peer traffic by its byte counters, and that one node's failure
+  is survived, but no run took the whole cloud away. The spec's Phase 2 asks that users talk directly once they have found
+  each other, and the question was whether that holds when no node is there at all, and what a registration does then.
+- **Options considered.** (1) Silence all three nodes at once with `ctl silence`, the fault gate every scenario uses
+  (D174): no node reads or answers clients, and they return by themselves. (2) Kill and restart the three node processes:
+  closer to a power cut, but a restart of all three at once is the open two-failure case of Phase 1 and would test that
+  instead. (3) Cut the client PCs' routes to the nodes: needs root on the client PCs.
+- **Decision.** Option 1, for 20 s, the longest silence a node accepts (`ctl` refuses more). One run of a copy of
+  `ph2users-100` (WARMUP 30, MEASURED 210); the driver silences nodes 1, 2 and 3 together 90 s after the programs start,
+  and 3 s later starts a new program of 20 users on client PC 1 (`--batch 9`, client 19000) to register during the outage.
+- **Why.** It is the same fault the other scenarios use, so the result reads against theirs; it needs no root and no
+  restart; and 20 s is longer than a lease and its grace (10 s + 5 s), so the directory's clock behaviour shows too.
+- **Consequences / outcome.** With no node reachable, 412 peer updates were delivered and acknowledged in the 20 s, sent by
+  29 of the 31 programs to programs on all three client PCs: the link needs the cloud only to discover a peer. Gossip all
+  but stopped, because a program publishes only committed results, and the simulated users wait for their report before
+  their next action, so their own peer sends fell to 20.6/s; that is the workload's pace, not the link's. Reports,
+  discoveries, renewals and registrations got no answer and kept retrying; none gave up. The 20 late registrations were
+  answered 20.3 to 26.8 s after they were sent, once the cloud was back, and all 20 users were then found and renewed. The
+  first commit after the outage moved the log clock on by the 20 s it had stood still, so 278 of the 320 records expired at
+  that commit on every node and their users registered again at once (D281's log clock, as designed). Rates were back to
+  their earlier values 20 to 40 s after the return. 29,906 reports, all answered, none unaccounted; 503 checkpoints and
+  5 + 5 directory and claims digest positions, no mismatch. A first attempt asked for 30 s, which `ctl` refused, and a
+  frontend left by the demo page was still talking to the cloud, so the runner dropped it; the demo page server is stopped
+  during runs.
+- **Where.** `analysis/phase2_extra/cloudoff_read.py` (the table); the driver `analysis/phase2_extra/cloudoff-driver.sh` and the cell `ph2cloudoff-100.toml` beside it, as in this
+  entry; `runs/ph2cloudoff/100/run-1`. Report: section 11.8's paragraph and `tab:cloudoff`, `tab:labtests`, `tab:totals`,
+  `tab:series`.
+- **How we check it.** `cloudoff_read.py` on the run; `analysis/phase2_requests.py` for the requests.
+- **Report notes.** One run, so no interval; the 20 s is the gate's limit, not a design choice of Phase 2.
