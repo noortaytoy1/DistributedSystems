@@ -10,10 +10,10 @@ reruns (`analysis/out/phase2/summary.csv`, `analysis/out/perf/*.log`); the earli
 `ph2fault-1750` and `ph2random-1000`, ran again 2026-12-04 20:42 to 2026-12-05 01:49, 3 runs a cell, same build and order
 (`analysis/out/phase2-sweeps/summary.csv`; the three extra cells from their cached run JSONs in `analysis/out/phase2/runs`,
 `analysis/out/phase2-failover`, `analysis/out/phase2-races`). `ph2random-1000` now ran the full profile's 120 s, not 300 s.
-Sections marked PENDING-RERUN still hold the earlier runs: the directory's hard-case rows of the outage and lease
-sweeps and the sweeps' directory recount (their readers stream the raw node logs, not run while the stress series uses the
-lab), the stress series (batch 3), and the Phase 1 scenarios, network
-runs, repeated use cases and session (batch 4).
+Batch 2's whole-run request totals, the directory's hard-case rows of the outage and lease sweeps and the sweeps'
+directory recount are in too (`analysis/out/perf/requests-sweeps.log`, `requests-extra.log`, `dir_window-b2.log`,
+`dir_recount-b2.log`). Sections marked PENDING-RERUN still hold the earlier runs: the stress series (batch 3), and the
+Phase 1 scenarios, network runs, repeated use cases and session (batch 4).
 
 | Users per PC | Plan time ms, nodes 1/2/3, before -> after | Node 1 won %, before -> after | Report p50 ms | Report p99 ms |
 |---|---|---|---|---|
@@ -315,7 +315,7 @@ Each process (ps every 5 s): load programs 19 MB and 0.15 cores (client PC 1), 2
 and 0.06 (client PC 3); nodes 376 to 389 MB and 1.87 to 2.23 cores. Node memory grew from 170-176 MB at 150 s to
 382-396 MB at the end (`resource_usage`).
 
-### The directory's hard cases in the lab (measured window, per run; first six rows 3 runs of 2026-12-04, the rest 5 runs, <!-- PENDING-RERUN (D531) -->)
+### The directory's hard cases in the lab (measured window, per run, 3 runs a row; the first six rows of 2026-12-04, the sweeps' rows of 2026-12-04/05)
 
 | Cell | Registrations | Renewals | Revived | Expired | Renewals unknown |
 |---|---|---|---|---|---|
@@ -325,13 +325,14 @@ and 0.06 (client PC 3); nodes 376 to 389 MB and 1.87 to 2.23 cores. Node memory 
 | 1,000, node silenced | 15,829 ± 642 | 96,359 ± 1,036 | 13 ± 26 | 0 | 0 |
 | Outages 10% | 16,161 ± 1,030 | 93,923 ± 4,395 | 12 ± 26 | 509 ± 631 | 0 |
 | Outages 30% | 16,248 ± 662 | 87,329 ± 1,072 | 4 ± 9 | 1,652 ± 201 | 3 ± 11 |
-| Outages of 5 s | 16,732 ± 335 | 93,746 ± 389 | 5 ± 5 | 2 ± 2 | 1 ± 1 |
-| Outages of 20 s | 15,612 ± 724 | 86,891 ± 1,267 | 35 ± 31 | 1,436 ± 511 | 8 ± 5 |
-| Outages of 45 s | 14,236 ± 605 | 78,172 ± 1,785 | 23 ± 15 | 823 ± 272 | 6 ± 5 |
-| Lease of 5 s | 15,462 ± 165 | 189,805 ± 2,732 | 218 ± 299 | 7 ± 8 | 6 ± 7 |
-| Lease of 40 s | 15,738 ± 154 | 19,498 ± 89 | 0 | 0 | 0 |
+| Outages of 5 s | 17,261 ± 511 | 94,340 ± 773 | 1 ± 4 | 0 | 0 |
+| Outages of 20 s | 16,250 ± 897 | 87,253 ± 498 | 6 ± 24 | 1,637 ± 137 | 0 |
+| Outages of 45 s | 15,044 ± 830 | 80,249 ± 1,698 | 1 ± 3 | 859 ± 412 | 0 |
+| Lease of 5 s | 15,939 ± 298 | 193,467 ± 521 | 153 ± 353 | 0 | 0 |
+| Lease of 40 s | 16,170 ± 688 | 19,298 ± 348 | 0 | 0 | 0 |
 
-Superseded 0 in every run (no program restarted mid-run). The cached `directory_expired` is at the log's end and adds
+Superseded 0 in every run (no program restarted mid-run). Sweeps' rows from `analysis/out/perf/dir_window-b2.log`; in the
+45 s outage runs the directory ended with 2,845, 2,800 and 2,978 records (programs still offline at the end). The cached `directory_expired` is at the log's end and adds
 the records that ran out after the load stopped.
 
 ### The peer link by PC pair (1,000 users per PC, the 3 runs of 2026-12-04)
@@ -346,12 +347,13 @@ Messages a run (mean of 3, a run with none counting 0); round trip p50 / p99, th
 (run 3 sent one message from PC 1 and none from PCs 2 and 3). The ~40 ms is the datagram transport's 20 ms combining wait each way
 (`COMBINE_WAIT`, D236, D246).
 
-<!-- PENDING-RERUN (D531) -->
 ### Directory comparisons, recounted
 
-`analyze.directory_states_compared` counts every log index any node logged. Recounted over the 90 earlier sweep runs of 2026-12-02/03, only
-310 of 49,067 logged positions were logged by two or more nodes, the same as the claims' 310, with 0 mismatches. The
-state checkpoints (81,140 compared) chain every command, directory and claims commands included.
+`analyze.directory_states_compared` counts every log index any node logged. Recounted over the 54 sweep runs of 2026-12-04/05
+(`analysis/phase2_extra/dir_recount.py`, `analysis/out/perf/dir_recount-b2.log`), only 173 of 28,154 logged positions were
+logged by two or more nodes, the same as the claims' 173, with 0 mismatches. The state checkpoints (48,002 compared) chain
+every command, directory and claims commands included. The 90 earlier sweep runs of 2026-12-02/03: 310 of 49,067, the same
+for the claims, 0 mismatches; 81,140 checkpoints.
 
 ## Races in the election (2026-12-03, D528, `analysis/phase2_races.py`, whole runs)
 
@@ -419,8 +421,9 @@ point, the chosen value in bold. Each sweep's baseline ran in the same session: 
 programs, `ph2outage-20000` for outage and tries. The peer link was healthy: peer p99 47 to 56 ms in every cell (the earlier
 sweeps of 2026-12-02/03, 5 runs a point, had client PC 2's Wi-Fi link slow, 180 to 680 ms; they are in
 `analysis/out/powersave/phase2-sweeps`). Measured time: 8,677,334 reports answered, 0 gave up, 0 expired; 48,002 checkpoints
-and 173 claims digests compared, 0 mismatches. Whole-run request accounting (`phase2_requests.py`) <!-- PENDING-RERUN (D531) -->:
-not run while the stress series uses the lab.
+and 173 claims digests compared, 0 mismatches. Whole-run request accounting (`phase2_requests.py`,
+`analysis/out/perf/requests-sweeps.log`): 10,696,908 sent, 10,696,875 answered, 0 gave up, 33 still in an outbox at the
+run's end (all in `ph2outage-45000`: 16, 13 and 4), 0 unaccounted.
 
 ### Gossip fan-out
 
@@ -520,11 +523,11 @@ the page on client PC 1 (client ID 11) driven through its API in the order of `d
 |---|---|---|---|---|---|
 | Runs | 42 | 50 | 57 | 54 (2026-12-04/05) | 15 |
 | Simulated users, most at once | 15,000 | 15,000 | 39,000 | 3,000 | -- |
-| Requests sent | 8,649,332 | 10,433,376 | -- | -- | 14,742,164 |
-| Answered | 8,648,187 | 10,431,181 | -- | -- | 14,742,164 |
-| Gave up after all retries | 1,145 | 2,195 | -- | -- | 0 |
-| Still in an outbox when the run ended | 0 | 0 | -- | -- | -- |
-| Unaccounted for | 0 | 0 | -- | -- | 0 |
+| Requests sent | 8,649,332 | 10,433,376 | 39,011,825 | 10,696,908 | 14,742,164 |
+| Answered | 8,648,187 | 10,431,181 | 38,809,131 | 10,696,875 | 14,742,164 |
+| Gave up after all retries | 1,145 | 2,195 | 202,694 | 0 | 0 |
+| Still in an outbox when the run ended | 0 | 0 | 0 | 33 | -- |
+| Unaccounted for | 0 | 0 | 0 | 0 | 0 |
 | Phase 2 actions | 14,168,631 | 17,130,849 | -- | 17,477,172 | -- |
 | Digest checkpoints compared | 36,067 | 43,632 | 43,659 | 48,002 | 8,514 |
 | Digest mismatches | 0 | 0 | 0 | 0 | 0 |
@@ -534,15 +537,15 @@ the page on client PC 1 (client ID 11) driven through its API in the order of `d
 The 2026-12-04 column is the ten cells (30 runs), `ph2skew-1000` (3) and the three score cells (9); all 1,145 that gave
 up were in `ph2users-5000`. The stress and extra column still holds the 5 runs of `ph2skew-1000` of 2026-12-01; with batch 2
 it drops the 13 runs of `ph2fault-100`, `ph2fault-1750` and `ph2random-1000` of 2026-12-01 (3,015,965 sent, all answered,
-11,490 checkpoints) and adds their 9 reruns (6,277 checkpoints, 0 mismatches). The request rows of the stress and extra
-column and the sweeps column <!-- PENDING-RERUN (D531) --> wait for `phase2_requests.py` over the batch-2 runs (the stress
-runs alone: 202,694 gave up, 0 unaccounted). The earlier sweeps (90 runs of 2026-12-02/03: 17,369,170 sent, 17,369,140
+11,490 checkpoints) and adds their 9 reruns (1,640,486 sent, all answered, `analysis/out/perf/requests-extra.log`; 6,277 checkpoints,
+0 mismatches); all 202,694 that gave up were in the stress runs <!-- PENDING-RERUN (D531) --> (batch 3). The sweeps
+column's 33 in an outbox were all in `ph2outage-45000` (`analysis/out/perf/requests-sweeps.log`). The earlier sweeps (90 runs of 2026-12-02/03: 17,369,170 sent, 17,369,140
 answered, 30 in an outbox, 0 unaccounted, 28,137,561 actions, 81,140 checkpoints, 0 mismatches) are kept as the earlier record.
 <!-- PENDING-RERUN (D531) --> every column but the first. The 3 December runs come on top: the afternoon's 9 (5,357,083 sent, 36,173 gave
 up, all on client PC 2, 0 unaccounted, 8,812 checkpoints, 0 mismatches) and the evening's 15 of the score comparison
 (2,837,454 sent, all answered, 0 unaccounted, 13,256 checkpoints, 0 mismatches), since run again. Before batch 2: 282 runs in all;
 without the Phase 1 scenarios, 267 runs and 85,033,719 reports. With batch 2 and the earlier runs kept: 345 runs, 330
-without the Phase 1 scenarios; reports to be totalled once batch 2's requests are counted.
+without the Phase 1 scenarios, and 97,371,113 reports sent in those 330, none unaccounted.
 
 <!-- PENDING-RERUN (D531) -->
 ## Phase 1 scenarios on the Phase 2 build

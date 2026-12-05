@@ -22,12 +22,12 @@ All results in this section come from the six lab PCs, on the final Phase 2 buil
 Runs & 42 & 57 & 54 & 9 & 168 & 15 \\
 % PENDING-RERUN (D531)
 Simulated users, most at once & 15,000 & 39,000 & 3,000 & 27,000 & 15,000 & -- \\
-% PENDING-RERUN (D531): columns 2 and 3 of the five request rows wait for phase2_requests.py over the runs of 2026-12-04/05.
-Requests sent & 8,649,332 & -- & -- & 5,357,083 & 33,655,965 & 14,742,164 \\
-Answered & 8,648,187 & -- & -- & 5,320,910 & 33,653,740 & 14,742,164 \\
-Gave up after all retries & 1,145 & -- & -- & 36,173 & 2,195 & 0 \\
-Still in an outbox when the run ended & 0 & -- & -- & 0 & 30 & -- \\
-Unaccounted for & 0 & -- & -- & 0 & 0 & 0 \\
+% PENDING-RERUN (D531): column 2's stress runs in the five request rows (batch 3).
+Requests sent & 8,649,332 & 39,011,825 & 10,696,908 & 5,357,083 & 33,655,965 & 14,742,164 \\
+Answered & 8,648,187 & 38,809,131 & 10,696,875 & 5,320,910 & 33,653,740 & 14,742,164 \\
+Gave up after all retries & 1,145 & 202,694 & 0 & 36,173 & 2,195 & 0 \\
+Still in an outbox when the run ended & 0 & 0 & 33 & 0 & 30 & -- \\
+Unaccounted for & 0 & 0 & 0 & 0 & 0 & 0 \\
 % PENDING-RERUN (D531)
 Phase 2 actions & 14,168,631 & -- & 17,477,172 & -- & 50,241,384 & -- \\
 % PENDING-RERUN (D531)
@@ -54,11 +54,13 @@ Claims digest mismatches & 0 & 2 & 0 & 0 & 0 & -- \\
 % (digests 1,642 + 4,588 + 5,260) and adds their 9 reruns (1,044 + 2,733 + 2,500), so 52 of its 57 runs have digests; column
 % 5 adds the old sweeps (90 runs, 17,369,170 sent, 17,369,140 answered, 30 in an outbox, 28,137,561 actions, 81,140
 % checkpoints) and the 13 old failure runs (3,015,965 sent, all answered, 4,972,974 actions, 11,490 checkpoints).
-% The request rows of columns 2 and 3 are not counted yet: phase2_requests.py greps the raw client logs, which were not
-% read while the stress series ran on the lab (PC 1 is one of its load clients).
+% Requests of the batch-2 runs (phase2_requests.py): column 3, analysis/out/perf/requests-sweeps.log, 10,696,908 sent,
+% 10,696,875 answered, 0 gave up, 33 in an outbox (ph2outage-45000: 16, 13, 4), 0 unaccounted; the 9 extra reruns,
+% perf/requests-extra.log, 1,640,486 sent, all answered. Column 2 = the old column (61 runs: 40,387,304 sent, 40,184,610
+% answered, 202,694 gave up) minus the 13 old extra runs (3,015,965 sent, all answered) plus the 9 reruns.
 
 % PENDING-RERUN (D531): the stress and afternoon totals in the next sentences.
-Table~\ref{tab:totals} gives every run in total. The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. Of the 36,173 of 3 December's afternoon, 28,077 were in the run repeated at the collapse; outside it, client PCs 1 and 3 gave up 31, at 5,000 users per PC, past what the cells' planners carry, and the rest were on client PC~2, over its Wi-Fi route. The 30 reports of the earlier parameter sweeps still in an outbox were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
+Table~\ref{tab:totals} gives every run in total. The checks that must always hold are 0 requests unaccounted for and 0 digest mismatches, for the whole state, for the directory and for the claims. The two directory and two claims mismatches of the stress runs are one node's copy of two log positions, in a run where the cloud collapsed, which the node found was not the log and replaced by starting again from the log (Section~\ref{sec:stress}). The 202,694 reports that gave up in the stress runs were all past a sweep's edge or on a client PC whose network had slowed. Of the 36,173 of 3 December's afternoon, 28,077 were in the run repeated at the collapse; outside it, client PCs 1 and 3 gave up 31, at 5,000 users per PC, past what the cells' planners carry, and the rest were on client PC~2, over its Wi-Fi route. The 33 reports of the parameter sweeps still in an outbox when their run ended were all in the runs with outages of 45~s, each on disk in its program's outbox. The 30 of their earlier series were sent once, and then their program went offline, or was still sending again what it had queued, when its run ended: each was on disk in that program's outbox, kept for its next start.
 
 \subsection{Experimental methodology}
 \label{sec:method}
@@ -276,8 +278,9 @@ Users per PC & Discovery, client p50, ms & Discovery, client p99, ms & Discovery
 % directory_expired, presence_renew_p50_ms. Discovery on the client also includes the gossip
 % agent's own zone lookups (discovered events); say so if the two are not split.
 % directory_states_compared counts every index any node logged (analyze.py), so it is not quoted; the sweeps' recount
-% PENDING-RERUN (D531): the sweeps' recount below.
-% of positions two nodes logged (analysis/phase2_extra/dir_recount.py, 2026-12-03): 310 of 49,067, 0 mismatches.
+% of positions two nodes logged (analysis/phase2_extra/dir_recount.py over the 54 sweep runs of 2026-12-04/05,
+% analysis/out/perf/dir_recount-b2.log): 173 of 28,154, 0 mismatches, for the directory and the claims alike (the earlier
+% sweeps of 2026-12-02/03: 310 of 49,067, 0 mismatches).
 
 \textbf{Under a server failure.} The same 1,000 users per client PC were run again with one node silenced for 20 s a third of the way into the measured time, then left to return and catch up. Table~\ref{tab:s5fault} sets the two side by side.
 
@@ -301,12 +304,11 @@ Node silenced 20 s & 1,332 $\pm$ 4 & 0.0 & 211 $\pm$ 9 & 32.3 $\pm$ 0.3 & 52.8 $
 % node/datagram.rs COMBINE_WAIT = 20 ms (D236, D246): "adds at most this much to each direction of a call"; flushed at once
 % when the outbox is full. discover_node_p50_ms 0.01 to 0.22 ms in tab:s5.
 
-% PENDING-RERUN (D531): the 5 s lease, 5 s and 20 s outage figures in this paragraph (sweeps, batch 2).
-\textbf{The directory's hard cases in the lab.} The spec's hard cases for the directory are tested on three real nodes (Section~\ref{sec:testing}), and the lab runs make most of them happen at scale. Table~\ref{tab:hardlab} counts them in each run's measured time, from the nodes' own counters. A heartbeat delayed past a record's lease but inside its grace revives the record: 19 times a run at 1,000 users per client PC, 70 at 5,000, where renewals queue behind the reports, and 218 with a 5~s lease. A program away for longer than its users' lease and grace, 15~s, has their records expire: 2 a run with outages of 5~s, which the grace absorbs, and about 1,400 to 1,650 with outages of 20~s; on return the program registers its users again, and a renewal that reaches a record already gone is answered unknown and registers again too. Every zone move and every return is a registration with the same incarnation, about 15,800 a run at 1,000 users per PC, and none left a second record: the directory never held more records than users. A registration with a higher incarnation needs a program restarted in a run, which no run did, so that case is shown by the tests alone. While a node was silenced for 20~s, no record expired, and the silenced node rebuilt its directory from the log: no directory ever differed from another at the same log position.
+\textbf{The directory's hard cases in the lab.} The spec's hard cases for the directory are tested on three real nodes (Section~\ref{sec:testing}), and the lab runs make most of them happen at scale. Table~\ref{tab:hardlab} counts them in each run's measured time, from the nodes' own counters. A heartbeat delayed past a record's lease but inside its grace revives the record: 19 times a run at 1,000 users per client PC, 70 at 5,000, where renewals queue behind the reports, and 153 with a 5~s lease. A program away for longer than its users' lease and grace, 15~s, has their records expire: none with outages of 5~s, which the grace absorbs, and about 1,650 a run with outages of 20~s; on return the program registers its users again, and a renewal that reaches a record already gone is answered unknown and registers again too. Every zone move and every return is a registration with the same incarnation, about 15,800 a run at 1,000 users per PC, and none left a second record: the directory never held more records than users. A registration with a higher incarnation needs a program restarted in a run, which no run did, so that case is shown by the tests alone. While a node was silenced for 20~s, no record expired, and the silenced node rebuilt its directory from the log: no directory ever differed from another at the same log position.
 
 \begin{table}[!htb]
 \centering\small
-\caption{The directory's hard cases in the lab, per run in the measured time, 3 runs per row on 4 December 2026 for the users, failure and outage-chance cells, 5 runs per row for the sweeps' rows. Registrations are zone moves and returns, each with the same incarnation; a revived record is a late renewal that arrived inside the grace; an expired record ran out of lease and grace; a renewal answered unknown reached a record already gone. The outage rows have a 30\% chance a minute of an outage of the length given.}
+\caption{The directory's hard cases in the lab, per run in the measured time, 3 runs per row, on 4 December 2026 for the users, failure and outage-chance cells and on 4 and 5 December for the sweeps' rows. Registrations are zone moves and returns, each with the same incarnation; a revived record is a late renewal that arrived inside the grace; an expired record ran out of lease and grace; a renewal answered unknown reached a record already gone. The outage rows have a 30\% chance a minute of an outage of the length given.}
 \label{tab:hardlab}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lR{1.45cm}R{1.45cm}R{1.35cm}R{1.35cm}R{1.35cm}R{1.3cm}@{}}
@@ -319,23 +321,20 @@ Cell & Registrations & Renewals & Records revived & Records expired & Renewals a
 1,000, node silenced 20 s & 15,829 $\pm$ 642 & 96,359 $\pm$ 1,036 & 13 $\pm$ 26 & 0 & 0 & 0 \\
 Outages 10\% a minute & 16,161 $\pm$ 1,030 & 93,923 $\pm$ 4,395 & 12 $\pm$ 26 & 509 $\pm$ 631 & 0 & 0 \\
 Outages 30\% a minute & 16,248 $\pm$ 662 & 87,329 $\pm$ 1,072 & 4 $\pm$ 9 & 1,652 $\pm$ 201 & 3 $\pm$ 11 & 0 \\
-% PENDING-RERUN (D531)
-Outages of 5 s & 16,732 $\pm$ 335 & 93,746 $\pm$ 389 & 5 $\pm$ 5 & 2 $\pm$ 2 & 1 $\pm$ 1 & 0 \\
-% PENDING-RERUN (D531)
-Outages of 20 s & 15,612 $\pm$ 724 & 86,891 $\pm$ 1,267 & 35 $\pm$ 31 & 1,436 $\pm$ 511 & 8 $\pm$ 5 & 0 \\
-% PENDING-RERUN (D531)
-Outages of 45 s & 14,236 $\pm$ 605 & 78,172 $\pm$ 1,785 & 23 $\pm$ 15 & 823 $\pm$ 272 & 6 $\pm$ 5 & 0 \\
-% PENDING-RERUN (D531)
-Lease of 5 s & 15,462 $\pm$ 165 & 189,805 $\pm$ 2,732 & 218 $\pm$ 299 & 7 $\pm$ 8 & 6 $\pm$ 7 & 0 \\
-% PENDING-RERUN (D531)
-Lease of 40 s & 15,738 $\pm$ 154 & 19,498 $\pm$ 89 & 0 & 0 & 0 & 0 \\
+Outages of 5 s & 17,261 $\pm$ 511 & 94,340 $\pm$ 773 & 1 $\pm$ 4 & 0 & 0 & 0 \\
+Outages of 20 s & 16,250 $\pm$ 897 & 87,253 $\pm$ 498 & 6 $\pm$ 24 & 1,637 $\pm$ 137 & 0 & 0 \\
+Outages of 45 s & 15,044 $\pm$ 830 & 80,249 $\pm$ 1,698 & 1 $\pm$ 3 & 859 $\pm$ 412 & 0 & 0 \\
+Lease of 5 s & 15,939 $\pm$ 298 & 193,467 $\pm$ 521 & 153 $\pm$ 353 & 0 & 0 & 0 \\
+Lease of 40 s & 16,170 $\pm$ 688 & 19,298 $\pm$ 348 & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 % analysis/phase2_extra/dir_window.py (2026-12-03): each run's measured window; expired, superseded and revived from the difference of
 % directory_state counters at its two ends on the node with the most lines; registrations and renewals from every node's
 % directory_write lines in the window by kind and outcome. Superseded was 0 in every run. D531: the first six rows over the
-% runs of 2026-12-04 (analysis/out/perf/dir_window.log); the sweeps' rows are still those of 2026-12-02/03. The cached
+% runs of 2026-12-04 (analysis/out/perf/dir_window.log); the sweeps' rows over the 3 runs of 2026-12-04/05 of each cell
+% (analysis/out/perf/dir_window-b2.log; mismatches from perf/dir_recount-b2.log). In the 45 s outage runs the directory
+% ended with 2,845, 2,800 and 2,978 records, programs still offline at the end. The cached
 % directory_expired is the count at the log's end, which adds the records that ran out after the load stopped.
 
 \subsection{Direct P2P exchange: scenario 6}
@@ -1033,9 +1032,9 @@ All & & & & 54 & \\
 \end{tabularx}
 \end{table}
 
-% PENDING-RERUN (D531): the reports sent and answered over whole runs (phase2_requests.py reads the raw client logs, not
-% run while the stress series runs); the measured-time figures below are from the summary.
-\textbf{What every run showed.} In the 54 runs' measured time the programs had 8.7 million reports answered, and none gave up or expired. The nodes compared 48,002 state checkpoints, whose digest chains every command applied, the directory's and the claims' included, and the claims' own digests at the 173 log positions where two nodes logged them, with no difference.
+% Measured time from analysis/out/phase2-sweeps/summary.csv; whole runs from phase2_requests.py
+% (analysis/out/perf/requests-sweeps.log; the 33 in an outbox: ph2outage-45000 runs 1 to 3, 16, 13 and 4).
+\textbf{What every run showed.} In the 54 runs' measured time the programs had 8.7 million reports answered, and none gave up or expired. Over whole runs, warm-up included, they sent 10,696,908 reports: 10,696,875 were answered, none gave up, none went unaccounted for, and 33 were still in their program's outbox on disk when the run ended, all in the runs with outages of 45~s. The nodes compared 48,002 state checkpoints, whose digest chains every command applied, the directory's and the claims' included, and the claims' own digests at the 173 log positions where two nodes logged them, with no difference.
 
 \textbf{The lab during the sweeps.} The sweeps ran from 20:42 on 4 December to 01:49 on 5 December 2026, on the node and load programs of the series of 4 December, in rounds: each round ran every sweep cell once. The peer link was healthy throughout: the peer round trip's p99 was 47 to 56~ms in every cell of every sweep, against 180 to 680~ms to and from client PC~2 in an earlier series of the sweeps, run on 2 and 3 December while that PC's Wi-Fi link was slow. The sweeps' baseline matched the series' own 1,000-users cell of the same day: it reached 47.5\% of its zone against 48.0\%, with 118,000 peer messages a second against 119,000 and a report p99 of 208~ms against 217~ms. Each sweep is still read against its own baseline.
 
